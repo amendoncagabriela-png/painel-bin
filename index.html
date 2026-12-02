@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261127155133';</script>
+<script>window.BIN_BUILD = '20261201232636';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -453,6 +453,7 @@
   .bd-bar span { min-width: 3.2em; }
   .bd td.ok { color: var(--color-ok); } .bd td.warn, .bd td.mid { color: var(--color-warn); } .bd td.bad { color: var(--color-bad); }
   .bd td.ok, .bd td.warn, .bd td.mid, .bd td.bad { font-weight: 700; }
+  .bd td.info { color: var(--bin-proj); font-weight: 700; }
   .bd-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
   .bd-legend .ok { color: var(--color-ok); } .bd-legend .warn { color: var(--color-warn); } .bd-legend .bad { color: var(--color-bad); }
   .bd-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
@@ -591,6 +592,7 @@
   <div class="bd-areas" role="group" aria-label="Área">
     <button class="bd-area" type="button" data-area="com" aria-pressed="true">Comercial</button>
     <button class="bd-area" type="button" data-area="fin" aria-pressed="false">Financeiro</button>
+    <button class="bd-area" type="button" data-area="cmp" aria-pressed="false">Compras</button>
     <button class="bd-area" type="button" data-area="rel" aria-pressed="false">Relatórios</button>
   </div>
   <nav class="bd-tabs" role="tablist" aria-label="Seções do painel">
@@ -602,10 +604,11 @@
     <button class="bd-tab" role="tab" data-area="com" data-tab="central" id="aba-central" aria-selected="false"><svg><use href="#i-proj"/></svg><span class="longo">Central Comercial</span><span class="curto">Central</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="campanha" id="aba-campanha" aria-selected="false"><svg><use href="#i-cal"/></svg><span class="longo">Campanha</span><span class="curto">Campanha</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="brindes" id="aba-brindes" aria-selected="false"><svg><use href="#i-flag"/></svg><span class="longo">Brindes</span><span class="curto">Brindes</span></button>
-    <button class="bd-tab" role="tab" data-area="fin" data-tab="produtos" id="aba-produtos" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Produtos e markup</span><span class="curto">Produtos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="gastos" id="aba-gastos" aria-selected="false" hidden><svg><use href="#i-coin"/></svg><span class="longo">Gastos</span><span class="curto">Gastos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="usoloja" id="aba-usoloja" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Uso da loja</span><span class="curto">Uso</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="demonstracoes" id="aba-demonstracoes" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Demonstrações</span><span class="curto">DRE</span></button>
+    <button class="bd-tab" role="tab" data-area="cmp" data-tab="produtos" id="aba-produtos" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Produtos e markup</span><span class="curto">Produtos</span></button>
+    <button class="bd-tab" role="tab" data-area="cmp" data-tab="ajustes" id="aba-ajustes" aria-selected="false" hidden><svg><use href="#i-box"/></svg><span class="longo">Ajustes de estoque</span><span class="curto">Ajustes</span></button>
     <button class="bd-tab" role="tab" data-area="rel" data-tab="relatorios" id="aba-relatorios" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Acompanhamento</span><span class="curto">Envio</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="faturamento" id="aba-faturamento" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Faturado x cartão</span><span class="curto">Faturado</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="empresas" id="aba-empresas" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Empresas</span><span class="curto">Empresas</span></button>
@@ -2685,6 +2688,90 @@
     </div>
   </section>
 
+  <!-- ===================== COMPRAS > AJUSTES DE ESTOQUE ===================== -->
+  <section class="bd-page" data-page="ajustes" id="ajustes" hidden>
+    <div class="bd-ctl">
+      <label class="bd-f"><span>Ano</span><select id="aj-ano" aria-label="Ano"></select></label>
+      <label class="bd-f"><span>De</span><select id="aj-de" aria-label="Mês inicial"></select></label>
+      <label class="bd-f"><span>Até</span><select id="aj-ate" aria-label="Mês final"></select></label>
+      <label class="bd-f"><span>Loja</span><select id="aj-loja" class="sel-unid" aria-label="Loja"></select></label>
+    </div>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Ajustes de estoque (entradas e saídas por ajuste, relatório 09) · <span id="aj-quem"></span></div>
+      <h2 class="bd-headline" id="aj-headline">—</h2>
+      <p class="bd-comp" id="aj-comp">—</p>
+    </div>
+    <div class="bd-layout">
+      <aside class="bd-rail" aria-label="Indicadores dos ajustes de estoque">
+        <div class="bd-goldline"></div>
+        <div class="bd-kpi"><span class="lbl">Contagem líquida das lojas</span><span class="ico"><svg><use href="#i-flag"/></svg></span><span class="val" data-aj="liq">—</span><span class="sub" data-aj="liq_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Lojas acima de 1%</span><span class="ico"><svg><use href="#i-box"/></svg></span><span class="val" data-aj="acima">—</span><span class="sub" data-aj="acima_sub">perda líquida acima de 1% do faturamento</span></div>
+        <div class="bd-kpi"><span class="lbl">Entradas por ajuste</span><span class="ico"><svg><use href="#i-cart"/></svg></span><span class="val" data-aj="ent">—</span><span class="sub" data-aj="ent_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Saídas por ajuste</span><span class="ico"><svg><use href="#i-cart"/></svg></span><span class="val" data-aj="sai">—</span><span class="sub" data-aj="sai_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Recebimento lançado por ajuste</span><span class="ico"><svg><use href="#i-doc"/></svg></span><span class="val" data-aj="tr">—</span><span class="sub">entradas iguais a transferências recebidas</span></div>
+        <div class="bd-kpi"><span class="lbl">Entre lojas</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-aj="comp">—</span><span class="sub" data-aj="comp_sub">—</span></div>
+      </aside>
+      <div class="bd-main">
+        <div class="bd-card">
+          <h3><span id="aj-tit-lojas">Ajuste de contagem por loja</span> <span class="per">| entradas menos saídas, contra o limite de 1% do faturamento</span></h3>
+          <p class="bd-note">Contagem líquida = entradas menos saídas por ajuste, sem as entradas que repetem uma transferência recebida e sem os pares exatos entre lojas. Negativo é estoque perdido; positivo, encontrado. A M N aparece à parte dentro da loja em que vende (L3 até 2025, L8 desde 2026): funciona como depósito e fica fora do índice de perda e da leitura entre lojas.</p>
+          <div class="bd-tablewrap">
+            <table id="aj-tab" class="bd-cards">
+              <thead><tr><th class="l">Unidade</th><th>Faturamento</th><th>Entradas</th><th>Saídas</th><th>Recebimento por ajuste</th><th>Pares entre lojas</th><th>Contagem líquida</th><th>% do faturamento</th><th class="l">Situação</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bd-card">
+          <h3>Mês a mês <span class="per" id="aj-mm-per">| contagem líquida por loja</span></h3>
+          <p class="bd-note">Em vermelho, meses com perda líquida acima de 1% do faturamento da loja no mês; em azul, mais de 1% encontrado.</p>
+          <div class="bd-tablewrap"><table id="aj-mm" class="bd-dre"><thead></thead><tbody></tbody></table></div>
+        </div>
+        <div class="bd-card">
+          <h3><span id="aj-tit-comp">Entre lojas: o mesmo produto perdido numa e encontrado noutra</span> <span class="per">| no mesmo mês, só ajustes de contagem</span></h3>
+          <p class="bd-note" id="aj-comp-nota">Sinal de transferência que saiu ou entrou sem o lançamento: no grupo, a perda de uma loja é compensada pelo que outra encontrou. Compensado = o menor entre o que foi perdido e o que foi encontrado do produto no mês, somado nos meses.</p>
+          <div class="bd-tablewrap">
+            <table id="aj-comp-tab" class="bd-cards">
+              <thead><tr><th class="l">Produto</th><th class="l">Perdeu</th><th class="l">Encontrou</th><th>Compensado no grupo</th><th>Líquido do grupo</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bd-grid2">
+          <div class="bd-card">
+            <h3>Maiores perdas <span class="per">| produtos, contagem líquida</span></h3>
+            <div class="bd-tablewrap"><table id="aj-perdas" class="bd-cards c2"><thead><tr><th class="l">Produto</th><th class="l">Lojas</th><th>Líquido</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="bd-card">
+            <h3>Maiores sobras <span class="per">| produtos encontrados, contagem líquida</span></h3>
+            <div class="bd-tablewrap"><table id="aj-sobras" class="bd-cards c2"><thead><tr><th class="l">Produto</th><th class="l">Lojas</th><th>Líquido</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div class="bd-card">
+          <h3>Pares exatos entre lojas <span class="per">| saída por ajuste numa e entrada igual na outra, até 7 dias</span></h3>
+          <p class="bd-note">Mesmo produto e mesma quantidade: é estoque que passou de uma loja para a outra pelo ajuste, sem transferência. Fica fora da contagem das duas lojas.</p>
+          <div class="bd-tablewrap"><table id="aj-pares" class="bd-cards c2"><thead><tr><th class="l">Saiu de</th><th class="l">Entrou em</th><th>Valor</th><th>Itens</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="bd-card" id="aj-mn-card">
+          <h3><span id="aj-tit-mn">M N: de onde vêm as entradas por ajuste</span> <span class="per">| mês a mês</span></h3>
+          <p class="bd-note">Recebimento: a entrada repete uma transferência do relatório 12 para a M N (remessa para depósito), mesmo produto e quantidade, até 7 dias. Par: repete uma saída por ajuste de outra empresa (em 2024, a Mendonça). Sem origem: ajuste de contagem.</p>
+          <div class="bd-tablewrap"><table id="aj-mn" class="bd-cards"><thead><tr><th class="l">Mês</th><th>Entradas</th><th>Recebimento (12)</th><th>Par com outra empresa</th><th>Sem origem</th><th>Saídas</th><th>Saídas em par</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <details class="bd-card">
+          <summary>Como ler <span class="per">| regras e fontes</span></summary>
+          <ul class="bd-notes">
+            <li>Fonte: relatório 09 do Futura (Mov. por tipo de pedido), com os tipos Ajuste de estoque (entrada) e Saída de mercadoria, por empresa. O valor é o custo do produto no lançamento. O nome do usuário não é lido.</li>
+            <li>A empresa vem do cabeçalho de cada arquivo. O destinatário do ajuste não serve para saber para onde foi: as lojas usam o código 1 (M N) como padrão.</li>
+            <li>Recebimento por ajuste: a entrada tem o mesmo produto e a mesma quantidade de uma transferência recebida pela mesma empresa (relatório 12), até 7 dias de diferença. É mercadoria que chegou e foi lançada pelo ajuste; não é sobra de contagem.</li>
+            <li>Pares entre lojas: saída por ajuste numa empresa e entrada igual noutra, até 7 dias. As duas pontas ficam fora da contagem.</li>
+            <li>Limite: a empresa aceita perda de até 1% do faturamento da loja (planilha de vendas). A contagem líquida usa só o que sobra depois das duas regras acima.</li>
+            <li>Entre lojas (sinal): o mesmo produto, no mesmo mês, com perda numa loja e sobra noutra, mesmo sem quantidade igual. Pode ser transferência sem lançamento ou erro de produto na transferência.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== EMPRESAS ===================== -->
   <section class="bd-page" data-page="empresas" id="empresas" hidden>
     <div class="bd-hero">
@@ -3419,7 +3506,8 @@
   const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const int = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
-  const money = (v) => v == null || !isFinite(v) ? '—' : Math.abs(v) >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi' : Math.abs(v) >= 1e4 ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : brl.format(v);
+  // Sinal antes do R$ em todos os tamanhos (-R$ 19 mil, como -R$ 6.819)
+  const money = (v) => v == null || !isFinite(v) ? '—' : Math.abs(v) >= 1e6 ? (v < 0 ? '-' : '') + 'R$ ' + (Math.abs(v) / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi' : Math.abs(v) >= 1e4 ? (v < 0 ? '-' : '') + 'R$ ' + Math.round(Math.abs(v) / 1e3).toLocaleString('pt-BR') + ' mil' : brl.format(v);
   const pct = (v, signed) => v == null || !isFinite(v) ? '—' : (signed && v > 0 ? '+' : '') + (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
   const pct0 = (v) => v == null || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
   const mi = (v) => (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -3566,8 +3654,9 @@
 
   /* ---------- Abas ---------- */
   let aba = 'mes';
-  // Duas áreas: Comercial (Mês, Ano, Lojas, Raio-X, Metas) e Financeiro (Produtos e markup, Gastos). Cada área lembra a última aba aberta.
-  const ultAba = { com: "mes", fin: "produtos", rel: "relatorios" };
+  // Áreas: Comercial (Mês, Ano, Lojas, Raio-X, Metas...), Financeiro (Gastos, Uso da loja, DRE...), Compras (Produtos e markup, Ajustes de estoque)
+  // e Relatórios. Cada área lembra a última aba aberta.
+  const ultAba = { com: "mes", fin: "gastos", cmp: "produtos", rel: "relatorios" };
   const areaDe = (id) => { const b = $$('.bd-tab').find((x) => x.dataset.tab === id); return b ? b.dataset.area : 'com'; };
   function showTab(id, push) {
     if (!$$('.bd-page').some((p) => p.dataset.page === id)) return;
@@ -6504,6 +6593,148 @@
       ...(alertas.length > 25 ? [Object.assign(document.createElement('li'), { textContent: `e mais ${alertas.length - 25} itens menores.` })] : []));
   }
 
+  /* ---------- Compras > Ajustes de estoque (relatório 09, cruzado com as transferências do 12) ---------- */
+  // erp_ajustes: loja, empresa (M N à parte), mês, código, sentido (E/S), classe (contagem / transferencia / par), par (a outra loja), qtd, valor (custo).
+  function renderAjustes() {
+    const dd = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; };
+    const AJ = dd('erp_ajustes');
+    if (!AJ.length) { $('#aj-headline').textContent = 'Ainda sem ajustes de estoque: aparecem depois da próxima atualização dos dados (relatório 09).'; $('#aj-comp').textContent = ''; return; }
+    const prm = P();
+    const nomeP = new Map(dd('erp_ajustes_prod').map((r) => [r.codigo, r.descricao]));
+    const prodNome = (c) => `${c} · ${nomeP.get(c) || ''}`;
+    const rows = AJ.map((r) => ({ loja: r.loja, emp: r.empresa, mes: r.mes, cod: r.codigo, ent: r.sentido === 'E', cl: r.classe, par: r.par, q: Number(r.qtd), v: Number(r.valor), n: Number(r.itens) }));
+    const anos = [...new Set(rows.map((r) => r.mes.slice(0, 4)))].sort();
+    const ano = anos.includes(prm.aj_ano) ? prm.aj_ano : anos[anos.length - 1];
+    opcoes($('#aj-ano'), [...anos].reverse().map((a) => [a, a]), ano);
+    const mesesAno = [...new Set(rows.filter((r) => r.mes.startsWith(ano)).map((r) => r.mes))].sort();
+    let de = mesesAno.includes(prm.aj_de) ? prm.aj_de : mesesAno[0], ate = mesesAno.includes(prm.aj_ate) ? prm.aj_ate : mesesAno[mesesAno.length - 1];
+    if (de > ate) [de, ate] = [ate, de];
+    const optM = mesesAno.map((m) => [m, MESES_LONGOS[Number(m.slice(5, 7)) - 1]]);
+    opcoesG($('#aj-de'), [[null, optM]], de); opcoesG($('#aj-ate'), [[null, optM]], ate);
+    const lojasAll = [...new Set(rows.map((r) => r.loja))].sort((a, b) => ord(a) - ord(b));
+    const loja = lojasAll.includes(prm.aj_loja) ? prm.aj_loja : 'Todas';
+    opcoesG($('#aj-loja'), [[null, [['Todas', 'Todas as lojas']]], ['Lojas', lojasAll.map((l) => [l, nomeLoja(l)])]], loja);
+    const noPer = (r) => r.mes >= de && r.mes <= ate;
+    const daLoja = (l) => loja === 'Todas' || l === loja;
+    const RG = rows.filter(noPer), R = RG.filter((r) => daLoja(r.loja));
+    const mesesSel = mesesAno.filter((m) => m >= de && m <= ate);
+    const perTxt = de === ate ? mesNome(de) : `${mesNome(de)} a ${mesNome(ate)}`;
+    $('#aj-quem').textContent = `${nomeLoja(loja)} · ${perTxt}`;
+    // Faturamento da planilha de vendas por loja e mês
+    const fatLM = new Map(); for (const r of dd('vendas')) fatLM.set(r.loja + '|' + r.mes, Number(r.faturamento) || 0);
+    const fatL = (l) => mesesSel.reduce((s, m) => s + (fatLM.get(l + '|' + m) || 0), 0);
+    const soma = (rs, f = (r) => r.v) => rs.reduce((s, r) => s + f(r), 0);
+    const sg = (r) => r.ent ? r.v : -r.v;
+    const rotU = (l, e) => nomeLoja(l) + (e ? ' · ' + e : '');
+    const rotL = (r) => r.loja + (r.emp ? ' (' + r.emp + ')' : '');
+    // Por unidade (loja e, dentro dela, a M N)
+    const unids = [...new Set(R.map((r) => r.loja + '|' + r.emp))].sort((a, b) => ord(a.split('|')[0]) - ord(b.split('|')[0]) || a.localeCompare(b));
+    const resumo = (rs, l) => { const f = l ? fatL(l) : 0, cont = soma(rs.filter((r) => r.cl === 'contagem'), sg);
+      return { E: soma(rs.filter((r) => r.ent)), S: soma(rs.filter((r) => !r.ent)), tr: soma(rs.filter((r) => r.ent && r.cl === 'transferencia')),
+        par: soma(rs.filter((r) => r.cl === 'par'), sg), parV: soma(rs.filter((r) => r.cl === 'par')), cont, fat: f, pc: f > 0 ? cont / f : null }; };
+    const porU = unids.map((u) => { const [l, e] = u.split('|'); return { loja: l, emp: e, ...resumo(R.filter((r) => r.loja === l && r.emp === e), l) }; });
+    // A M N funciona como depósito (recebe mercadoria e lança pelo ajuste): fica fora do índice de perda das lojas e da leitura entre lojas
+    const semMN = (r) => r.emp !== 'M N', RL = R.filter(semMN), RGL = RG.filter(semMN), mnR = R.filter((r) => !semMN(r));
+    const porL = lojasAll.filter(daLoja).map((l) => ({ loja: l, ...resumo(RL.filter((r) => r.loja === l), l) })).filter((x) => x.E || x.S);
+    const sit = (pc) => pc == null ? 'Sem faturamento no período' : pc < -0.01 ? 'Perda acima de 1%' : pc < 0 ? 'Perda dentro de 1%' : pc > 0.01 ? 'Sobra acima de 1%: conferir as entradas' : 'Mais encontrado que perdido';
+    const T = resumo(RL, null); T.fat = porL.reduce((s, x) => s + x.fat, 0); T.pc = T.fat > 0 ? T.cont / T.fat : null;
+    const acima = porL.filter((x) => x.pc != null && x.pc < -0.01);
+    const entPar = soma(RL.filter((r) => r.ent && r.cl === 'par')), saiPar = soma(RL.filter((r) => !r.ent && r.cl === 'par'));
+    const trTodos = soma(R.filter((r) => r.ent && r.cl === 'transferencia'));
+    const mnE = soma(mnR.filter((r) => r.ent)), mnSem = soma(mnR.filter((r) => r.ent && r.cl === 'contagem'));
+    // Entre lojas: mesmo produto e mês, perda numa loja e sobra noutra (só contagem; grupo inteiro)
+    const pm = new Map();
+    for (const r of RGL) if (r.cl === 'contagem') { const k = r.cod + '|' + r.mes; let m = pm.get(k); if (!m) pm.set(k, (m = new Map())); const u = rotL(r); m.set(u, (m.get(u) || 0) + sg(r)); }
+    const prodC = new Map();
+    for (const [k, m] of pm) {
+      const cod = k.split('|')[0]; let g = 0, p = 0; for (const v of m.values()) { if (v > 0) g += v; else p -= v; }
+      const o = prodC.get(cod) || { cod, comp: 0, liq: 0, perde: new Map(), ganha: new Map() };
+      o.comp += Math.min(g, p); o.liq += g - p;
+      if (g > 0 && p > 0) for (const [u, v] of m) { if (v < 0) o.perde.set(u, (o.perde.get(u) || 0) - v); else if (v > 0) o.ganha.set(u, (o.ganha.get(u) || 0) + v); }
+      prodC.set(cod, o);
+    }
+    const envolve = (o) => loja === 'Todas' || [...o.perde.keys(), ...o.ganha.keys()].some((u) => u.split(' ')[0] === loja);
+    const comps = [...prodC.values()].filter((o) => o.comp > 0.005 && envolve(o)).sort((a, b) => b.comp - a.comp);
+    const compTot = comps.reduce((s, o) => s + o.comp, 0);
+    const perdaGrupo = [...pm.values()].reduce((s, m) => s + [...m.values()].reduce((t, v) => t + (v < 0 ? -v : 0), 0), 0);
+    // Textos e indicadores
+    const kp = (k, v, cls) => { const el = $(`#ajustes [data-aj="${k}"]`); if (el) { el.textContent = v; if (cls !== undefined) el.className = 'val ' + cls; } };
+    kp('liq', T.cont <= 0 ? money(T.cont) : '+' + money(T.cont), T.cont < 0 ? (T.pc != null && T.pc < -0.01 ? 'down' : '') : 'up');
+    kp('liq_sub', T.cont <= 0 ? `perda de ${pct(T.pc == null ? null : -T.pc)} do faturamento · limite 1%` : `saldo encontrado (${pct(T.pc)} do faturamento)`);
+    kp('acima', `${acima.length} de ${porL.length}`, acima.length ? 'down' : 'up');
+    kp('ent', money(T.E)); kp('ent_sub', `lojas, sem a M N · ${money(T.E - T.tr - entPar)} de contagem`);
+    kp('sai', money(T.S)); kp('sai_sub', `lojas, sem a M N · ${money(T.S - saiPar)} de contagem`);
+    kp('tr', money(trTodos));
+    kp('comp', money(compTot)); kp('comp_sub', `mesmo produto perdido numa loja e encontrado noutra, no mesmo mês${perdaGrupo > 0 && loja === 'Todas' ? ` (${pct(compTot / perdaGrupo)} das perdas)` : ''}`);
+    $('#aj-headline').textContent = T.cont <= 0
+      ? `Ajustes de contagem: perda líquida de ${money(-T.cont)} ${de === ate ? 'em' : 'de'} ${perTxt}, ${pct(T.pc == null ? null : -T.pc)} do faturamento${loja === 'Todas' ? `; ${acima.length ? acima.map((x) => x.loja).join(', ') + ' acima' : 'nenhuma loja acima'} do limite de 1%` : T.pc != null && T.pc < -0.01 ? ', acima do limite de 1%' : ', dentro do limite de 1%'}.`
+      : `Ajustes de contagem: saldo encontrado de ${money(T.cont)} ${de === ate ? 'em' : 'de'} ${perTxt} (${pct(T.pc)} do faturamento): entrou mais estoque por ajuste do que saiu.`;
+    $('#aj-comp').textContent = [trTodos > 0 ? `${money(trTodos)} das entradas repetem transferências recebidas (mercadoria lançada pelo ajuste) e ficam fora da conta.` : '',
+      entPar > 0 ? `${money(entPar)} são pares exatos entre lojas (saída numa, entrada igual noutra).` : '',
+      compTot > 0 ? `Nos ajustes de contagem, ${money(compTot)} de perda numa loja têm o mesmo produto encontrado noutra loja no mesmo mês: sinal de transferência sem lançamento.` : '',
+      mnE > 0 ? `M N, à parte (depósito): ${money(mnE)} de entradas por ajuste, das quais ${money(mnSem)} sem origem identificada, a conferir.` : ''].filter(Boolean).join(' ');
+    $('#aj-tit-lojas').textContent = acima.length ? `${acima.map((x) => nomeLoja(x.loja)).join(', ')} com perda acima de 1% do faturamento` : 'Todas as lojas dentro do limite de 1% de perda';
+    fillTable($('#aj-tab'), porU, [
+      { cls: 'l nm', fmt: (r) => rotU(r.loja, r.emp) },
+      { fmt: (r) => r.fat ? money(r.fat) : '—' },
+      { fmt: (r) => brl.format(r.E) },
+      { fmt: (r) => brl.format(r.S) },
+      { fmt: (r) => r.tr ? brl.format(r.tr) : '—' },
+      { fmt: (r) => r.parV ? brl.format(r.par) : '—' },
+      { cls: (r) => r.cont < 0 ? 'bad' : 'ok', fmt: (r) => brl.format(r.cont) },
+      { cls: (r) => r.pc != null && r.pc < -0.01 ? 'bad' : '', fmt: (r) => pct(r.pc) },
+      { cls: 'l', fmt: (r) => r.emp ? 'À parte (depósito): fora do índice; ver o quadro da M N' : sit(r.pc) },
+    ]);
+    // Mês a mês (lojas nas linhas): contagem líquida; o % sobre o faturamento do mês fica na dica e na cor
+    const t = $('#aj-mm'), trh = document.createElement('tr');
+    for (const h of ['', ...mesesSel.map((m) => MESES[Number(m.slice(5, 7)) - 1]), 'Total']) { const th = document.createElement('th'); th.textContent = h; if (!h) th.className = 'l'; trh.append(th); }
+    t.tHead.replaceChildren(trh);
+    const linhaMM = (rot, rs, ls) => { const tr = document.createElement('tr'), td0 = document.createElement('td'); td0.className = 'l'; td0.textContent = rot; tr.append(td0);
+      for (const m of [...mesesSel, null]) { const td = document.createElement('td'); const x = rs.filter((r) => r.cl === 'contagem' && (!m || r.mes === m)); const v = soma(x, sg);
+        const f = ls.reduce((s, l) => s + (m ? fatLM.get(l + '|' + m) || 0 : fatL(l)), 0), p = f > 0 ? v / f : null;
+        td.textContent = x.length ? money(v) : '—'; td.title = p == null ? '' : `${pct(p)} do faturamento`; if (p != null && p < -0.01) td.className = 'bad'; else if (p != null && p > 0.01) td.className = 'info'; tr.append(td); }
+      return tr; };
+    t.tBodies[0].replaceChildren(...porL.map((x) => linhaMM(nomeLoja(x.loja), RL.filter((r) => r.loja === x.loja), [x.loja])), ...(porL.length > 1 ? [linhaMM('Total', RL, porL.map((x) => x.loja))] : []));
+    if (porL.length > 1) t.tBodies[0].lastChild.classList.add('tot');
+    $('#aj-mm-per').textContent = `| ${perTxt}, contagem líquida por loja, sem a M N (toque ou passe o mouse para ver o % do faturamento)`;
+    // Entre lojas
+    const lista = (mp) => [...mp].sort((a, b) => b[1] - a[1]).map(([u, v]) => `${u} ${money(v)}`).join('; ');
+    $('#aj-tit-comp').textContent = comps.length ? `${money(compTot)} perdidos numa loja e encontrados noutra, em ${comps.length} produtos` : 'Entre lojas: nenhum produto perdido numa loja e encontrado noutra no mesmo mês';
+    fillTable($('#aj-comp-tab'), comps.slice(0, 30), [
+      { cls: 'l nm', fmt: (o) => prodNome(o.cod) },
+      { cls: 'l', fmt: (o) => lista(o.perde) },
+      { cls: 'l', fmt: (o) => lista(o.ganha) },
+      { fmt: (o) => brl.format(o.comp) },
+      { cls: (o) => o.liq < 0 ? 'bad' : 'ok', fmt: (o) => brl.format(o.liq) },
+    ]);
+    // Produtos: maiores perdas e sobras (contagem)
+    const porP = new Map();
+    for (const r of RL) if (r.cl === 'contagem') { const o = porP.get(r.cod) || { cod: r.cod, v: 0, ls: new Map() }; o.v += sg(r); const u = rotL(r); o.ls.set(u, (o.ls.get(u) || 0) + sg(r)); porP.set(r.cod, o); }
+    const lsTxt = (o, neg) => [...o.ls].filter(([, v]) => neg ? v < 0 : v > 0).sort((a, b) => neg ? a[1] - b[1] : b[1] - a[1]).slice(0, 4).map(([u]) => u).join(', ');
+    const pv = [...porP.values()];
+    fillTable($('#aj-perdas'), pv.filter((o) => o.v < 0).sort((a, b) => a.v - b.v).slice(0, 20), [{ cls: 'l nm', fmt: (o) => prodNome(o.cod) }, { cls: 'l', fmt: (o) => lsTxt(o, true) }, { cls: 'bad', fmt: (o) => brl.format(o.v) }]);
+    fillTable($('#aj-sobras'), pv.filter((o) => o.v > 0).sort((a, b) => b.v - a.v).slice(0, 20), [{ cls: 'l nm', fmt: (o) => prodNome(o.cod) }, { cls: 'l', fmt: (o) => lsTxt(o, false) }, { cls: 'ok', fmt: (o) => brl.format(o.v) }]);
+    // Pares exatos (fluxo saída -> entrada)
+    const fl = new Map();
+    for (const r of RG) if (r.cl === 'par' && !r.ent) { const k = rotL(r) + '|' + r.par; const o = fl.get(k) || { de: rotL(r), para: r.par, v: 0, n: 0 }; o.v += r.v; o.n += r.n; fl.set(k, o); }
+    const fls = [...fl.values()].filter((o) => loja === 'Todas' || o.de.split(' ')[0] === loja || o.para.split(' ')[0] === loja).sort((a, b) => b.v - a.v);
+    fillTable($('#aj-pares'), fls.length ? fls : [{ de: 'Nenhum par no período', para: '', v: null, n: null }], [
+      { cls: 'l nm', fmt: (o) => o.de }, { cls: 'l', fmt: (o) => o.para }, { fmt: (o) => o.v == null ? '' : brl.format(o.v) }, { fmt: (o) => o.n == null ? '' : String(o.n) }]);
+    // M N
+    const mn = R.filter((r) => r.emp === 'M N');
+    $('#aj-mn-card').hidden = !mn.length;
+    if (mn.length) {
+      const mesesMN = [...new Set(mn.map((r) => r.mes))].sort();
+      const lin = mesesMN.map((m) => { const x = mn.filter((r) => r.mes === m); return { m, E: soma(x.filter((r) => r.ent)), tr: soma(x.filter((r) => r.ent && r.cl === 'transferencia')), par: soma(x.filter((r) => r.ent && r.cl === 'par')), cont: soma(x.filter((r) => r.ent && r.cl === 'contagem')), S: soma(x.filter((r) => !r.ent)), sPar: soma(x.filter((r) => !r.ent && r.cl === 'par')) }; });
+      const tot = ['E', 'tr', 'par', 'cont', 'S', 'sPar'].reduce((o, k) => ({ ...o, [k]: lin.reduce((s, x) => s + x[k], 0) }), { m: 'Total' });
+      const parCom = [...new Set(mn.filter((r) => r.ent && r.cl === 'par').map((r) => r.par))].join(', ');
+      $('#aj-tit-mn').textContent = `M N: ${pct(tot.E ? (tot.tr + tot.par) / tot.E : null)} das entradas por ajuste têm origem (recebimento do 12 ou par com ${parCom || 'outra empresa'})`;
+      fillTable($('#aj-mn'), [...lin, tot], [
+        { cls: 'l nm', fmt: (x) => x.m === 'Total' ? 'Total' : mesNome(x.m) }, { fmt: (x) => brl.format(x.E) }, { fmt: (x) => brl.format(x.tr) }, { fmt: (x) => brl.format(x.par) },
+        { fmt: (x) => brl.format(x.cont) }, { fmt: (x) => brl.format(x.S) }, { fmt: (x) => brl.format(x.sPar) }], { rowCls: (x) => x.m === 'Total' ? 'tot' : '' });
+    }
+  }
+
   /* ---------- Central Comercial (Comercial > Central): a Central roda isolada num quadro e usa esta ponte no lugar do banco do Claude ---------- */
   // Bases: as mesmas do painel. Metas aprovadas, observações e parâmetros: arquivo trancado no Google Drive (central_bin.enc.json),
   // gravado só por quem é Editor da pasta BIN Painel (o diretor comercial). No computador, a Central abre em modo leitura.
@@ -6701,13 +6932,13 @@
     ]);
   }
 
-  /* ---------- Custo acima da venda (Financeiro > Produtos): lista para revisão de cadastro no ERP ---------- */
+  /* ---------- Custo acima da venda (Compras > Produtos): lista para revisão de cadastro no ERP ---------- */
   // Mês corrente = relatório cujo período inclui o mês de hoje. Quando há itens nele, o indicador, a aba e a área ganham o sinal de atenção.
   const noMesCorrente = (r) => r.per_ini <= MES_CORRENTE && r.per_fim >= MES_CORRENTE;
   function custoRows() { const d = dash.data('erp_custo'); return d.status === 'ok' ? d.data.map((r) => ({ ...r, loja: lojaDe(r), qtd: Number(r.qtd), cu: Number(r.custo_unit), vu: Number(r.venda_unit), perda: Number(r.perda), custo: Number(r.custo), venda: Number(r.venda) })) : []; }
   function alertaCusto() {
     const n = custoRows().filter(noMesCorrente).length;
-    for (const el of [$('#aba-produtos'), $('.bd-area[data-area="fin"]')]) if (el) { el.classList.toggle('com-alerta', n > 0); if (n) el.title = `${n} produtos com custo acima da venda no mês corrente`; else el.removeAttribute('title'); }
+    for (const el of [$('#aba-produtos'), $('.bd-area[data-area="cmp"]')]) if (el) { el.classList.toggle('com-alerta', n > 0); if (n) el.title = `${n} produtos com custo acima da venda no mês corrente`; else el.removeAttribute('title'); }
     return n;
   }
   let cmLinhas = [];
@@ -7331,6 +7562,7 @@
     if (aba === 'demonstracoes') renderDemonstracoes();
     if (aba === 'faturamento') renderFaturamento();
     if (aba === "usoloja") renderUsoLoja();
+    if (aba === 'ajustes') renderAjustes();
     if (aba === 'campanha') renderCampanha();
     if (aba === 'brindes') renderBrindes();
     renderRelatorios();   // sempre: mantém o alerta da área Relatórios
@@ -7355,6 +7587,10 @@
   ao('#fc-mes', (v) => ({ fc_mes: v }));
   ao("#ul-ano", (v) => ({ ul_ano: v }));
   ao("#ul-loja", (v) => ({ ul_loja: v }));
+  ao('#aj-ano', (v) => ({ aj_ano: v, aj_de: '', aj_ate: '' }));
+  ao('#aj-de', (v) => ({ aj_de: v }));
+  ao('#aj-ate', (v) => ({ aj_ate: v }));
+  ao('#aj-loja', (v) => ({ aj_loja: v }));
   ao('#ft-loja', (v) => ({ ft_loja: v }));
   ao('#sel-loja', (v) => ({ loja: v }));
   ao('#ano-ano', (v) => ({ ano_ano: v, ano_ate: '' }));
