@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261201232636';</script>
+<script>window.BIN_BUILD = '20261203095628';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -610,6 +610,7 @@
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="produtos" id="aba-produtos" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Produtos e markup</span><span class="curto">Produtos</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="ajustes" id="aba-ajustes" aria-selected="false" hidden><svg><use href="#i-box"/></svg><span class="longo">Ajustes de estoque</span><span class="curto">Ajustes</span></button>
     <button class="bd-tab" role="tab" data-area="rel" data-tab="relatorios" id="aba-relatorios" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Acompanhamento</span><span class="curto">Envio</span></button>
+    <button class="bd-tab" role="tab" data-area="rel" data-tab="gerencial" id="aba-gerencial" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Relatório do mês (PDF)</span><span class="curto">PDF mês</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="faturamento" id="aba-faturamento" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Faturado x cartão</span><span class="curto">Faturado</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="empresas" id="aba-empresas" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Empresas</span><span class="curto">Empresas</span></button>
   </nav>
@@ -2514,6 +2515,34 @@
         </details>
       </div>
     </div>
+  </section>
+
+  <!-- ===================== RELATÓRIOS > RELATÓRIO DO MÊS (PDF gerencial) ===================== -->
+  <section class="bd-page" data-page="gerencial" id="gerencial" hidden>
+    <div class="bd-ctl">
+      <label class="bd-f"><span>Mês</span><select id="gr-mes" aria-label="Mês do relatório"></select></label>
+      <button type="button" class="bd-btn-atu" id="gr-pdf">Gerar PDF do mês</button>
+      <button type="button" class="bd-btn-atu" id="gr-previa" hidden>Gerar prévia mesmo assim</button>
+    </div>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Relatório gerencial do mês · PDF para o WhatsApp · <span id="gr-quem"></span></div>
+      <h2 class="bd-headline" id="gr-headline">—</h2>
+      <p class="bd-comp" id="gr-comp">—</p>
+    </div>
+    <div class="bd-card">
+      <h3><span id="gr-tit">Dados essenciais do mês</span> <span class="per">| o que precisa estar completo para gerar o relatório</span></h3>
+      <p class="bd-note">Cada relatório precisa chegar até o último dia do mês em todas as lojas que venderam no mês (contas pagas: até o último dia útil). Produtos (02) e estoque (10): o arquivo do mês fechado. Verde: completo. Vermelho: falta. Os itens de "complemento" não bloqueiam o relatório.</p>
+      <div class="bd-tablewrap"><table id="gr-tab" class="bd-cards"><thead><tr><th class="l">Dado</th><th class="l">Para quê</th><th class="l">Situação</th><th class="l">Pendente</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <details class="bd-card">
+      <summary>O que vai no PDF <span class="per">| e como enviar</span></summary>
+      <ul class="bd-notes">
+        <li>Faturamento do mês do grupo e de cada loja, contra a meta da loja e contra o mesmo mês do ano anterior; acumulado do ano e projeção do fechamento do ano.</li>
+        <li>Pedidos, ticket médio, desconto e margem bruta por loja; formas de pagamento; gastos pagos no mês por grupo; notas fiscais contra cartão e Pix; estoque do fim do mês e dias de estoque; ajustes de estoque, quando houver.</li>
+        <li>O botão abre o relatório numa página pronta: toque em "Salvar PDF" e escolha "Salvar como PDF"; o arquivo vai para o WhatsApp como documento. Sem nomes de clientes, vendedores ou funcionários.</li>
+        <li>Com dados pendentes, dá para gerar uma prévia: o PDF sai marcado como PRÉVIA e lista o que falta.</li>
+      </ul>
+    </details>
   </section>
 
   <!-- ===================== USO DA LOJA ===================== -->
@@ -5764,7 +5793,8 @@
     const porRel = [...new Set(nBad.map((c) => c.R.rel))];
     $('#rl-comp').textContent = (porRel.length ? `Atrasados: ${porRel.map((r) => r + ' ' + RL_REL.find((x) => x.rel === r).nome).join(', ')}. ` : '')
       + `Próxima subida: ${SEM3[dowS(E.prox)]} ${dBR(E.prox)}, com os dados até ${SEM3[dowS(E.proxAte)]} ${dBR(E.proxAte)}.`
-      + (mensBad.length ? ` Mensais pendentes: ${[...new Set(mensBad.map((c) => c.R.rel + ' ' + c.R.nome))].join(', ')}.` : '');
+      + (mensBad.length ? ` Mensais pendentes: ${[...new Set(mensBad.map((c) => c.R.rel + ' ' + c.R.nome))].join(', ')}.` : '')
+      + (() => { const g = gerStatus(mesAnt); return ` Relatório gerencial de ${mesNome(mesAnt)}: ${g.pronto ? 'pronto para gerar (aba Relatório do mês).' : `faltam ${g.faltam.map((x) => x.rel).join(', ')} (detalhe na aba Relatório do mês).`}`; })();
     const kp = (k, v) => { const el = $(`#relatorios [data-rl="${k}"]`); if (el) el.textContent = v; };
     kp('ok', `${nOk} de ${sem.length}`); kp('ok_sub', 'semanais, relatório × loja');
     kp('bad', String(nBad.length)); kp('bad_sub', nMid.length ? `e ${nMid.length} sobem hoje` : nBad.length ? 'ver pendências' : 'nada atrasado');
@@ -5816,6 +5846,177 @@
     }));
     // alerta na área quando há semanal atrasado
     const ar = $('.bd-area[data-area="rel"]'); if (ar) { ar.classList.toggle('com-alerta', nBad.length > 0); if (nBad.length) ar.title = `${nBad.length} relatórios atrasados`; else ar.removeAttribute('title'); }
+  }
+
+  /* ---------- Relatórios > Relatório do mês: dados essenciais do mês fechado e PDF gerencial para o WhatsApp ---------- */
+  const GER_REL = [
+    { rel: '01', nome: 'Vendas (resumo de pedidos)', uso: 'faturamento, pedidos e ticket médio', tipo: 'dia' },
+    { rel: '03', nome: 'Lucratividade (custo)', uso: 'margem bruta por loja', tipo: 'dia' },
+    { rel: '06', nome: 'Formas de pagamento', uso: 'Pix, cartão, dinheiro e prazo', tipo: 'dia' },
+    { rel: '05', nome: 'Contas pagas', uso: 'gastos pagos no mês', tipo: 'util', todasLojas: false },
+    { rel: '02', nome: 'Vendas por produto', uso: 'famílias que mais venderam', tipo: 'mes' },
+    { rel: '10', nome: 'Estoque do fim do mês', uso: 'estoque e dias de estoque', tipo: 'est' },
+  ];
+  const GER_LOJAS = ['L2', 'L3', 'L4', 'L5', 'L6', 'L7/L10', 'L8', 'L9'];
+  const fimMes = (m) => iso(new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)));
+  // Situação dos dados do mês m: um item por relatório essencial (ok + lojas pendentes) e os complementos (não bloqueiam)
+  function gerStatus(m) {
+    const dd = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; };
+    const fim = fimMes(m), proxIni = addD(fim, 1);
+    const util = dowS(fim) === 6 ? addD(fim, -1) : dowS(fim) === 0 ? addD(fim, -2) : fim;
+    const vend = dd('vendas').filter((r) => r.mes === m && Number(r.faturamento) > 0);
+    const lojas = GER_LOJAS.filter((l) => vend.some((r) => r.loja === l));
+    // até que dia cada relatório e loja tem dados (o mesmo critério do Acompanhamento)
+    const ult = new Map(), mes02 = new Set();
+    for (const r of dd('erp_arquivos')) {
+      const ate = r.dados_ate || (r.periodo_fim ? (r.ate_dia ? `${r.periodo_fim}-${String(r.ate_dia).padStart(2, '0')}` : '') : '');
+      for (const lj of String(r.loja || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+        const k = r.relatorio + '|' + lj; if (ate > (ult.get(k) || '')) ult.set(k, ate);
+        if (r.relatorio === '02' && r.periodo_ini === m && r.periodo_fim === m && (!r.ate_dia || Number(r.ate_dia) >= Number(fim.slice(8))) && r.salvo_em >= proxIni) mes02.add(lj);
+      }
+    }
+    const est = new Set(dd('erp_estoque').filter((r) => r.data.slice(0, 7) === m).map((r) => r.loja));
+    const itens = GER_REL.map((R) => {
+      const pend = [];
+      for (const l of lojas) {
+        if (R.tipo === 'mes') { if (!mes02.has(l)) pend.push(`${l} sem o arquivo do mês`); continue; }
+        if (R.tipo === 'est') { if (!est.has(l)) pend.push(l); continue; }
+        const a = ult.get(R.rel + '|' + l) || '', alvo = R.tipo === 'util' ? util : fim;
+        if (a < alvo) pend.push(`${l} ${a ? 'até ' + dBR(a) : 'sem arquivo'}`);
+      }
+      return { ...R, ok: !pend.length, pend };
+    });
+    const plan = vend.filter((r) => r.fonte === 'planilha').length === vend.length && vend.length > 0;
+    const ab = dd('acomp_base').filter((r) => r.mes === m && r.loja !== 'Todas');
+    const comMeta = new Set(ab.filter((r) => Number(r.meta_loja) > 0).map((r) => r.loja));
+    const semMeta = lojas.filter((l) => !comMeta.has(l));
+    const temAj = dd('erp_ajustes').some((r) => r.mes === m);
+    const compl = [
+      { rel: 'Planilha', nome: 'VENDAS - EVOLUÇÃO', uso: 'faturamento oficial do mês', ok: plan, pend: plan ? [] : ['mês ainda não lançado na planilha: o faturamento vem do relatório 01 do ERP'], compl: true },
+      { rel: 'Metas', nome: 'Meta do mês por loja', uso: '% da meta', ok: !semMeta.length, pend: semMeta.map((l) => `${l} sem meta`), compl: true },
+      { rel: '09', nome: 'Ajustes de estoque', uso: 'perda ou sobra de estoque', ok: temAj, pend: temAj ? [] : ['sem o relatório 09 do mês'], compl: true },
+    ];
+    return { m, lojas, itens, compl, pronto: lojas.length > 0 && itens.every((x) => x.ok), faltam: itens.filter((x) => !x.ok) };
+  }
+  function renderGerencial() {
+    const vd = dash.data('vendas'); if (vd.status !== 'ok') return;
+    const hoje = iso(new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)), atual = hoje.slice(0, 7);
+    const meses = [...new Set(vd.data.map((r) => r.mes))].filter((m) => m < atual).sort().reverse().slice(0, 12);
+    const m = meses.includes(P().gr_mes) ? P().gr_mes : meses[0];
+    opcoes($('#gr-mes'), meses.map((x) => [x, mesNome(x)]), m);
+    const st = gerStatus(m);
+    $('#gr-quem').textContent = `${mesNome(m)} · ${st.lojas.length} lojas com venda`;
+    $('#gr-headline').textContent = st.pronto ? `Relatório de ${mesNome(m)} pronto para gerar: todos os dados essenciais estão completos.`
+      : `Relatório de ${mesNome(m)} ainda não fecha: ${st.faltam.length} ${st.faltam.length === 1 ? 'dado essencial pendente' : 'dados essenciais pendentes'}.`;
+    $('#gr-comp').textContent = st.pronto ? 'Toque em "Gerar PDF do mês" e salve como PDF para enviar no WhatsApp.'
+      : `Falta: ${st.faltam.map((x) => `${x.rel} ${x.nome} (${x.pend.slice(0, 3).join(', ')}${x.pend.length > 3 ? ` e mais ${x.pend.length - 3}` : ''})`).join('; ')}.`;
+    $('#gr-tit').textContent = st.pronto ? `Dados de ${mesNome(m)} completos` : `${st.faltam.length} de ${st.itens.length} dados essenciais pendentes em ${mesNome(m)}`;
+    $('#gr-pdf').disabled = !st.pronto; $('#gr-pdf').title = st.pronto ? '' : 'Disponível quando todos os dados essenciais do mês estiverem completos';
+    $('#gr-previa').hidden = st.pronto;
+    fillTable($('#gr-tab'), [...st.itens, ...st.compl], [
+      { cls: 'l nm', fmt: (x) => `${x.rel} · ${x.nome}${x.compl ? ' (complemento)' : ''}` },
+      { cls: 'l', fmt: (x) => x.uso },
+      { cls: (x) => 'l ' + (x.ok ? 'ok' : x.compl ? 'mid' : 'bad'), fmt: (x) => x.ok ? '● Completo' : x.compl ? '◐ Falta (não bloqueia)' : '○ Falta' },
+      { cls: 'l', fmt: (x) => x.pend.join('; ') || '—' },
+    ]);
+  }
+  // PDF gerencial do mês (página pronta para salvar como PDF)
+  function exportarGerencial(m, previa) {
+    const dd = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; };
+    const st = gerStatus(m);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const logo = (document.querySelector('img[src^="data:image"]') || {}).src || '';
+    const ano = Number(m.slice(0, 4)), mn = Number(m.slice(5, 7)), mA = `${ano - 1}-${m.slice(5)}`;
+    const lojas = st.lojas;
+    const fatLM = new Map(dd('vendas').map((r) => [r.loja + '|' + r.mes, Number(r.faturamento) || 0]));
+    const fat = (l, mm) => fatLM.get(l + '|' + mm) || 0;
+    const soma = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+    // meta da loja no mês (Central Comercial ou histórico), pela leitura do mês
+    const meta = new Map(); for (const r of dd('acomp_base')) if (r.mes === m && r.loja !== 'Todas' && Number(r.meta_loja) > 0) meta.set(r.loja, Number(r.meta_loja));
+    const b = rxBase();
+    const cmv = new Map(dd('erp_cmv').filter((r) => r.mes === m).map((r) => [r.loja, r]));
+    const estoque = new Map(dd('erp_estoque').filter((r) => r.data.slice(0, 7) === m).map((r) => [r.loja, Number(r.valor)]));
+    const dias = Number(fimMes(m).slice(8));
+    const L = lojas.map((l) => {
+      const S = b ? rxSoma(b.rows.filter((r) => r.loja === l && r.mes === m)) : null, c = cmv.get(l);
+      const f = fat(l, m), fa = fat(l, mA), mt = meta.get(l) || null, cu = c ? Number(c.custo) : null;
+      return { l, f, fa, vA: fa > 0 ? f / fa - 1 : null, mt, pm: mt ? f / mt : null, ped: S ? S.ped : null, tkt: S ? S.tkt : null, desc: S && S.bruto > 0 ? S.desc / S.bruto : null,
+        marg: c && Number(c.venda) > 0 ? 1 - Number(c.custo) / Number(c.venda) : null, est: estoque.has(l) ? estoque.get(l) : null, dEst: estoque.has(l) && cu > 0 ? estoque.get(l) / (cu / dias) : null };
+    });
+    const T = { f: soma(L, (x) => x.f), fa: soma(L, (x) => x.fa), mt: soma(L.filter((x) => x.mt), (x) => x.mt), fMt: soma(L.filter((x) => x.mt), (x) => x.f) };
+    T.vA = T.fa > 0 ? T.f / T.fa - 1 : null; T.pm = T.mt > 0 ? T.fMt / T.mt : null;
+    const cmvT = [...cmv.values()].filter((r) => lojas.includes(r.loja)); const margT = soma(cmvT, (r) => Number(r.venda)) > 0 ? 1 - soma(cmvT, (r) => Number(r.custo)) / soma(cmvT, (r) => Number(r.venda)) : null;
+    const ST = b ? rxSoma(b.rows.filter((r) => lojas.includes(r.loja) && r.mes === m)) : null;
+    // acumulado do ano até o mês, contra o mesmo período do ano anterior (todas as lojas da planilha)
+    let ac = 0, acA = 0; for (const r of dd('vendas')) { const a = Number(r.mes.slice(0, 4)), mm = Number(r.mes.slice(5, 7)); if (mm > mn) continue; if (a === ano) ac += Number(r.faturamento) || 0; if (a === ano - 1) acA += Number(r.faturamento) || 0; }
+    const pa = projAno('Todas'); const proj = pa && pa.ano === ano ? pa : null;
+    // formas de pagamento (só lojas e meses com o relatório 06)
+    const fr = b ? b.rows.filter((r) => r.mes === m && lojas.includes(r.loja) && FORMAS.includes(r.forma) && r.faixa !== 'dev') : [];
+    const fT = soma(fr, (r) => r.val); const formas = FORMAS.map((f) => ({ f, v: soma(fr.filter((r) => r.forma === f), (r) => r.val) })).filter((x) => x.v > 0).sort((a, c) => c.v - a.v);
+    const lojasForma = [...new Set(fr.map((r) => r.loja))];
+    // gastos pagos no mês por grupo (contas pagas, 05)
+    const gp = new Map(); for (const r of dd('l2_pagas')) if (r.mes === m) gp.set(r.grupo, (gp.get(r.grupo) || 0) + Number(r.valor));
+    const gastos = [...gp].map(([g, v]) => ({ g, v })).sort((a, c) => c.v - a.v); const gTot = soma(gastos, (x) => x.v);
+    const opTot = soma(gastos.filter((x) => !/Mercadorias|Investimentos/i.test(x.g)), (x) => x.v);
+    // famílias que mais venderam (02 do mês)
+    const fam = new Map(); for (const r of dd('l2_familias')) if (r.per_ini === m && r.per_fim === m && lojas.includes(lojaDe(r)) && r.familia !== 'OUTROS') { const o = fam.get(r.familia) || { v: 0, l: 0 }; o.v += Number(r.venda); o.l += Number(r.lucro); fam.set(r.familia, o); }
+    const famT = [...fam].map(([f, o]) => ({ f, ...o })).sort((a, c) => c.v - a.v).slice(0, 6);
+    // ajustes de estoque do mês (contagem líquida das lojas, sem a M N)
+    const aj = dd('erp_ajustes').filter((r) => r.mes === m && r.empresa !== 'M N' && r.classe === 'contagem');
+    const ajL = lojas.map((l) => { const v = soma(aj.filter((r) => r.loja === l), (r) => (r.sentido === 'E' ? 1 : -1) * Number(r.valor)); return { l, v, p: fat(l, m) > 0 ? v / fat(l, m) : null }; }).filter((x) => aj.some((r) => r.loja === x.l));
+    // destaques
+    const comMeta = L.filter((x) => x.pm != null), bateu = comMeta.filter((x) => x.pm >= 1);
+    const cresc = L.filter((x) => x.vA != null).sort((a, c) => c.vA - a.vA);
+    const dest = [
+      `Faturamento de ${money(T.f)}${T.vA != null ? `, ${pct(T.vA, true)} sobre ${mesNome(mA)}` : ''}${T.pm != null ? `; ${pct0(T.pm)} da meta das lojas` : ''}.`,
+      comMeta.length ? `${bateu.length} de ${comMeta.length} lojas bateram a meta${bateu.length ? `: ${bateu.map((x) => x.l).join(', ')}` : ''}.` : '',
+      cresc.length > 1 ? `Maior crescimento: ${cresc[0].l} (${pct(cresc[0].vA, true)}); ${cresc[cresc.length - 1].vA < 0 ? 'maior queda' : 'menor crescimento'}: ${cresc[cresc.length - 1].l} (${pct(cresc[cresc.length - 1].vA, true)}).` : '',
+      `Acumulado de ${ano} até ${MESES[mn - 1]}: ${money(ac)}${acA > 0 ? ` (${pct(ac / acA - 1, true)} sobre ${ano - 1})` : ''}${proj ? `; fechamento do ano projetado em ${money(proj.total)}${proj.varAno != null ? ` (${pct(proj.varAno, true)})` : ''}` : ''}.`,
+      margT != null ? `Margem bruta de ${pct(margT)}${ST && ST.tkt ? `; ticket médio de ${brl2.format(ST.tkt)} em ${int.format(ST.ped)} pedidos` : ''}.` : '',
+    ].filter(Boolean);
+    const cl = (v) => v == null ? '' : v < 0 ? 'neg' : 'pos';
+    const linhaL = (x) => `<tr><td class="l"><b>${esc(nomeLoja(x.l))}</b></td><td>${money(x.f)}</td><td>${x.mt ? money(x.mt) : '—'}</td><td class="${x.pm == null ? '' : x.pm >= 1 ? 'pos' : 'neg'}">${x.pm == null ? '—' : pct0(x.pm)}</td><td class="${cl(x.vA)}">${pct(x.vA, true)}</td><td>${x.ped == null ? '—' : int.format(x.ped)}</td><td>${x.tkt ? brl2.format(x.tkt) : '—'}</td><td>${pct(x.desc)}</td><td>${pct(x.marg)}</td></tr>`;
+    const totL = `<tr class="tot"><td class="l">Grupo</td><td>${money(T.f)}</td><td>${T.mt ? money(T.mt) : '—'}</td><td>${T.pm == null ? '—' : pct0(T.pm)}</td><td class="${cl(T.vA)}">${pct(T.vA, true)}</td><td>${ST ? int.format(ST.ped) : '—'}</td><td>${ST && ST.tkt ? brl2.format(ST.tkt) : '—'}</td><td>${ST && ST.bruto > 0 ? pct(ST.desc / ST.bruto) : '—'}</td><td>${pct(margT)}</td></tr>`;
+    const estL = L.filter((x) => x.est != null);
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>BIN · Relatório gerencial ${esc(mesNome(m))}${previa ? ' (prévia)' : ''}</title><style>
+      * { box-sizing: border-box; } body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #191919; background: #f4f1ea; } .pag { max-width: 900px; margin: 0 auto; background: #fff; }
+      header { background: #191919; color: #fff; padding: 18px 26px; display: flex; align-items: center; gap: 18px; border-bottom: 6px solid #AF6839; } header img { height: 52px; } header h1 { margin: 0; font-size: 22px; } header p { margin: 4px 0 0; color: #FAF4B4; font-size: 14px; font-weight: 700; }
+      main { padding: 16px 26px 20px; } h2 { font-size: 15px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #AF6839; break-after: avoid; }
+      .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .kpi { background: #191919; color: #fff; border-radius: 6px; padding: 10px 12px; border-top: 3px solid #AF6839; } .kpi span { display: block; font-size: 11px; color: #d8d2c4; } .kpi b { display: block; font-size: 19px; margin-top: 3px; } .kpi small { color: #FAF4B4; font-size: 11px; }
+      ul.dest { margin: 12px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; } table { width: 100%; border-collapse: collapse; font-size: 12px; } th { background: #f1ece2; font-size: 11px; text-align: right; padding: 5px 6px; } td { border-bottom: 1px solid #e6e0d4; padding: 5px 6px; text-align: right; } tr { break-inside: avoid; }
+      .l { text-align: left; } .pos { color: #2c7a3f; font-weight: 700; } .neg { color: #A62A2E; font-weight: 700; } tr.tot td { font-weight: 700; border-top: 2px solid #191919; background: #faf8f3; }
+      .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .nota { font-size: 10.5px; color: #666; margin-top: 4px; }
+      .previa { background: #A62A2E; color: #fff; padding: 8px 26px; font-weight: 700; font-size: 13px; } footer { padding: 10px 26px 16px; font-size: 10.5px; color: #666; border-top: 1px solid #e3ddd0; }
+      .acoes { position: fixed; right: 18px; top: 18px; } .acoes button { background: #AF6839; color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+      @media (max-width: 640px) { .kpis { grid-template-columns: 1fr 1fr; } .duas { grid-template-columns: 1fr; } main { padding: 12px; } header { padding: 14px; } }
+      @media print { body { background: #fff; } .acoes { display: none; } @page { size: A4; margin: 9mm; } header, .kpi, th, tr.tot td, .previa { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    </style></head><body><div class="acoes"><button onclick="window.print()">Salvar PDF</button></div><div class="pag">
+      <header>${logo ? `<img src="${logo}" alt="BIN Embalagens">` : ''}<div><h1>Relatório gerencial · ${esc(MESES_LONGOS[mn - 1])} de ${ano}</h1><p>Grupo BIN Embalagens · ${lojas.length} lojas · gerado em ${dBRy(iso(new Date()))}</p></div></header>
+      ${previa && !st.pronto ? `<div class="previa">PRÉVIA: dados ainda pendentes (${esc(st.faltam.map((x) => `${x.rel} ${x.nome}: ${x.pend.join(', ')}`).join(' · '))}). Os números podem mudar.</div>` : ''}
+      <main>
+        <div class="kpis">
+          <div class="kpi"><span>Faturamento do mês</span><b>${money(T.f)}</b><small>${T.vA != null ? pct(T.vA, true) + ' sobre ' + esc(mesNome(mA)) : ''}</small></div>
+          <div class="kpi"><span>Meta das lojas</span><b>${T.pm == null ? '—' : pct0(T.pm)}</b><small>${T.mt ? 'de ' + money(T.mt) : 'sem meta'}</small></div>
+          <div class="kpi"><span>Acumulado de ${ano}</span><b>${money(ac)}</b><small>${acA > 0 ? pct(ac / acA - 1, true) + ' sobre ' + (ano - 1) : ''}</small></div>
+          <div class="kpi"><span>${proj ? 'Projeção do ano' : 'Margem bruta'}</span><b>${proj ? money(proj.total) : pct(margT)}</b><small>${proj ? (proj.varAno != null ? pct(proj.varAno, true) + ' sobre ' + (ano - 1) : '') : 'relatório 03'}</small></div>
+        </div>
+        <ul class="dest">${dest.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <h2>Lojas no mês</h2>
+        <table><thead><tr><th class="l">Loja</th><th>Faturamento</th><th>Meta</th><th>% meta</th><th>vs ${esc(MESES[mn - 1])}/${ano - 1}</th><th>Pedidos</th><th>Ticket</th><th>Desconto</th><th>Margem</th></tr></thead><tbody>${L.map(linhaL).join('')}${totL}</tbody></table>
+        <p class="nota">Faturamento: planilha VENDAS - EVOLUÇÃO (ou relatório 01 do ERP quando o mês ainda não está na planilha). Meta: a da loja aprovada na Central Comercial. Pedidos, ticket e desconto: relatório 01. Margem bruta: relatório 03 (venda menos custo das mercadorias).</p>
+        <div class="duas">
+          <div><h2>Formas de pagamento</h2>${formas.length ? `<table><tbody>${formas.map((x) => `<tr><td class="l">${esc(x.f)}</td><td>${money(x.v)}</td><td>${pct(x.v / fT)}</td></tr>`).join('')}</tbody></table><p class="nota">${lojasForma.length < lojas.length ? `Só ${esc(lojasForma.join(', '))} (lojas com o relatório 06 no mês).` : 'Todas as lojas.'} Pedido pago em mais de uma forma entra dividido.</p>` : '<p class="nota">Sem o relatório 06 no mês.</p>'}</div>
+          <div><h2>Famílias que mais venderam</h2>${famT.length ? `<table><thead><tr><th class="l">Família</th><th>Venda</th><th>Margem</th></tr></thead><tbody>${famT.map((x) => `<tr><td class="l">${esc(x.f)}</td><td>${money(x.v)}</td><td>${pct(x.v > 0 ? x.l / x.v : null)}</td></tr>`).join('')}</tbody></table>` : '<p class="nota">Sem o relatório 02 do mês.</p>'}</div>
+        </div>
+        <div class="duas">
+          <div><h2>Despesas pagas no mês</h2>${gastos.length ? `<table><tbody>${gastos.filter((x) => !/Mercadorias|Investimentos/i.test(x.g)).map((x) => `<tr><td class="l">${esc(x.g)}</td><td>${money(x.v)}</td><td>${pct(T.f > 0 ? x.v / T.f : null)}</td></tr>`).join('')}<tr class="tot"><td class="l">Despesas operacionais</td><td>${money(opTot)}</td><td>${pct(T.f > 0 ? opTot / T.f : null)}</td></tr></tbody></table><p class="nota">Contas pagas (relatório 05), em % do faturamento do mês; pessoal só em total. Fora das despesas: compras de mercadoria ${money(soma(gastos.filter((x) => /Mercadorias/i.test(x.g)), (x) => x.v))} e investimentos ${money(soma(gastos.filter((x) => /Investimentos/i.test(x.g)), (x) => x.v))}; total pago no mês ${money(gTot)}.</p>` : '<p class="nota">Sem contas pagas no mês.</p>'}</div>
+          <div><h2>Estoque e ajustes</h2>${estL.length ? `<table><thead><tr><th class="l">Loja</th><th>Estoque (custo)</th><th>Dias de estoque</th></tr></thead><tbody>${estL.map((x) => `<tr><td class="l">${esc(x.l)}</td><td>${money(x.est)}</td><td>${x.dEst == null ? '—' : Math.round(x.dEst)}</td></tr>`).join('')}</tbody></table><p class="nota">Estoque do fim do mês (relatório 10); dias = estoque ÷ custo das vendas do mês por dia.${estL.some((x) => x.l === 'L3') ? ' O estoque da L3 inclui o depósito da M N, por isso os dias ficam altos.' : ''}</p>` : '<p class="nota">Sem o estoque do fim do mês (relatório 10).</p>'}
+            ${ajL.length ? `<table style="margin-top:8px"><thead><tr><th class="l">Ajuste de contagem</th><th>Líquido</th><th>% fat.</th></tr></thead><tbody>${ajL.map((x) => `<tr><td class="l">${esc(x.l)}</td><td class="${cl(x.v)}">${money(x.v)}</td><td class="${x.p != null && x.p < -0.01 ? 'neg' : ''}">${pct(x.p)}</td></tr>`).join('')}</tbody></table><p class="nota">Entradas menos saídas por ajuste (relatório 09), sem as que repetem transferências e sem a M N. Limite de perda: 1% do faturamento.</p>` : ''}</div>
+        </div>
+      </main>
+      <footer>Painel da Diretoria · Grupo BIN Embalagens. Documento interno: não repassar a terceiros. Sem nomes de clientes, vendedores ou funcionários.</footer></div></body></html>`;
+    const w = window.open('', '_blank'); if (!w) { alert('O navegador bloqueou a janela. Permita pop-ups para o painel e tente de novo.'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
   }
 
   /* ---------- Metas > Fechamento do mês: quem bateu a meta da loja e a do gerente, com arte e mensagem para cada loja ---------- */
@@ -7563,6 +7764,7 @@
     if (aba === 'faturamento') renderFaturamento();
     if (aba === "usoloja") renderUsoLoja();
     if (aba === 'ajustes') renderAjustes();
+    if (aba === 'gerencial') renderGerencial();
     if (aba === 'campanha') renderCampanha();
     if (aba === 'brindes') renderBrindes();
     renderRelatorios();   // sempre: mantém o alerta da área Relatórios
@@ -7591,6 +7793,9 @@
   ao('#aj-de', (v) => ({ aj_de: v }));
   ao('#aj-ate', (v) => ({ aj_ate: v }));
   ao('#aj-loja', (v) => ({ aj_loja: v }));
+  ao('#gr-mes', (v) => ({ gr_mes: v }));
+  $('#gr-pdf').addEventListener('click', () => exportarGerencial($('#gr-mes').value, false));
+  $('#gr-previa').addEventListener('click', () => exportarGerencial($('#gr-mes').value, true));
   ao('#ft-loja', (v) => ({ ft_loja: v }));
   ao('#sel-loja', (v) => ({ loja: v }));
   ao('#ano-ano', (v) => ({ ano_ano: v, ano_ate: '' }));
