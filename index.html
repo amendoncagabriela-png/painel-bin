@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261203095628';</script>
+<script>window.BIN_BUILD = '20261207154659';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -2506,7 +2506,7 @@
         <details class="bd-card">
           <summary>Rotina e como ler <span class="per">| calendário de envio</span></summary>
           <ul class="bd-notes">
-            <li>Semanais (01, 03, 05, 06, 07, 08, 12, 13 e 14): sobem toda terça, com os dados até a segunda, e toda sexta, com os dados até a quinta (desde 10/11/2026; antes era segunda e quinta). De terça a quinta a leitura esperada é a da última segunda; de sexta a segunda, a da última quinta.</li>
+            <li>Semanais (01, 03, 05, 06, 07, 08, 09, 12, 13 e 14): sobem toda terça, com os dados até a segunda, e toda sexta, com os dados até a quinta (desde 10/11/2026; antes era segunda e quinta). De terça a quinta a leitura esperada é a da última segunda; de sexta a segunda, a da última quinta.</li>
             <li>Mensais (02 produtos e 10 estoque): esperado o mês anterior fechado.</li>
             <li>Extrato da Rede (08): a L9 recebe pela maquininha da matriz da M S (L5).</li>
             <li>Os arquivos podem ser salvos com o nome padrão do ERP: a loja e o período são lidos do cabeçalho do relatório. Se o nome do arquivo trouxer outra loja, vale o cabeçalho e aparece um aviso nas pendências.</li>
@@ -5717,7 +5717,7 @@
   const RL_REL = [
     { rel: '01', resp: 'Ag', nome: 'Vendas (resumo)', cad: 'sem' }, { rel: '02', resp: 'Ag', nome: 'Produtos', cad: 'mes' }, { rel: '03', resp: 'Ag', nome: 'Lucratividade (custo)', cad: 'sem' },
     { rel: '05', resp: 'Ag', nome: 'Contas pagas', cad: 'sem', util: true }, { rel: '06', resp: 'Ag', nome: 'Formas de pagamento', cad: 'sem' }, { rel: '07', resp: 'BI', nome: 'Notas fiscais (CFOP)', cad: 'sem' },
-    { rel: '08', resp: 'BI', nome: 'Cartão e Pix (Rede)', cad: 'sem' }, { rel: '10', resp: 'BI', nome: 'Estoque', cad: 'mes' }, { rel: '12', resp: 'BI', nome: 'Transferências', cad: 'sem', todas: true },
+    { rel: '08', resp: 'BI', nome: 'Cartão e Pix (Rede)', cad: 'sem' }, { rel: '09', resp: 'BI', nome: 'Ajustes de estoque', cad: 'sem' }, { rel: '10', resp: 'BI', nome: 'Estoque', cad: 'mes' }, { rel: '12', resp: 'BI', nome: 'Transferências', cad: 'sem', todas: true },
     { rel: '13', resp: 'Ag', nome: 'Contas a receber em aberto', cad: 'sem' }, { rel: '14', resp: 'Ag', nome: 'Contas a pagar em aberto', cad: 'sem' },
   ];
   const RL_LOJAS = ['L2', 'L3', 'L4', 'L5', 'L7/L10', 'L8', 'L9'];
