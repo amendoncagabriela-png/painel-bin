@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261207154659';</script>
+<script>window.BIN_BUILD = '20261207162825';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -912,6 +912,18 @@
           <h3><span data-k="t_mensal">Faturamento mês a mês</span> <span class="per">| R$ mil; barra = período, traço = ano anterior</span></h3>
           <p class="bd-note" data-k="n_mensal">Toque numa barra para ver pedidos e ticket médio do mês.</p>
           <div class="bd-chart" id="rx-chart-mes"></div>
+        </div>
+        <div class="bd-card" id="rx-desc-card">
+          <h3><span id="rx-desc-tit">Descontos: estamos dando menos?</span> <span class="per">| % do valor bruto; barra = período, traço = mesmo mês do ano anterior</span></h3>
+          <p class="bd-note" id="rx-desc-anos">—</p>
+          <div class="bd-chart" id="rx-chart-desc" style="min-height: 200px"></div>
+          <div class="bd-tablewrap">
+            <table id="rx-tab-desc" class="bd-cards">
+              <thead><tr><th class="l">Loja</th><th>No período</th><th>Ano anterior</th><th>Variação</th><th id="rx-desc-th-ult">Último mês</th><th id="rx-desc-th-ant">Mês anterior</th><th>Variação</th><th>Desconto (R$)</th><th>Pedidos com desconto</th><th>Médio por pedido com desconto</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="bd-note">Desconto = soma dos descontos ÷ soma do valor bruto (antes do desconto) dos pedidos, sem devoluções: pedidos maiores pesam mais. Variação em pontos percentuais (p.p.); em verde, desconto menor. Médio por pedido com desconto: desconto total ÷ pedidos que tiveram algum desconto.</p>
         </div>
         <div class="bd-card" hidden><h3>Mês a mês e acumulado do ano <span class="per">| faturamento do ERP</span></h3><p class="bd-note">Cada mês e o acumulado de janeiro até ele, contra o mesmo acumulado do ano anterior. O mês corrente aparece como em curso; * o acumulado inclui o mês em curso, comparado com o mês inteiro do ano anterior.</p><div class="bd-tablewrap"><table id="rx-tab-acum" class="bd-cards"><thead><tr><th class="l">Mês</th><th>No mês</th><th>Ano anterior</th><th>Acumulado no ano</th><th>Acumulado ano ant.</th><th>Variação acumulada</th></tr></thead><tbody></tbody></table></div></div>
         <div class="bd-grid2">
@@ -2743,7 +2755,7 @@
       <div class="bd-main">
         <div class="bd-card">
           <h3><span id="aj-tit-lojas">Ajuste de contagem por loja</span> <span class="per">| entradas menos saídas, contra o limite de 1% do faturamento</span></h3>
-          <p class="bd-note">Contagem líquida = entradas menos saídas por ajuste, sem as entradas que repetem uma transferência recebida e sem os pares exatos entre lojas. Negativo é estoque perdido; positivo, encontrado. A M N aparece à parte dentro da loja em que vende (L3 até 2025, L8 desde 2026): funciona como depósito e fica fora do índice de perda e da leitura entre lojas.</p>
+          <p class="bd-note">Contagem líquida = entradas menos saídas por ajuste, sem as entradas que repetem uma transferência recebida e sem os pares exatos entre lojas. Negativo é estoque perdido; positivo, encontrado. Até 2025, a M N aparece à parte dentro da L3: funcionava como depósito e fica fora do índice de perda e da leitura entre lojas. Desde 2026, o código 108304 é a própria L8 (Taboão) e entra normalmente na loja.</p>
           <div class="bd-tablewrap">
             <table id="aj-tab" class="bd-cards">
               <thead><tr><th class="l">Unidade</th><th>Faturamento</th><th>Entradas</th><th>Saídas</th><th>Recebimento por ajuste</th><th>Pares entre lojas</th><th>Contagem líquida</th><th>% do faturamento</th><th class="l">Situação</th></tr></thead>
@@ -4425,6 +4437,45 @@
 
     const porMesAll = d3.rollup(L.filter((r) => (cli === 'todos' || r.cli === cli) && formaOk(forma, r.forma)), (v) => rxSoma(v).val, (r) => r.mes);
     fillAcum($('#rx-tab-acum'), mesesSel, (m) => porMesAll.has(m) ? porMesAll.get(m) : null, parcial, ultData);
+    // Descontos: comparativo com o mesmo período do ano anterior e com o mês anterior (erp_desconto: pedidos, pedidos com desconto,
+    // valor bruto e desconto por loja, mês e tipo de cliente). Mesmos filtros e mesmos meses fora (ERP incompleto) do resto do Raio-X.
+    (() => {
+      const dsc = dash.data('erp_desconto'), card = $('#rx-desc-card');
+      const D = dsc.status === 'ok' ? dsc.data.map((r) => ({ loja: r.loja, mes: r.mes, cli: r.cliente, ped: Number(r.pedidos), com: Number(r.com_desconto), bruto: Number(r.bruto), desc: Number(r.desconto) })) : [];
+      card.hidden = !D.length; if (!D.length) return;
+      const ok = (r) => daLoja(r.loja) && (cli === 'todos' || r.cli === cli) && !inc(r.loja, r.mes);
+      const okA = (r) => ok(r) && !inc(r.loja, addMes(r.mes, 12));
+      const agg = (rs) => { const s = { ped: 0, com: 0, bruto: 0, desc: 0 }; for (const r of rs) { s.ped += r.ped; s.com += r.com; s.bruto += r.bruto; s.desc += r.desc; }
+        s.pc = s.bruto > 0 ? s.desc / s.bruto : null; s.medio = s.com > 0 ? s.desc / s.com : null; s.pcPed = s.ped > 0 ? s.com / s.ped : null; return s; };
+      const entre = (rs, d0, d1) => rs.filter((r) => r.mes >= d0 && r.mes <= d1);
+      const Dc = D.filter(ok), Da = D.filter(okA), antM = addMes(ate, -1);
+      const lin = (rotulo, f) => {
+        const P = agg(entre(Dc.filter(f), de, ate)), PA = agg(entre(Da.filter(f), de0, ate0)), U = agg(entre(Dc.filter(f), ate, ate)), A = agg(entre(Dc.filter(f), antM, antM));
+        return { rotulo, P, PA, U, A, vA: P.pc != null && PA.pc != null ? P.pc - PA.pc : null, vM: U.pc != null && A.pc != null ? U.pc - A.pc : null };
+      };
+      const lojasD = b.lojas.filter((l) => daLoja(l) && Dc.some((r) => r.loja === l));
+      const linhas = lojasD.map((l) => lin(nomeLoja(l), (r) => r.loja === l));
+      const tot = lin(loja === 'Todas' ? 'Todas as lojas' : nomeLoja(loja), () => true); tot.tot = true;
+      // Título e os mesmos meses em cada ano
+      $('#rx-desc-tit').textContent = tot.vA == null ? `Desconto de ${pct(tot.P.pc)} do valor bruto ${perEm}`
+        : `Desconto ${tot.vA < -0.0005 ? 'menor' : tot.vA > 0.0005 ? 'maior' : 'igual'} que no ano anterior: ${pct(tot.P.pc)} contra ${pct(tot.PA.pc)} (${pp1(tot.vA)})`;
+      const mIni = Number(de.slice(5, 7)), mFim = Number(ate.slice(5, 7));
+      const anosT = [...new Set(D.map((r) => r.mes.slice(0, 4)))].sort().filter((a) => a <= ano);
+      const porAno = anosT.map((a) => { const s = agg(Dc.filter((r) => r.mes.slice(0, 4) === a && Number(r.mes.slice(5, 7)) >= mIni && Number(r.mes.slice(5, 7)) <= mFim)); return s.bruto > 0 ? `${a}: ${pct(s.pc)}` : null; }).filter(Boolean);
+      $('#rx-desc-anos').textContent = `Mesmos meses (${MESES[mIni - 1]}${mIni !== mFim ? ' a ' + MESES[mFim - 1] : ''}) em cada ano: ${porAno.join(' · ')}.` + (parcial && ate >= parcial ? ` ${mesNome(parcial)} vai só até ${dBR(ultData)}.` : '');
+      // Gráfico: % de desconto de cada mês do período, com o mesmo mês do ano anterior
+      drawCols($('#rx-chart-desc'), mesesSel.map((m) => { const s = agg(entre(Dc, m, m)), a0 = agg(entre(Da, addMes(m, -12), addMes(m, -12)));
+        return { key: m, label: MESES[Number(m.slice(5, 7)) - 1] + (mesesSel.length > 12 || m.slice(5) === '01' ? '/' + m.slice(2, 4) : ''), value: s.pc || 0, ref: a0.pc, color: GOLD, alpha: m === parcial ? 0.55 : 1, s, a0 }; }),
+        { h: 200, fmtLabel: (v) => pct(v), tip: (r) => ({ title: mesTxt(r.key), lines: [{ color: GOLD, text: `Desconto  ${pct(r.s.pc)} (${money(r.s.desc)})` }, { text: `Pedidos com desconto  ${pct(r.s.pcPed)}` }, ...(r.a0.pc != null ? [{ color: 'var(--color-fg)', text: `Ano anterior  ${pct(r.a0.pc)} (${pp1(r.s.pc - r.a0.pc)})` }] : [])] }) });
+      $('#rx-desc-th-ult').textContent = mesNome(ate); $('#rx-desc-th-ant').textContent = mesNome(antM);
+      const cv = (v) => v == null ? '' : v < -0.0005 ? 'ok' : v > 0.0005 ? 'bad' : '';
+      fillTable($('#rx-tab-desc'), [...(linhas.length > 1 ? linhas : []), tot], [
+        { cls: 'l nm', fmt: (x) => x.rotulo },
+        { fmt: (x) => pct(x.P.pc) }, { fmt: (x) => pct(x.PA.pc) }, { cls: (x) => cv(x.vA), fmt: (x) => x.vA == null ? '—' : pp1(x.vA) },
+        { fmt: (x) => pct(x.U.pc) }, { fmt: (x) => pct(x.A.pc) }, { cls: (x) => cv(x.vM), fmt: (x) => x.vM == null ? '—' : pp1(x.vM) },
+        { fmt: (x) => money(x.P.desc) }, { fmt: (x) => pct(x.P.pcPed) }, { fmt: (x) => x.P.medio == null ? '—' : brl2.format(x.P.medio) },
+      ], { rowCls: (x) => x.tot && linhas.length > 1 ? 'tot' : '' });
+    })();
     notaErp('raiox', loja);
     if (incompletos.length) { const s = document.createElement('span'); s.className = 'warn'; s.textContent = ` · fora da análise por estarem incompletos no ERP (menos da metade da planilha de vendas): ${incompletos.map((k) => (loja === 'Todas' ? k.split('|')[0] + ' ' : '') + mesNome(k.split('|')[1])).join(', ')}`; $('.bd-erp-nota[data-rel="raiox"]').append(s); }
     // Dia da semana
@@ -5964,6 +6015,16 @@
     // ajustes de estoque do mês (contagem líquida das lojas, sem a M N)
     const aj = dd('erp_ajustes').filter((r) => r.mes === m && r.empresa !== 'M N' && r.classe === 'contagem');
     const ajL = lojas.map((l) => { const v = soma(aj.filter((r) => r.loja === l), (r) => (r.sentido === 'E' ? 1 : -1) * Number(r.valor)); return { l, v, p: fat(l, m) > 0 ? v / fat(l, m) : null }; }).filter((x) => aj.some((r) => r.loja === x.l));
+    // descontos: mês, mês anterior e mesmo mês do ano anterior (erp_desconto), por loja e no grupo
+    const mAnt = (() => { const d = new Date(Date.UTC(ano, mn - 2, 1)); return d.toISOString().slice(0, 7); })();
+    const dsc = dd('erp_desconto');
+    const aggD = (ls, mm) => { const s = { ped: 0, com: 0, bruto: 0, desc: 0 }; for (const r of dsc) if (r.mes === mm && ls.includes(r.loja)) { s.ped += Number(r.pedidos); s.com += Number(r.com_desconto); s.bruto += Number(r.bruto); s.desc += Number(r.desconto); }
+      s.pc = s.bruto > 0 ? s.desc / s.bruto : null; s.pcPed = s.ped > 0 ? s.com / s.ped : null; s.medio = s.com > 0 ? s.desc / s.com : null; return s; };
+    const linD = (ls, rot) => { const a = aggD(ls, m), b0 = aggD(ls, mAnt), c0 = aggD(ls, mA); return { rot, a, b0, c0, vM: a.pc != null && b0.pc != null ? a.pc - b0.pc : null, vA: a.pc != null && c0.pc != null ? a.pc - c0.pc : null }; };
+    const DL = dsc.length ? lojas.map((l) => linD([l], nomeLoja(l))) : [];
+    const DT = dsc.length ? linD(lojas, 'Grupo') : null;
+    const pp = (v) => v == null ? '—' : pp1(v), clD = (v) => v == null ? '' : v < -0.0005 ? 'pos' : v > 0.0005 ? 'neg' : '';
+    const linhaD = (x, tot) => `<tr${tot ? ' class="tot"' : ''}><td class="l">${tot ? 'Grupo' : `<b>${esc(x.rot)}</b>`}</td><td>${pct(x.a.pc)}</td><td>${pct(x.b0.pc)}</td><td class="${clD(x.vM)}">${pp(x.vM)}</td><td>${pct(x.c0.pc)}</td><td class="${clD(x.vA)}">${pp(x.vA)}</td><td>${money(x.a.desc)}</td><td>${pct(x.a.pcPed)}</td><td>${x.a.medio == null ? '—' : brl2.format(x.a.medio)}</td></tr>`;
     // destaques
     const comMeta = L.filter((x) => x.pm != null), bateu = comMeta.filter((x) => x.pm >= 1);
     const cresc = L.filter((x) => x.vA != null).sort((a, c) => c.vA - a.vA);
@@ -5973,6 +6034,7 @@
       cresc.length > 1 ? `Maior crescimento: ${cresc[0].l} (${pct(cresc[0].vA, true)}); ${cresc[cresc.length - 1].vA < 0 ? 'maior queda' : 'menor crescimento'}: ${cresc[cresc.length - 1].l} (${pct(cresc[cresc.length - 1].vA, true)}).` : '',
       `Acumulado de ${ano} até ${MESES[mn - 1]}: ${money(ac)}${acA > 0 ? ` (${pct(ac / acA - 1, true)} sobre ${ano - 1})` : ''}${proj ? `; fechamento do ano projetado em ${money(proj.total)}${proj.varAno != null ? ` (${pct(proj.varAno, true)})` : ''}` : ''}.`,
       margT != null ? `Margem bruta de ${pct(margT)}${ST && ST.tkt ? `; ticket médio de ${brl2.format(ST.tkt)} em ${int.format(ST.ped)} pedidos` : ''}.` : '',
+      DT && DT.a.pc != null ? `Desconto de ${pct(DT.a.pc)} do valor bruto${DT.vA != null ? `, ${DT.vA < -0.0005 ? 'menor' : DT.vA > 0.0005 ? 'maior' : 'igual'} que em ${mesNome(mA)} (${pct(DT.c0.pc)})` : ''}${DT.vM != null ? ` e ${DT.vM < -0.0005 ? 'abaixo' : DT.vM > 0.0005 ? 'acima' : 'igual'} de ${mesNome(mAnt)} (${pct(DT.b0.pc)})` : ''}.` : '',
     ].filter(Boolean);
     const cl = (v) => v == null ? '' : v < 0 ? 'neg' : 'pos';
     const linhaL = (x) => `<tr><td class="l"><b>${esc(nomeLoja(x.l))}</b></td><td>${money(x.f)}</td><td>${x.mt ? money(x.mt) : '—'}</td><td class="${x.pm == null ? '' : x.pm >= 1 ? 'pos' : 'neg'}">${x.pm == null ? '—' : pct0(x.pm)}</td><td class="${cl(x.vA)}">${pct(x.vA, true)}</td><td>${x.ped == null ? '—' : int.format(x.ped)}</td><td>${x.tkt ? brl2.format(x.tkt) : '—'}</td><td>${pct(x.desc)}</td><td>${pct(x.marg)}</td></tr>`;
@@ -6004,6 +6066,8 @@
         <h2>Lojas no mês</h2>
         <table><thead><tr><th class="l">Loja</th><th>Faturamento</th><th>Meta</th><th>% meta</th><th>vs ${esc(MESES[mn - 1])}/${ano - 1}</th><th>Pedidos</th><th>Ticket</th><th>Desconto</th><th>Margem</th></tr></thead><tbody>${L.map(linhaL).join('')}${totL}</tbody></table>
         <p class="nota">Faturamento: planilha VENDAS - EVOLUÇÃO (ou relatório 01 do ERP quando o mês ainda não está na planilha). Meta: a da loja aprovada na Central Comercial. Pedidos, ticket e desconto: relatório 01. Margem bruta: relatório 03 (venda menos custo das mercadorias).</p>
+        ${DL.length ? `<h2>Descontos concedidos</h2><table><thead><tr><th class="l">Loja</th><th>${esc(MESES[mn - 1])}/${ano}</th><th>${esc(mesNome(mAnt))}</th><th>vs mês ant.</th><th>${esc(mesNome(mA))}</th><th>vs ano ant.</th><th>Desconto (R$)</th><th>Pedidos c/ desc.</th><th>Médio por pedido c/ desc.</th></tr></thead><tbody>${DL.map((x) => linhaD(x, false)).join('')}${linhaD(DT, true)}</tbody></table>
+        <p class="nota">Desconto em % do valor bruto (antes do desconto), sem devoluções: soma dos descontos ÷ soma do valor bruto. Variação em pontos percentuais; em verde, desconto menor. Médio por pedido com desconto: desconto total ÷ pedidos que tiveram desconto. Relatório 01.</p>` : ''}
         <div class="duas">
           <div><h2>Formas de pagamento</h2>${formas.length ? `<table><tbody>${formas.map((x) => `<tr><td class="l">${esc(x.f)}</td><td>${money(x.v)}</td><td>${pct(x.v / fT)}</td></tr>`).join('')}</tbody></table><p class="nota">${lojasForma.length < lojas.length ? `Só ${esc(lojasForma.join(', '))} (lojas com o relatório 06 no mês).` : 'Todas as lojas.'} Pedido pago em mais de uma forma entra dividido.</p>` : '<p class="nota">Sem o relatório 06 no mês.</p>'}</div>
           <div><h2>Famílias que mais venderam</h2>${famT.length ? `<table><thead><tr><th class="l">Família</th><th>Venda</th><th>Margem</th></tr></thead><tbody>${famT.map((x) => `<tr><td class="l">${esc(x.f)}</td><td>${money(x.v)}</td><td>${pct(x.v > 0 ? x.l / x.v : null)}</td></tr>`).join('')}</tbody></table>` : '<p class="nota">Sem o relatório 02 do mês.</p>'}</div>
