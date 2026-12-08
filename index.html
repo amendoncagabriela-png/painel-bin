@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261208173736';</script>
+<script>window.BIN_BUILD = '20261208192456';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -2866,7 +2866,7 @@
         <label class="bd-f"><span>Cobertura (meses)</span><input type="number" id="pc-cob" min="0.5" max="6" step="0.5" value="1" aria-label="Meses de cobertura"></label>
         <label class="bd-f"><span>Base do giro</span><select id="pc-base" aria-label="Base do giro"><option value="q3">Média dos últimos 3 meses</option><option value="q12">Média dos últimos 12 meses</option></select></label>
         <button type="button" class="bd-btn-atu" id="pc-sugerir">Sugerir pelo giro</button>
-        <button type="button" class="bd-btn-atu" id="pc-ultimo">Repetir o pedido importado</button>
+        <button type="button" class="bd-btn-atu" id="pc-ultimo">Repetir o último pedido</button>
         <button type="button" class="bd-btn-atu" id="pc-zerar">Zerar</button>
       </div>
       <p class="bd-note">Sugestão = venda média por mês da loja (relatório 02) × meses de cobertura, arredondada para cima. O estoque de cada loja ainda não entra na conta (o relatório 10 está só até mar/2026): ajuste à mão. Abaixo de cada campo, o giro do mês na loja. Quantidades e preços ficam guardados neste aparelho até gerar o pedido.</p>
@@ -6260,21 +6260,69 @@
     const r = cad.status === 'ok' ? cad.data.find((x) => x.unidade === u) : null;
     return r ? { razao: r.razao_social.replace(/\s*\(.*\)\s*$/, ''), cnpj: r.cnpj } : null;
   }
+  // Histórico de compras (relatório 20): pedidos, itens e fornecedores de 2026. Monta o modelo de um fornecedor sem precisar de XML:
+  // produtos comprados dele, último preço pago (valor unitário do último pedido), IPI estimado pelo último pedido.
+  function pcHist() {
+    const dd = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; };
+    const it = dd('erp_compras'), ped = dd('erp_compras_ped'), forn = new Map(dd('erp_fornecedores').map((r) => [r.cnpj, r])), prod = new Map(dd('erp_compras_prod').map((r) => [r.codigo, r]));
+    const porF = new Map();
+    for (const p of ped) { const o = porF.get(p.cnpj) || { cnpj: p.cnpj, peds: [], valor: 0 }; o.peds.push(p); o.valor += Number(p.total); porF.set(p.cnpj, o); }
+    return { it, ped, forn, prod, porF };
+  }
+  const pcUnid = (d) => { const m = String(d || '').match(/-\s*([A-Z]{2,3})\s*\**\s*$/); return m ? m[1] : 'UND'; };
+  function pcModeloHist(cnpj, H, importado) {
+    const f = H.forn.get(cnpj), info = H.porF.get(cnpj); if (!f || !info) return importado || null;
+    const its = H.it.filter((r) => r.cnpj === cnpj).sort((a, b) => a.emissao.localeCompare(b.emissao));
+    const peds = info.peds.slice().sort((a, b) => a.emissao.localeCompare(b.emissao));
+    const ultPed = peds[peds.length - 1], ipiPct = (() => { const pv = peds.filter((p) => Number(p.produtos) > 0); const u = pv[pv.length - 1]; return u ? Math.round(Number(u.ipi) / Number(u.produtos) * 10000) / 100 : 0; })();
+    const porCod = new Map();
+    for (const r of its) { const o = porCod.get(r.codigo) || { ref: r.codigo, n: 0, qtd: 0, lojas: new Set() }; o.n++; o.qtd += Number(r.qtd); o.lojas.add(r.loja); const q = Number(r.qtd); if (q > 0) { o.preco = Number(r.unit) > 0 ? Math.round(Number(r.unit) * 100) / 100 : Math.round(Number(r.total) / q * 100) / 100; o.ult = r.emissao; } porCod.set(r.codigo, o); }
+    const doImp = new Map(importado ? importado.itens.map((x) => [x.ref, x]) : []);
+    const itens = [...porCod.values()].map((o) => { const p = H.prod.get(o.ref) || {}, im = doImp.get(o.ref);
+      return { ref: o.ref, desc: im ? im.desc : (p.descricao || o.ref), unid: im ? im.unid : pcUnid(p.descricao), barra: im ? im.barra : (p.barras || ''), marca: im ? im.marca : '', ipi: im ? im.ipi : ipiPct, ipiEst: !im,
+        preco: o.preco || (im ? im.preco : 0), qtd: 0, ult: o.ult, nPed: o.n, qtdAno: o.qtd }; })
+      .sort((a, b) => a.desc.localeCompare(b.desc));
+    // itens só do XML importado (comprados antes de 2026) entram também
+    if (importado) for (const x of importado.itens) if (!porCod.has(x.ref)) itens.push({ ...x, qtd: 0, ipiEst: false });
+    const ultItens = its.filter((r) => r.pedido === ultPed.pedido && r.empresa === ultPed.empresa);
+    return { cnpj, nome: f.razao, origem: importado ? 'ambos' : 'historico', itens, forn: f, peds, ultPed, ultItens, ipiPct,
+      xml: importado ? importado.xml : null, enc: importado ? importado.enc : 'windows-1252', nro: importado ? importado.nro : '', dataIso: importado ? importado.dataIso : '', cnpjEmpresa: importado ? importado.cnpjEmpresa : '', arquivo: importado ? importado.arquivo : '' };
+  }
+  // Resumo do jeito de comprar do fornecedor: quais lojas pedem, se é centralizado, forma de pagamento e prazo até a previsão de entrega
+  function pcResumoForn(m) {
+    if (!m.peds) return '';
+    const porEmp = new Map(); for (const p of m.peds) porEmp.set(p.loja, (porEmp.get(p.loja) || 0) + 1);
+    const lojasTxt = [...porEmp].sort((a, b) => b[1] - a[1]).map(([l, n]) => `${l} ${n}`).join(', ');
+    const pg = new Map(); for (const p of m.peds) if (p.pgto) pg.set(p.pgto, (pg.get(p.pgto) || 0) + 1); const pgt = [...pg].sort((a, b) => b[1] - a[1])[0];
+    const prazos = m.peds.filter((p) => p.previsao && p.emissao && p.previsao > p.emissao).map((p) => (new Date(p.previsao) - new Date(p.emissao)) / 864e5);
+    const incomp = m.peds.filter((p) => p.leitura === 'incompleta').length;
+    const prazo = prazos.length ? Math.round(prazos.reduce((s, v) => s + v, 0) / prazos.length) : null;
+    const dts = [...new Set(m.peds.map((p) => p.emissao))].sort(); const inter = dts.length > 1 ? Math.round((new Date(dts[dts.length - 1]) - new Date(dts[0])) / 864e5 / (dts.length - 1)) : null;
+    const valor = m.peds.reduce((s, p) => s + Number(p.total), 0);
+    return `${m.peds.length} pedidos em 2026 (${money(valor)}), de ${dBRy(dts[0])} a ${dBRy(dts[dts.length - 1])}${inter != null ? `, um a cada ${inter} dias em média` : ''}. Lojas que pediram: ${lojasTxt}${porEmp.size === 1 ? ' (compra centralizada)' : ''}.`
+      + `${pgt ? ` Pagamento mais usado: ${pgt[0]}.` : ''}${prazo != null ? ` Previsão de entrega: ${prazo} dias após o pedido, em média (nos pedidos com previsão lançada).` : ''}`
+      + `${incomp ? ` ${incomp} ${incomp === 1 ? 'pedido saiu' : 'pedidos saíram'} com leitura incompleta na exportação do ERP (linhas sobrepostas): podem faltar itens.` : ''}`;
+  }
+  const pcCnpjFmt = (d) => { d = pcDig(d); return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : ""; };
   function renderPedidos() {
-    const modelos = pcLer('bin_pc_modelos', {}), empresas = pcLer('bin_pc_empresas', {});
-    const lista = Object.values(modelos).sort((a, b) => a.nome.localeCompare(b.nome));
-    const cnpj = modelos[P().pc_forn] ? P().pc_forn : (lista[0] || {}).cnpj;
-    opcoes($('#pc-forn'), lista.length ? lista.map((m) => [m.cnpj, m.nome]) : [['', 'Nenhum modelo: importe um pedido do ERP']], cnpj || '');
-    $('#pc-remover').disabled = !cnpj;
+    const modelos = pcLer('bin_pc_modelos', {}), empresas = pcLer('bin_pc_empresas', {}), H = pcHist();
+    const cnpjs = [...new Set([...H.porF.keys(), ...Object.keys(modelos)])];
+    const nomeF = (c) => (H.forn.get(c) || {}).razao || (modelos[c] || {}).nome || c, valF = (c) => (H.porF.get(c) || { valor: 0 }).valor;
+    const lista = cnpjs.sort((a, b) => valF(b) - valF(a) || nomeF(a).localeCompare(nomeF(b)));
+    const cnpj = cnpjs.includes(P().pc_forn) ? P().pc_forn : lista[0];
+    opcoesG($('#pc-forn'), lista.length ? [['Compras de 2026 (maior valor primeiro)', lista.filter((c) => H.porF.has(c)).map((c) => [c, `${nomeF(c)} · ${money(valF(c))}`])], ['Só pelo XML importado', lista.filter((c) => !H.porF.has(c)).map((c) => [c, nomeF(c)])]].filter((g) => g[1].length) : [[null, [['', 'Nenhum fornecedor: importe um pedido do ERP']]]], cnpj || '');
+    $('#pc-remover').disabled = !modelos[cnpj];
     // dados das lojas: quem já tem o bloco da empresa vindo de um pedido importado
     const semEmp = PC_LOJAS.filter(([l]) => { const u = pcUnidade(l); return !u || !empresas[pcDig(u.cnpj)]; }).map(([l]) => l);
     $('#pc-emp-info').textContent = semEmp.length ? `Dados completos da empresa (inscrição estadual e endereço) ainda não importados para: ${semEmp.join(', ')}. Importe um pedido de qualquer fornecedor feito por essas empresas; até lá, o XML delas sai só com a razão social e o CNPJ.` : 'Dados das empresas de todas as lojas já importados.';
-    const m = modelos[cnpj];
+    const m = cnpj ? (pcModeloHist(cnpj, H, modelos[cnpj]) || modelos[cnpj]) : null;
     if (!m) { $('#pc-forn-info').textContent = 'Nenhum modelo ainda. Exporte do ERP um pedido de compra do fornecedor (XML) e importe aqui.'; $('#pc-quem').textContent = '—';
       $('#pc-tab').tHead.replaceChildren(); $('#pc-tab').tBodies[0].replaceChildren(); $('#pc-tab').tFoot.replaceChildren(); return; }
     const lojaDoModelo = (PC_LOJAS.find(([l]) => { const u = pcUnidade(l); return u && pcDig(u.cnpj) === m.cnpjEmpresa; }) || [])[0];
     $('#pc-quem').textContent = m.nome;
-    $('#pc-forn-info').textContent = `${m.itens.length} produtos do pedido nº ${m.nro} de ${m.dataIso ? dBRy(m.dataIso) : '—'}${lojaDoModelo ? ` (feito pela ${lojaDoModelo})` : ''}, arquivo ${m.arquivo}. Preços e IPI do último pedido importado; dá para mudar o preço na tabela.`;
+    $('#pc-forn-info').textContent = (m.peds ? pcResumoForn(m) + ' ' : '') + `${m.itens.length} produtos. ` + (m.origem === 'historico'
+      ? `Produtos e últimos preços pelos pedidos de compra de 2026; IPI estimado pelo último pedido (${pcFmt(m.ipiPct)}%, marcado com *). Para o XML sair com o NCM, a marca e o IPI de cada item, importe um pedido deste fornecedor exportado do ERP.`
+      : `XML importado: pedido nº ${m.nro} de ${m.dataIso ? dBRy(m.dataIso) : '—'}${lojaDoModelo ? ` (feito pela ${lojaDoModelo})` : ''}. Dá para mudar o preço na tabela.`);
     // giro por loja e código
     const gd = dash.data('erp_giro'), giro = new Map(gd.status === 'ok' ? gd.data.map((r) => [r.loja + '|' + r.codigo, r]) : []);
     const base = $('#pc-base').value || 'q3', cob = Math.max(0, Number($('#pc-cob').value) || 0);
@@ -6284,7 +6332,7 @@
     const qt = (it, l) => Number((R.q[it.ref] || {})[l]) || 0;
     // cabeçalho
     const t = $('#pc-tab'), trh = document.createElement('tr');
-    for (const h of ['Produto', 'Un.', 'Preço', 'IPI', ...lojas, 'Total', 'Valor']) { const th = document.createElement('th'); th.textContent = h; if (h === 'Produto') th.className = 'l'; trh.append(th); }
+    for (const h of ['Produto', 'Un.', 'Última compra', 'Preço', 'IPI', ...lojas, 'Total', 'Valor']) { const th = document.createElement('th'); th.textContent = h; if (h === 'Produto') th.className = 'l'; trh.append(th); }
     t.tHead.replaceChildren(trh);
     const salvar = () => pcGravar(kR, R);
     const totLinha = (it) => lojas.reduce((s, l) => s + qt(it, l), 0);
@@ -6292,9 +6340,10 @@
       const tr = document.createElement('tr');
       const td0 = document.createElement('td'); td0.className = 'l nm'; td0.dataset.label = 'Produto'; td0.textContent = it.desc; const sm = document.createElement('small'); sm.textContent = ` · cód. ${it.ref}${it.marca ? ' · ' + it.marca : ''}`; td0.append(sm); tr.append(td0);
       const tdU = document.createElement('td'); tdU.dataset.label = 'Un.'; tdU.textContent = it.unid; tr.append(tdU);
+      const tdC = document.createElement('td'); tdC.dataset.label = 'Última compra'; tdC.textContent = it.ult ? `${dBR(it.ult)} · ${it.nPed} ${it.nPed === 1 ? 'pedido' : 'pedidos'}` : '—'; tr.append(tdC);
       const tdP = document.createElement('td'); tdP.dataset.label = 'Preço'; const ip = document.createElement('input'); ip.type = 'text'; ip.inputMode = 'decimal'; ip.className = 'pc-in pc-preco'; ip.value = pcFmt(preco(it)); ip.setAttribute('aria-label', `Preço de ${it.desc}`);
       ip.addEventListener('change', () => { const v = pcNum(ip.value); if (v > 0) R.p[it.ref] = v; else delete R.p[it.ref]; salvar(); renderPedidos(); }); tdP.append(ip); tr.append(tdP);
-      const tdI = document.createElement('td'); tdI.dataset.label = 'IPI'; tdI.textContent = it.ipi ? pcFmt(it.ipi) + '%' : '—'; tr.append(tdI);
+      const tdI = document.createElement('td'); tdI.dataset.label = 'IPI'; tdI.textContent = it.ipi ? pcFmt(it.ipi) + '%' + (it.ipiEst ? '*' : '') : (it.ipiEst ? '0%*' : '—'); tr.append(tdI);
       for (const l of lojas) {
         const td = document.createElement('td'); td.dataset.label = l; const iq = document.createElement('input'); iq.type = 'text'; iq.inputMode = 'decimal'; iq.className = 'pc-in';
         iq.value = qt(it, l) ? pcFmt(qt(it, l)) : ''; iq.placeholder = '0'; iq.setAttribute('aria-label', `${l}: quantidade de ${it.desc}`);
@@ -6309,7 +6358,7 @@
     t.tBodies[0].replaceChildren(...linhas);
     // rodapé: valor por loja (produtos + IPI)
     const valorLoja = (l) => m.itens.reduce((s, it) => { const q = qt(it, l), v = pcR2(q * preco(it)); return s + v + pcR2(v * it.ipi / 100); }, 0);
-    const trf = document.createElement('tr'); const f0 = document.createElement('td'); f0.className = 'l'; f0.colSpan = 4; f0.textContent = 'Valor com IPI'; trf.append(f0);
+    const trf = document.createElement('tr'); const f0 = document.createElement('td'); f0.className = 'l'; f0.colSpan = 5; f0.textContent = 'Valor com IPI'; trf.append(f0);
     let tot = 0; for (const l of lojas) { const v = valorLoja(l); tot += v; const td = document.createElement('td'); td.dataset.label = l; td.textContent = v ? money(v) : '—'; trf.append(td); }
     const fq = document.createElement('td'); fq.textContent = pcFmt(m.itens.reduce((s, it) => s + totLinha(it), 0)); trf.append(fq); const fv = document.createElement('td'); fv.textContent = tot ? brl2.format(tot) : '—'; trf.append(fv);
     trf.className = 'tot'; t.tFoot.replaceChildren(trf);
@@ -6322,7 +6371,11 @@
     if (!$('#pc-nro').value) $('#pc-nro').value = m.nro ? String(Number(m.nro) + 1) : '';
     // ações
     $('#pc-sugerir').onclick = () => { for (const it of m.itens) { R.q[it.ref] = {}; for (const l of lojas) { const g = giro.get(l + '|' + it.ref); const v = g && g[base] !== '' ? Math.ceil(Number(g[base]) * cob) : 0; if (v > 0) R.q[it.ref][l] = v; } } salvar(); renderPedidos(); };
-    $('#pc-ultimo').onclick = () => { if (!lojaDoModelo) { alert('A loja do pedido importado não foi reconhecida pelo CNPJ.'); return; } R.q = {}; for (const it of m.itens) if (it.qtd) R.q[it.ref] = { [lojaDoModelo]: it.qtd }; salvar(); renderPedidos(); };
+    $('#pc-ultimo').onclick = () => {
+      if (m.ultItens && m.ultItens.length) { R.q = {}; for (const r of m.ultItens) { R.q[r.codigo] = R.q[r.codigo] || {}; R.q[r.codigo][m.ultPed.loja] = (R.q[r.codigo][m.ultPed.loja] || 0) + Number(r.qtd); } }
+      else if (lojaDoModelo) { R.q = {}; for (const it of m.itens) if (it.qtd) R.q[it.ref] = { [lojaDoModelo]: it.qtd }; }
+      else { alert('Sem pedido anterior para repetir.'); return; }
+      salvar(); renderPedidos(); };
     $('#pc-zerar').onclick = () => { if (confirm('Zerar todas as quantidades deste fornecedor?')) { R.q = {}; salvar(); renderPedidos(); } };
     $('#pc-remover').onclick = () => { if (!confirm(`Remover o modelo de ${m.nome} deste aparelho?`)) return; const ms = pcLer('bin_pc_modelos', {}); delete ms[m.cnpj]; pcGravar('bin_pc_modelos', ms); try { localStorage.removeItem(kR); } catch (e) {} dash.setParams({ pc_forn: '' }); };
     $('#pc-gerar').onclick = () => pcGerar(m, R, empresas);
@@ -6338,12 +6391,21 @@
     const empAtual = ped.getElementsByTagName('EMPRESA')[0];
     if (empresaXml) { const novo = new DOMParser().parseFromString(empresaXml, 'application/xml').documentElement; empAtual.parentNode.replaceChild(doc.importNode(novo, true), empAtual); }
     else if (empresaCad) { for (const x of [...empAtual.getElementsByTagName('*')]) if (!x.children.length) x.textContent = ''; set(empAtual, 'RAZAOSOCIAL', empresaCad.razao); set(empAtual, 'FANTASIA', empresaCad.razao); set(empAtual, 'CNPJCPF', empresaCad.cnpj); }
+    // fornecedor: quando o molde é o XML de outro fornecedor, o bloco do fornecedor é refeito com os dados do pedido de compra do ERP
+    const cli = ped.getElementsByTagName('CLIENTE')[0];
+    if (m.forn && cli && pcDig(pcTag(cli, 'CNPJCPF')) !== m.cnpj) {
+      const f = m.forn; for (const x of [...cli.getElementsByTagName('*')]) if (!x.children.length) x.textContent = '';
+      const s = String(f.endereco || '').trim(), vg = s.lastIndexOf(','), lg = vg > 0 ? s.slice(0, vg).trim() : s, nu = vg > 0 ? s.slice(vg + 1).trim() : '';
+      set(cli, 'RAZAOSOCIAL', f.razao); set(cli, 'FANTASIA', f.razao); set(cli, 'CNPJCPF', pcCnpjFmt(f.cnpj)); set(cli, 'INSCRICAORG', f.ie || ''); set(cli, 'CEP', f.cep || ''); set(cli, 'LOGRADOURO', lg); set(cli, 'NUMERO', nu);
+      set(cli, 'CIDADE', f.cidade || ''); set(cli, 'UF', f.uf || ''); set(cli, 'PAIS', 'BRASIL'); set(cli, 'FONE', f.fone || ''); set(cli, 'RAMAL', '0');
+    }
     // itens: o item do modelo de cada código, com a nova quantidade, preço e IPI
     const itensEl = ped.getElementsByTagName('ITENS')[0], modelo = new Map([...itensEl.getElementsByTagName('ITEM')].map((it) => [pcTag(it, 'REFERENCIA'), it]));
     while (itensEl.firstChild) itensEl.removeChild(itensEl.firstChild);
     let tp = 0, tipi = 0, vol = 0;
     itens.forEach((x, i) => {
-      const it = modelo.get(x.ref).cloneNode(true); it.setAttribute('NROITEM', String(i + 1));
+      const base = modelo.get(x.ref), it = (base || modelo.values().next().value).cloneNode(true); it.setAttribute('NROITEM', String(i + 1));
+      if (!base) { const d = x.dados || {}; set(it, 'REFERENCIA', x.ref); set(it, 'CODIGOBARRA', d.barra || ''); set(it, 'DESCRICAO', d.desc || ''); set(it, 'UNIDADE', d.unid || 'UND'); set(it, 'MARCA', d.marca || ''); set(it, 'CLASSIFICACAOFISCAL', ''); set(it, 'ITENSCAIXA', '1'); }
       const v = pcR2(x.qtd * x.preco), vipi = pcR2(v * x.ipi / 100); tp += v; tipi += vipi; vol += x.qtd;
       set(it, 'QUANTIDADE', pcFmt(x.qtd)); set(it, 'VALORUNITARIO', pcFmt(x.preco)); set(it, 'PERCENTUALIPI', pcFmt(x.ipi)); set(it, 'VALORIPI', pcFmt(vipi));
       set(it, 'VALORDESCONTO', '0'); set(it, 'VALORACRESCIMO', '0'); set(it, 'DATAHORA', `${dataBR} ${hora}`);
@@ -6371,20 +6433,24 @@
     const empDe = (l) => { const u = pcUnidade(l); const e = u ? empresas[pcDig(u.cnpj)] : null; return { xml: e ? e.xml : null, cad: u, completo: !!e }; };
     const pedidos = [];
     if (modo === 'loja') {
-      lojas.forEach((l) => { const itens = m.itens.filter((it) => qt(it, l) > 0).map((it) => ({ ref: it.ref, qtd: qt(it, l), preco: preco(it), ipi: it.ipi })); if (itens.length) pedidos.push({ loja: l, itens }); });
+      lojas.forEach((l) => { const itens = m.itens.filter((it) => qt(it, l) > 0).map((it) => ({ ref: it.ref, qtd: qt(it, l), preco: preco(it), ipi: it.ipi, dados: it })); if (itens.length) pedidos.push({ loja: l, itens }); });
     } else {
-      const ent = $('#pc-entrega').value; const itens = m.itens.map((it) => ({ ref: it.ref, qtd: lojas.reduce((s, l) => s + qt(it, l), 0), preco: preco(it), ipi: it.ipi })).filter((x) => x.qtd > 0);
+      const ent = $('#pc-entrega').value; const itens = m.itens.map((it) => ({ ref: it.ref, qtd: lojas.reduce((s, l) => s + qt(it, l), 0), preco: preco(it), ipi: it.ipi, dados: it })).filter((x) => x.qtd > 0);
       if (itens.length) pedidos.push({ loja: ent, itens, unico: true });
     }
     if (!pedidos.length) { alert('Nenhuma quantidade informada.'); return; }
+    // molde do layout: o XML deste fornecedor ou, sem ele, o de qualquer fornecedor importado
+    const esq = m.xml || (Object.values(pcLer('bin_pc_modelos', {}))[0] || {}).xml;
+    if (!esq) { alert('Importe ao menos um pedido de compra exportado do ERP (XML), de qualquer fornecedor: ele serve de molde do layout do arquivo.'); return; }
+    const mx = { ...m, xml: esq };
     const forn = m.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
     const saida = $('#pc-saida'); saida.replaceChildren();
     const ul = document.createElement('ul'); ul.className = 'bd-notes';
     pedidos.forEach((p, i) => {
-      const e = empDe(p.loja), nro = nroDe(i), r = pcXml(m, e.xml, e.cad, p.itens, nro, dataBR);
+      const e = empDe(p.loja), nro = nroDe(i), r = pcXml(mx, e.xml, e.cad, p.itens, nro, dataBR);
       const nome = `Ped Compra - ${forn} - ${p.loja.replace('/', '-')}${nro ? ' - ' + nro : ''}.xml`;
       const a = document.createElement('a'); a.href = URL.createObjectURL(pcBlob(r.txt, m.enc)); a.download = nome; a.textContent = nome;
-      const li = document.createElement('li'); li.append(a, document.createTextNode(` · ${p.unico ? 'pedido único, entrega na ' : ''}${nomeLoja(p.loja)} · ${r.n} itens · produtos ${brl2.format(r.tp)} + IPI ${brl2.format(r.tipi)} = ${brl2.format(r.total)}${e.completo ? '' : ' · atenção: sem a inscrição estadual e o endereço da empresa (importe um pedido desta empresa)'}`));
+      const li = document.createElement('li'); li.append(a, document.createTextNode(` · ${p.unico ? 'pedido único, entrega na ' : ''}${nomeLoja(p.loja)} · ${r.n} itens · produtos ${brl2.format(r.tp)} + IPI ${brl2.format(r.tipi)} = ${brl2.format(r.total)}${e.completo ? '' : ' · atenção: sem a inscrição estadual e o endereço da empresa (importe um pedido desta empresa)'}${m.origem === 'historico' ? ' · itens sem NCM e marca e IPI estimado: conferir na importação' : ''}`));
       ul.append(li);
     });
     const tit = document.createElement('p'); tit.className = 'bd-note'; tit.textContent = `${pedidos.length} ${pedidos.length === 1 ? 'arquivo gerado' : 'arquivos gerados'}: toque para baixar e importe no ERP para conferir antes de confirmar.`;
