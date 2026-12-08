@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261208192456';</script>
+<script>window.BIN_BUILD = '20261208195510';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -2848,13 +2848,13 @@
     <div class="bd-hero">
       <div class="bd-eyebrow">Pedido de compra · em teste · <span id="pc-quem">—</span></div>
       <h2 class="bd-headline" id="pc-headline">Monte o pedido por loja e gere o arquivo XML para importar no ERP.</h2>
-      <p class="bd-comp" id="pc-comp">Comece importando um pedido do fornecedor exportado do ERP (XML): ele vira o modelo do fornecedor, com os produtos, os preços e o IPI.</p>
+      <p class="bd-comp" id="pc-comp">Escolha o fornecedor: os produtos e os últimos preços vêm dos pedidos de compra de 2026. O arquivo sai no layout padrão do ERP.</p>
     </div>
     <div class="bd-card">
-      <h3>1. Fornecedor <span class="per">| modelo a partir de um pedido exportado do ERP</span></h3>
+      <h3>1. Fornecedor <span class="per">| pelos pedidos de compra de 2026; o XML de um pedido do fornecedor, se importado, completa NCM, marca e IPI</span></h3>
       <div class="bd-ctl">
         <label class="bd-f"><span>Fornecedor</span><select id="pc-forn" aria-label="Fornecedor"></select></label>
-        <label class="bd-btn-atu pc-arq">Importar pedido do ERP (XML)<input type="file" id="pc-xml" accept=".xml,text/xml" multiple hidden></label>
+        <label class="bd-btn-atu pc-arq">Importar pedido do fornecedor (XML, opcional)<input type="file" id="pc-xml" accept=".xml,text/xml" multiple hidden></label>
         <button type="button" class="bd-btn-atu" id="pc-remover">Remover este modelo</button>
       </div>
       <p class="bd-note" id="pc-forn-info">Nenhum modelo ainda.</p>
@@ -2889,8 +2889,9 @@
     <details class="bd-card">
       <summary>Como funciona e o que testar <span class="per">| fase de testes</span></summary>
       <ul class="bd-notes">
-        <li>Modelo do fornecedor: um pedido de compra exportado do ERP (XML). Dele vêm o fornecedor, os produtos (código, código de barras, unidade, NCM, marca), o último preço e o IPI de cada item. Importar outro pedido do mesmo fornecedor atualiza o modelo (vale o mais recente). Os modelos ficam guardados neste aparelho.</li>
-        <li>Dados de cada loja no pedido (razão social, CNPJ, inscrição estadual e endereço): vêm dos pedidos importados de cada empresa. Enquanto uma loja não tiver um pedido importado, o XML sai só com a razão social e o CNPJ do cadastro, com um aviso.</li>
+        <li>Layout: o padrão do ERP para todas as unidades (do pedido 19903304). Muda só o cabeçalho de quem faz o pedido, o fornecedor, os itens e os totais.</li>
+        <li>Fornecedor e produtos: pelos pedidos de compra de 2026 do ERP (relatório Pedido de Compra de cada empresa): dados do fornecedor, produtos comprados e último preço. Importar um pedido XML do fornecedor (opcional) completa o NCM, a marca e o IPI de cada item; sem ele, esses campos saem em branco e o IPI é estimado pelo último pedido.</li>
+        <li>Cabeçalho de cada loja (razão social, CNPJ, inscrição estadual, endereço, CEP, código do município e telefone): planilha "Dados das empresas - pedido de compra" da pasta 18. O que faltar aparece no aviso do passo 1.</li>
         <li>Um pedido por loja: um XML para cada loja com quantidade, cada um com os dados da empresa da loja. Pedido único: um XML com o total, em nome da loja de entrega, e um mapa de distribuição para as transferências.</li>
         <li>Lojas e empresas: L7/L10 pela BIN Guarulhos Centro (filial) e L8 pela M N (código 108304), como no ERP desde 2026.</li>
         <li>Números no formato do ERP (vírgula decimal); IPI de cada item = quantidade × preço × % de IPI, arredondado em centavos; total do pedido = produtos + IPI (sem frete, desconto ou substituição tributária, que ficam zerados no teste).</li>
@@ -6220,6 +6221,20 @@
 
   /* ---------- Compras > Pedidos de compra (teste): modelo do fornecedor (XML do ERP), quantidades por loja e XML no layout do ERP ---------- */
   // Loja -> unidade do cadastro cuja empresa compra para ela (L7/L10 pela BIN Guarulhos Centro filial; L8 pela M N, código 108304, desde 2026)
+  // Molde padrão do ERP para todas as unidades (do pedido 19903304, sem os dados da empresa, do fornecedor e dos itens):
+  // muda só o cabeçalho de quem faz o pedido (EMPRESA), o fornecedor (CLIENTE), os itens e os totais.
+  const PC_MOLDE = '<IMPORTACAOPEDIDO><PEDIDO><NROPEDIDO></NROPEDIDO><TOTALFCP>0</TOTALFCP><TIPOPEDIDO>1</TIPOPEDIDO><DATAEMISSAO></DATAEMISSAO><DATAPREVISAO></DATAPREVISAO><DATASAIDAENTRADA></DATASAIDAENTRADA><TOTALPRODUTO></TOTALPRODUTO><TOTALDESCONTO>0</TOTALDESCONTO><TOTALACRESCIMO>0</TOTALACRESCIMO><TOTALPEDIDO></TOTALPEDIDO><TOTALIPI></TOTALIPI><STATUS>1</STATUS><NROFICHA></NROFICHA><TOTALSUBSTRIBBASE>0</TOTALSUBSTRIBBASE><TOTALSUBSTRIBVALOR>0</TOTALSUBSTRIBVALOR><QUANTIDADEVOLUME></QUANTIDADEVOLUME><ESPECIE></ESPECIE><FRETEPORCONTA>2</FRETEPORCONTA><PEDIDONROVIAS>1</PEDIDONROVIAS><SEUNROPEDIDO></SEUNROPEDIDO><OBSERVACAOFISCAL></OBSERVACAOFISCAL><OBSERVACAO></OBSERVACAO><TOTALCOMISSAO>0</TOTALCOMISSAO><TOTALFRETE>0</TOTALFRETE><DISPESASDIVERSAS>0</DISPESASDIVERSAS><TOTALICMS>0</TOTALICMS><EMPRESA><RAZAOSOCIAL></RAZAOSOCIAL><FANTASIA></FANTASIA><CNPJCPF></CNPJCPF><INSCRICAORG></INSCRICAORG><EMAIL></EMAIL><INSCRICAOMUNICIPAL></INSCRICAOMUNICIPAL><INSCRICAOSUFRAMA></INSCRICAOSUFRAMA><ENDERECO><CEP></CEP><TIPO></TIPO><LOGRADOURO></LOGRADOURO><NUMERO></NUMERO><COMPLEMENTO></COMPLEMENTO><BAIRRO></BAIRRO><CIDADE></CIDADE><UF></UF><PAIS>BRASIL</PAIS><FONE></FONE><FAX></FAX><CELULAR></CELULAR><RAMAL>0</RAMAL><CONTATO></CONTATO><FONEOUTRO></FONEOUTRO><CONTATOEMAIL></CONTATOEMAIL><NEXTEL></NEXTEL><CODMUNICIPIO></CODMUNICIPIO></ENDERECO></EMPRESA><CLIENTE><RAZAOSOCIAL></RAZAOSOCIAL><FANTASIA></FANTASIA><CNPJCPF></CNPJCPF><INSCRICAORG></INSCRICAORG><EMAIL></EMAIL><INSCRICAOMUNICIPAL></INSCRICAOMUNICIPAL><INSCRICAOSUFRAMA></INSCRICAOSUFRAMA><ENDERECO><CEP></CEP><TIPO></TIPO><LOGRADOURO></LOGRADOURO><NUMERO></NUMERO><COMPLEMENTO></COMPLEMENTO><BAIRRO></BAIRRO><CIDADE></CIDADE><UF></UF><PAIS>BRASIL</PAIS><FONE></FONE><FAX></FAX><CELULAR></CELULAR><RAMAL>0</RAMAL><CONTATO></CONTATO><FONEOUTRO></FONEOUTRO><CONTATOEMAIL></CONTATOEMAIL><NEXTEL></NEXTEL><CODMUNICIPIO></CODMUNICIPIO></ENDERECO></CLIENTE><ITENS QTDEITENS="1"><ITEM NROITEM="1"><PRODUTO><CODIGOBARRA></CODIGOBARRA><TIPO>0</TIPO><UNIDADE></UNIDADE><DESCRICAO></DESCRICAO><ITENSCAIXA>1</ITENSCAIXA><CLASSIFICACAOFISCAL></CLASSIFICACAOFISCAL><MARCA></MARCA><REFERENCIA></REFERENCIA><PESOBRUTO>0</PESOBRUTO><PESOLIQUIDO>0</PESOLIQUIDO><COR></COR><TAMANHO></TAMANHO><UNIDADE2></UNIDADE2><CUBAGEM>0</CUBAGEM></PRODUTO><QUANTIDADE></QUANTIDADE><VALORDESCONTO>0</VALORDESCONTO><VALORACRESCIMO>0</VALORACRESCIMO><PERCENTUALIPI></PERCENTUALIPI><VALORIPI></VALORIPI><IVAPERCENTUAL>0</IVAPERCENTUAL><SUBSTRIBBASE>0</SUBSTRIBBASE><SUBSTRIBVALOR>0</SUBSTRIBVALOR><VALORUNITARIO></VALORUNITARIO><PERCENTUALICMS>0</PERCENTUALICMS><VALORICMS>0</VALORICMS><DATAHORA></DATAHORA><ICMSALIQUOTA>0</ICMSALIQUOTA><SEGUROVALOR>0</SEGUROVALOR><FRETEVALOR>0</FRETEVALOR><FCPSTBASE>0</FCPSTBASE><FCPSTVALOR>0</FCPSTVALOR></ITEM></ITENS></PEDIDO></IMPORTACAOPEDIDO>';
+  // Cabeçalho da empresa que faz o pedido, pela planilha da pasta 18 (lojas_pedido): campos que o ERP pede para estar completos
+  const PC_EMP_OBRIG = [['inscricao_estadual', 'inscrição estadual'], ['logradouro', 'logradouro'], ['numero', 'número'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF'], ['cep', 'CEP'], ['cod_municipio_ibge', 'código do município'], ['telefone', 'telefone']];
+  function pcEmpresaPlan(loja) {
+    const u = (PC_LOJAS.find((x) => x[0] === loja) || [])[1], d = dash.data('lojas_pedido'); const r = d.status === 'ok' ? d.data.find((x) => x.unidade === u) : null; if (!r) return null;
+    const doc = new DOMParser().parseFromString(PC_MOLDE, 'application/xml'), e = doc.getElementsByTagName('EMPRESA')[0], set = (t, v) => { const x = e.getElementsByTagName(t)[0]; if (x) x.textContent = v || ''; };
+    set('RAZAOSOCIAL', r.razao_social); set('FANTASIA', r.nome_fantasia || r.razao_social); set('CNPJCPF', r.cnpj); set('INSCRICAORG', r.inscricao_estadual); set('EMAIL', r.email); set('INSCRICAOMUNICIPAL', r.inscricao_municipal);
+    set('CEP', String(r.cep || '').replace(/\D/g, '')); set('TIPO', r.tipo_logradouro); set('LOGRADOURO', r.logradouro); set('NUMERO', r.numero); set('COMPLEMENTO', r.complemento); set('BAIRRO', r.bairro); set('CIDADE', r.cidade); set('UF', r.uf);
+    set('PAIS', 'BRASIL'); set('FONE', r.telefone); set('RAMAL', '0'); set('CODMUNICIPIO', r.cod_municipio_ibge);
+    const falta = PC_EMP_OBRIG.filter(([k]) => !String(r[k] || '').trim()).map(([, n]) => n);
+    return { xml: new XMLSerializer().serializeToString(e), falta, razao: r.razao_social };
+  }
   const PC_LOJAS = [['L2', 'L2'], ['L3', 'L3'], ['L4', 'L4'], ['L5', 'L5'], ['L7/L10', 'L10'], ['L8', 'L1'], ['L9', 'L9']];
   const pcLer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } };
   const pcGravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert('Não foi possível guardar neste aparelho (memória do navegador cheia ou bloqueada).'); } };
@@ -6313,8 +6328,8 @@
     opcoesG($('#pc-forn'), lista.length ? [['Compras de 2026 (maior valor primeiro)', lista.filter((c) => H.porF.has(c)).map((c) => [c, `${nomeF(c)} · ${money(valF(c))}`])], ['Só pelo XML importado', lista.filter((c) => !H.porF.has(c)).map((c) => [c, nomeF(c)])]].filter((g) => g[1].length) : [[null, [['', 'Nenhum fornecedor: importe um pedido do ERP']]]], cnpj || '');
     $('#pc-remover').disabled = !modelos[cnpj];
     // dados das lojas: quem já tem o bloco da empresa vindo de um pedido importado
-    const semEmp = PC_LOJAS.filter(([l]) => { const u = pcUnidade(l); return !u || !empresas[pcDig(u.cnpj)]; }).map(([l]) => l);
-    $('#pc-emp-info').textContent = semEmp.length ? `Dados completos da empresa (inscrição estadual e endereço) ainda não importados para: ${semEmp.join(', ')}. Importe um pedido de qualquer fornecedor feito por essas empresas; até lá, o XML delas sai só com a razão social e o CNPJ.` : 'Dados das empresas de todas as lojas já importados.';
+    const pend = PC_LOJAS.map(([l]) => { const p = pcEmpresaPlan(l); return p ? (p.falta.length ? `${l}: ${p.falta.join(', ')}` : null) : `${l}: sem linha na planilha`; }).filter(Boolean);
+    $('#pc-emp-info').textContent = pend.length ? `Cabeçalho das empresas (planilha "Dados das empresas - pedido de compra", pasta 18): falta ${pend.join(' · ')}.` : 'Cabeçalho das empresas completo para todas as lojas (pasta 18).';
     const m = cnpj ? (pcModeloHist(cnpj, H, modelos[cnpj]) || modelos[cnpj]) : null;
     if (!m) { $('#pc-forn-info').textContent = 'Nenhum modelo ainda. Exporte do ERP um pedido de compra do fornecedor (XML) e importe aqui.'; $('#pc-quem').textContent = '—';
       $('#pc-tab').tHead.replaceChildren(); $('#pc-tab').tBodies[0].replaceChildren(); $('#pc-tab').tFoot.replaceChildren(); return; }
@@ -6430,7 +6445,10 @@
     const nro0 = $('#pc-nro').value.trim(), dIso = $('#pc-data').value; if (!dIso) { alert('Informe a data de emissão.'); return; }
     const dataBR = `${dIso.slice(8, 10)}/${dIso.slice(5, 7)}/${dIso.slice(0, 4)}`;
     const nroDe = (i) => nro0 && /^\d+$/.test(nro0) ? String(Number(nro0) + i) : nro0;
-    const empDe = (l) => { const u = pcUnidade(l); const e = u ? empresas[pcDig(u.cnpj)] : null; return { xml: e ? e.xml : null, cad: u, completo: !!e }; };
+    // empresa de cada loja: planilha da pasta 18 completa; senão o bloco de um pedido importado da empresa; senão a planilha incompleta ou o cadastro
+    const empDe = (l) => { const p = pcEmpresaPlan(l); if (p && !p.falta.length) return { xml: p.xml, cad: null, completo: true };
+      const u = pcUnidade(l); const e = u ? empresas[pcDig(u.cnpj)] : null; if (e) return { xml: e.xml, cad: u, completo: true };
+      return p ? { xml: p.xml, cad: null, completo: false, falta: p.falta } : { xml: null, cad: u, completo: false }; };
     const pedidos = [];
     if (modo === 'loja') {
       lojas.forEach((l) => { const itens = m.itens.filter((it) => qt(it, l) > 0).map((it) => ({ ref: it.ref, qtd: qt(it, l), preco: preco(it), ipi: it.ipi, dados: it })); if (itens.length) pedidos.push({ loja: l, itens }); });
@@ -6440,8 +6458,7 @@
     }
     if (!pedidos.length) { alert('Nenhuma quantidade informada.'); return; }
     // molde do layout: o XML deste fornecedor ou, sem ele, o de qualquer fornecedor importado
-    const esq = m.xml || (Object.values(pcLer('bin_pc_modelos', {}))[0] || {}).xml;
-    if (!esq) { alert('Importe ao menos um pedido de compra exportado do ERP (XML), de qualquer fornecedor: ele serve de molde do layout do arquivo.'); return; }
+    const esq = m.xml || PC_MOLDE;   // o XML deste fornecedor, se importado; senão o molde padrão do ERP
     const mx = { ...m, xml: esq };
     const forn = m.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
     const saida = $('#pc-saida'); saida.replaceChildren();
@@ -6450,7 +6467,7 @@
       const e = empDe(p.loja), nro = nroDe(i), r = pcXml(mx, e.xml, e.cad, p.itens, nro, dataBR);
       const nome = `Ped Compra - ${forn} - ${p.loja.replace('/', '-')}${nro ? ' - ' + nro : ''}.xml`;
       const a = document.createElement('a'); a.href = URL.createObjectURL(pcBlob(r.txt, m.enc)); a.download = nome; a.textContent = nome;
-      const li = document.createElement('li'); li.append(a, document.createTextNode(` · ${p.unico ? 'pedido único, entrega na ' : ''}${nomeLoja(p.loja)} · ${r.n} itens · produtos ${brl2.format(r.tp)} + IPI ${brl2.format(r.tipi)} = ${brl2.format(r.total)}${e.completo ? '' : ' · atenção: sem a inscrição estadual e o endereço da empresa (importe um pedido desta empresa)'}${m.origem === 'historico' ? ' · itens sem NCM e marca e IPI estimado: conferir na importação' : ''}`));
+      const li = document.createElement('li'); li.append(a, document.createTextNode(` · ${p.unico ? 'pedido único, entrega na ' : ''}${nomeLoja(p.loja)} · ${r.n} itens · produtos ${brl2.format(r.tp)} + IPI ${brl2.format(r.tipi)} = ${brl2.format(r.total)}${e.completo ? '' : e.falta ? ` · atenção: falta no cadastro da empresa (pasta 18): ${e.falta.join(', ')}` : ' · atenção: empresa sem os dados da pasta 18 (sai só com a razão social e o CNPJ)'}${m.origem === 'historico' ? ' · itens sem NCM e marca e IPI estimado: conferir na importação' : ''}`));
       ul.append(li);
     });
     const tit = document.createElement('p'); tit.className = 'bd-note'; tit.textContent = `${pedidos.length} ${pedidos.length === 1 ? 'arquivo gerado' : 'arquivos gerados'}: toque para baixar e importe no ERP para conferir antes de confirmar.`;
