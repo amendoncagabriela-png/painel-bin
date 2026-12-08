@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261208170116';</script>
+<script>window.BIN_BUILD = '20261208171500';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -1865,9 +1865,13 @@
     const d = dados();
     const sel = $('#sel-mes');
     if (!d.ultFechado) { $('#metas-titulo').textContent = S.db ? 'As bases de vendas e metas ainda não foram carregadas.' : 'Carregando as bases do painel…'; return; }
-    const prox = addMes(d.ultMeta, 1);
+    // Próximo mês a definir: o primeiro depois do histórico que ainda não tem meta aprovada (um mês aprovado e fechado não volta a abrir;
+    // um mês reaberto para correção conta como pendente)
+    let prox = addMes(d.ultMeta, 1);
+    for (let i = 0; i < 24 && S.metasMes[prox] && S.metasMes[prox].status === 'aprovada'; i++) prox = addMes(prox, 1);
     const opts = [prox, addMes(prox, 1), d.ultMeta, ...Object.keys(S.metasMes)].filter((v, i, a) => a.indexOf(v) === i).sort().reverse();
-    if (!S.mes || !opts.includes(S.mes)) S.mes = prox;
+    // Enquanto ninguém escolhe outro mês, a Central fica no mês pendente (as metas aprovadas podem chegar depois da primeira tela)
+    if (!S.mes || !opts.includes(S.mes) || !S.mesEscolhido) S.mes = prox;
     const sig = opts.join('|');
     const corrente = hoje.slice(0, 7);
     if (sel.dataset.sig !== sig) { sel.replaceChildren(...opts.map((m) => new Option(mesNome(m) + (m === prox ? ' (próximo)' : m === corrente ? ' (vigente)' : ''), m))); sel.dataset.sig = sig; }
@@ -1968,11 +1972,12 @@
     renderParametros();
   }
   $('#aprov-obs').addEventListener('input', (e) => { S.edits[S.mes] = S.edits[S.mes] || {}; S.edits[S.mes]._obs = e.target.value; });
-  $('#sel-mes').addEventListener('change', (e) => { S.mes = e.target.value; $('#card-arte').hidden = true; render(); });
+  $('#sel-mes').addEventListener('change', (e) => { S.mes = e.target.value; S.mesEscolhido = true; $('#card-arte').hidden = true; render(); });
   $('#btn-sugestao').addEventListener('click', () => { delete S.edits[S.mes]; const r = regMes(); if (r) { S.edits[S.mes] = {}; const sug = sugerir(S.mes); for (const x of sug.rows) S.edits[S.mes][x.loja] = { loja: x.sugLoja, gerente: x.sugGer }; } render(); });
 
   $('#btn-aprovar').addEventListener('click', async () => {
     const out = $('#aprov-msg'); const sug = sugerir(S.mes); if (!sug || !S.db) return;
+    S.mesEscolhido = true;   // depois de aprovar, a tela fica no mês aprovado (não pula para o próximo pendente)
     const lojas = {};
     for (const x of sug.rows) {
       const l = valorEdit(x.loja, 'loja', x.sugLoja), g = valorEdit(x.loja, 'gerente', x.sugGer);
@@ -1992,6 +1997,7 @@
   // Reabrir um mês aprovado: guarda a versão aprovada no histórico e deixa o mês aguardando nova aprovação
   $('#btn-reabrir').addEventListener('click', async () => {
     const out = $('#aprov-msg'), ant = regMes(); if (!ant || ant.status !== 'aprovada' || !S.db) return;
+    S.mesEscolhido = true;
     if (!confirm(`Reabrir as metas de ${mesNome(S.mes)}? Até aprovar de novo, continuam valendo as metas atuais.`)) return;
     const doc = { mes: S.mes, status: 'reaberta', lojas: ant.lojas, obs: ant.obs || '', aprovado_por: ant.aprovado_por || null, aprovado_em: ant.aprovado_em || null,
       reaberto_por: S.uid || null, reaberto_em: new Date().toISOString(), calculo: ant.calculo || null,
