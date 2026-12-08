@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261208165630';</script>
+<script>window.BIN_BUILD = '20261208170116';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -226,6 +226,17 @@
   .bd-area:hover { color: var(--color-fg); }
   .bd-area[aria-pressed="true"] { background: var(--bin-black); border-color: var(--bin-black); color: #fff; box-shadow: inset 0 -3px 0 var(--bin-gold); }
   .bd-ult b { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 .9rem; border-radius: 999px; background: var(--bin-black); color: #FAF4B4; font: 700 var(--cds-font-size-body) var(--bin-font); box-shadow: inset 0 -2px 0 var(--bin-gold); white-space: nowrap; }
+  .bd-aviso { display: flex; align-items: center; gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0 calc(var(--cds-gap-md) + var(--cds-gap-sm)); padding: .8rem 1rem; border-radius: var(--cds-radius); border: 1px solid rgba(224, 184, 76, .6); border-left: 6px solid #E0B84C; background: rgba(224, 184, 76, .14); color: var(--color-fg); }
+  .bd-aviso .ico { flex: 0 0 auto; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #E0B84C; color: #191919; font: 900 1.15rem/1.9rem Arial, sans-serif; text-align: center; }
+  .bd-aviso .ico::before { content: '!'; }
+  .bd-aviso .txt { flex: 1 1 auto; min-width: 0; } .bd-aviso .tit { display: block; font-size: 1.02rem; } .bd-aviso .msg { margin: .2rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--color-fg); }
+  .bd-aviso.atraso { border-color: rgba(166, 42, 46, .55); border-left-color: #A62A2E; background: rgba(166, 42, 46, .12); }
+  .bd-aviso.atraso .ico { background: #A62A2E; color: #fff; animation: bd-pulso 1.6s ease-in-out infinite; }
+  .bd-aviso #aviso-meta-ir { flex: 0 0 auto; }
+  @keyframes bd-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(166, 42, 46, .55); } 50% { box-shadow: 0 0 0 .45rem rgba(166, 42, 46, 0); } }
+  @media (prefers-reduced-motion: reduce) { .bd-aviso.atraso .ico { animation: none; } }
+  @media (max-width: 40rem) { .bd-aviso { flex-wrap: wrap; } .bd-aviso #aviso-meta-ir { width: 100%; } }
+  .bd-dlg-aviso { border-top: 6px solid #A62A2E; } .bd-dlg-aviso h3 { color: #A62A2E; margin-top: 0; } .bd-dlg-aviso .acoes { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
   .bd-area:focus-visible { outline: 2px solid var(--bin-gold); outline-offset: 2px; }
   .bd-tab:focus-visible, .bd-chip:focus-visible, .bd select:focus-visible, .bd tr.click:focus-visible { outline: 2px solid var(--bin-gold); outline-offset: 2px; }
   .bd-page { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
@@ -589,6 +600,14 @@
     </div>
     <div class="bd-goldline"></div>
   </header>
+
+  <div class="bd-aviso" id="aviso-meta" role="status" hidden>
+    <span class="ico" aria-hidden="true"></span>
+    <div class="txt"><b class="tit"></b><p class="msg"></p></div>
+    <button type="button" class="bd-btn-atu" id="aviso-meta-ir">Abrir a Central Comercial</button>
+  </div>
+  <dialog class="bd-dlg bd-dlg-aviso" id="aviso-meta-dlg"><h3></h3><div class="txt"></div>
+    <form method="dialog" class="acoes"><button class="bd-btn-atu" type="submit" value="central">Abrir a Central Comercial</button> <button class="bd-btn-atu fechar" type="submit" value="ok">Ciente</button></form></dialog>
 
   <div class="bd-areas" role="group" aria-label="Área">
     <button class="bd-area" type="button" data-area="com" aria-pressed="true">Comercial</button>
@@ -6082,6 +6101,57 @@
     w.document.open(); w.document.write(html); w.document.close();
   }
 
+  /* ---------- Aviso: meta do mês ainda não definida na Central Comercial ---------- */
+  // Dos 3 últimos dias do mês até o dia 5 do mês seguinte: aviso de atenção. Do dia 6 em diante: alerta de atraso (faixa vermelha e,
+  // uma vez por sessão, uma janela), com os dias de atraso, o que as lojas já venderam sem meta e o impacto para lojas e gerentes.
+  const AVISO_PRAZO = 5;
+  function metaAprovada(m) {
+    let mm = CENTRAL.metas();
+    if (!mm) { try { mm = JSON.parse((dash.bruto && dash.bruto('json_central')) || '{}').metas_mes || {}; } catch (e) { mm = {}; } }
+    const d = mm[m]; if (d && (d.status === 'aprovada' || d.status === 'reaberta')) return true;
+    const h = dash.data('metas26'); return h.status === 'ok' && h.data.some((r) => r.mes === m && Number(r.meta_loja) > 0);
+  }
+  let avisoIniciado = false;
+  function avisoMeta(hojeT) {   // hojeT: só para testar outra data (aaaa-mm-dd)
+    const box = $('#aviso-meta'); if (!box) return;
+    if (!avisoIniciado) { avisoIniciado = true; CENTRAL.ouvir('metas_mes', () => avisoMeta()); CENTRAL.precarregar().then(() => avisoMeta());
+      $('#aviso-meta-ir').addEventListener('click', () => showTab('central', true));
+      $('#aviso-meta-dlg').addEventListener('close', (e) => { if (e.target.returnValue === 'central') showTab('central', true); }); }
+    const hoje = hojeT || iso(new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)), M = hoje.slice(0, 7), dia = Number(hoje.slice(8)), ultDia = Number(fimMes(M).slice(8));
+    const N = addMes(M, 1), nomeM = (m) => `${MESES_LONGOS[Number(m.slice(5, 7)) - 1]}/${m.slice(0, 4)}`;
+    let alvo = null, nivel = null;
+    if (!metaAprovada(M)) { alvo = M; nivel = dia <= AVISO_PRAZO ? 'info' : 'atraso'; }
+    else if (dia >= ultDia - 2 && !metaAprovada(N)) { alvo = N; nivel = 'antes'; }
+    box.hidden = !alvo; box.classList.toggle('atraso', nivel === 'atraso'); if (!alvo) return;
+    const prazo = `${String(AVISO_PRAZO).padStart(2, '0')}/${alvo.slice(5, 7)}`;
+    let tit, msg;
+    if (nivel === 'antes') {
+      const faltam = ultDia - dia + 1;
+      tit = `Meta de ${nomeM(alvo)} ainda não definida`;
+      msg = `${faltam === 1 ? "Falta 1 dia" : `Faltam ${faltam} dias`} para começar ${MESES_LONGOS[Number(alvo.slice(5, 7)) - 1]}. Aprove as metas das lojas na Central Comercial até ${prazo}, para os gerentes começarem o mês sabendo quanto precisam vender por dia.`;
+    } else if (nivel === 'info') {
+      const resta = AVISO_PRAZO - dia;
+      tit = `Meta de ${nomeM(alvo)} ainda não definida`;
+      msg = `O mês já começou. Prazo para aprovar as metas das lojas na Central Comercial: ${prazo} (${resta === 0 ? 'hoje' : (resta === 1 ? "falta 1 dia" : `faltam ${resta} dias`)}). Sem meta, o Mês atual não mostra ritmo, % da meta nem projeção para as lojas.`;
+    } else {
+      const atraso = dia - AVISO_PRAZO;
+      const ed = dash.data('erp_diario'), rs = ed.status === 'ok' ? ed.data.filter((r) => r.data.slice(0, 7) === alvo) : [];
+      const vend = rs.reduce((s, r) => s + Number(r.valor), 0), dias = new Set(rs.map((r) => r.data)).size, restam = ultDia - dia + 1;
+      tit = `Meta de ${nomeM(alvo)} atrasada há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`;
+      msg = `O prazo era ${prazo}. ${dias ? `As lojas já venderam ${money(vend)} em ${dias} ${dias === 1 ? 'dia' : 'dias'} de venda lidos sem meta de referência. ` : ''}Impacto: os gerentes não sabem quanto precisam vender por dia, o Mês atual fica sem ritmo, % da meta e projeção, e o acompanhamento da semana com as lojas perde a base, o que reduz o engajamento das equipes. Restam ${restam} ${restam === 1 ? 'dia' : 'dias'} no mês: quanto mais tarde a meta chega, menos tempo para buscá-la.`;
+      // Janela de alerta: uma vez por sessão e por mês
+      const k = 'bin_aviso_meta_' + alvo; let visto = false; try { visto = sessionStorage.getItem(k) === '1'; } catch (e) {}
+      const dlg = $('#aviso-meta-dlg');
+      if (!visto && !hojeT && dlg && !dlg.open) {
+        try { sessionStorage.setItem(k, '1'); } catch (e) {}
+        dlg.querySelector('h3').textContent = tit;
+        dlg.querySelector('.txt').replaceChildren(...[msg, 'Aprove as metas das lojas na Central Comercial (Comercial > Central). O aviso some sozinho quando a meta for aprovada.'].map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      }
+    }
+    box.querySelector('.tit').textContent = tit; box.querySelector('.msg').textContent = msg;
+  }
+
   /* ---------- Metas > Fechamento do mês: quem bateu a meta da loja e a do gerente, com arte e mensagem para cada loja ---------- */
   const FC_ST = {
     gerente: { txt: 'Meta do gerente batida', ico: '🏆', cls: 'ok' },
@@ -7153,7 +7223,10 @@
       } else avisarC('bases');
       statusCentral();
     }
-    return { render };
+    // Carrega o estado da Central sem montar o quadro (para o aviso de meta não definida, logo na abertura do painel)
+    let carregando = null;
+    function precarregar() { if (!carregado && !carregando) carregando = carregar().catch(() => {}); return carregando || Promise.resolve(); }
+    return { render, precarregar, ouvir, metas: () => carregado ? (estado.metas_mes || {}) : null };
   })();
   function renderCentral() { CENTRAL.render(); }
 
@@ -7812,6 +7885,7 @@
     w.document.open(); w.document.write(html); w.document.close();
   }
   function render() {
+    try { avisoMeta(); } catch (e) { console.error(e); }
     renderStatus();
     renderAtualizacao();
     renderMes();
