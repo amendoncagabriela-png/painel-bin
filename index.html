@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261207162825';</script>
+<script>window.BIN_BUILD = '20261208165630';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -225,6 +225,7 @@
   .bd-area { appearance: none; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg-muted); border-radius: 999px; padding: .45rem 1.2rem; font: 700 var(--cds-font-size-body) var(--bin-font); letter-spacing: .02em; cursor: pointer; }
   .bd-area:hover { color: var(--color-fg); }
   .bd-area[aria-pressed="true"] { background: var(--bin-black); border-color: var(--bin-black); color: #fff; box-shadow: inset 0 -3px 0 var(--bin-gold); }
+  .bd-ult b { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 .9rem; border-radius: 999px; background: var(--bin-black); color: #FAF4B4; font: 700 var(--cds-font-size-body) var(--bin-font); box-shadow: inset 0 -2px 0 var(--bin-gold); white-space: nowrap; }
   .bd-area:focus-visible { outline: 2px solid var(--bin-gold); outline-offset: 2px; }
   .bd-tab:focus-visible, .bd-chip:focus-visible, .bd select:focus-visible, .bd tr.click:focus-visible { outline: 2px solid var(--bin-gold); outline-offset: 2px; }
   .bd-page { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
@@ -620,7 +621,7 @@
     <div class="bd-ctl">
       <label class="bd-f"><span>Mês</span><select id="sel-mes" aria-label="Mês"></select></label>
       <label class="bd-f"><span>Loja</span><select id="sel-loja" aria-label="Loja"></select></label>
-      <label class="bd-f"><span>Ler até</span><select id="sel-ate" aria-label="Ler até o dia"></select></label>
+      <div class="bd-f bd-ult" title="Último dia com vendas lidas no relatório de vendas (01) do ERP"><span>Última leitura</span><b id="mes-ult">—</b></div>
     </div>
 
     <div class="bd-hero" id="hero-mes" data-story="historia_mes">
@@ -2994,7 +2995,7 @@
           if (v && v.loja > 0) meta.set(mes + '|' + loja, { ...(meta.get(mes + '|' + loja) || {}), loja: Number(v.loja), gerente: Number(v.gerente) || Number(v.loja) });
       } catch (e) { /* sem cópia da Central: fica o histórico */ }
       // Corte "Ler até" (só no mês dele)
-      const ate = (dash.params().mes_ate || '');
+      const ate = '';   // sem o filtro "Ler até": vale sempre o último dia lido
       const corta = (mes, d) => ate && ate.slice(0, 7) === mes && d > Number(ate.slice(8, 10));
       const porDia = (rows, f) => { const m = new Map(); for (const r of rows) { const k = r.data.slice(0, 7) + '|' + r.loja, d = Number(r.data.slice(8, 10)); if (corta(k.slice(0, 7), d)) continue;
         if (!m.has(k)) m.set(k, new Map()); const dm = m.get(k), o = dm.get(d) || {}; f(o, r); dm.set(d, o); } return m; };
@@ -4028,15 +4029,13 @@
     const lojasMes = daMes.slice().sort((p, q) => ord(p.loja) - ord(q.loja)).map((r) => r.loja);
     opcoesG($('#sel-loja'), [[null, [['Todas', 'Todas as lojas']]], ['Lojas', lojasMes.filter((l) => l !== 'Todas').map((l) => [l, nomeLoja(l)])]], loja);
     try { renderTicketMes(mes, loja); } catch (e) { console.error(e); }
-    // Ler até: qualquer dia com venda no mês (relatório 01), para ler uma semana ainda não fechada
+    // Última leitura em destaque: último dia com venda lida no relatório 01 no mês (em "Todas", o menor último dia entre as lojas,
+    // como o acompanhamento, que soma as lojas até o dia que todas já têm)
     {
-      const ed = dash.data('erp_diario');
-      const ds = ed.status === 'ok' ? [...new Set(ed.data.filter((r) => r.data.slice(0, 7) === mes).map((r) => r.data))].sort().reverse() : [];
-      const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-      const dw = (s) => new Date(s + 'T12:00:00Z').getUTCDay();
-      const ate = prm.mes_ate && prm.mes_ate.slice(0, 7) === mes && ds.includes(prm.mes_ate) ? prm.mes_ate : '';
-      opcoes($('#sel-ate'), [['', ds.length ? `Último dia lido (${dBR(ds[0])})` : 'Último dia lido'],
-        ...ds.slice(1).map((d) => [d, `${SEM[dw(d)]} ${dBR(d)}${dw(d) === 6 ? ' · semana fechada' : dw(d) === 0 ? '' : ' · semana em andamento'}`])], ate);
+      const ed = dash.data('erp_diario'), SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      const ult = new Map(); if (ed.status === 'ok') for (const r of ed.data) if (r.data.slice(0, 7) === mes && (loja === 'Todas' || r.loja === loja)) { if (!ult.has(r.loja) || r.data > ult.get(r.loja)) ult.set(r.loja, r.data); }
+      const d = ult.size ? [...ult.values()].sort()[0] : null;
+      $('#mes-ult').textContent = d ? `${SEM[new Date(d + 'T12:00:00Z').getUTCDay()]} ${dBRy(d)}` : '—';
     }
 
     const h = dash.data('historia_mes');
@@ -7359,7 +7358,7 @@
     $('#st-quando').textContent = dBRh(quando);
     $('#bd-status').classList.toggle('st-velho', !!quando && (Date.now() - new Date(quando.replace(' ', 'T'))) / 864e5 > 4);
     const a = dash.data('acomp');
-    if (a.status === 'ok' && a.data.length) { const ud = a.data.map((r) => r.data).sort().pop(); $("#st-leit").textContent = dBRy(ud) + (P().mes_ate && P().mes_ate.slice(0, 7) === ud.slice(0, 7) ? " (lido até o dia escolhido)" : ""); }
+    if (a.status === 'ok' && a.data.length) { const ud = a.data.map((r) => r.data).sort().pop(); $("#st-leit").textContent = dBRy(ud); }
     { const e = grupoErp(); const v = e ? e.g.filter((r) => r.rel === '01').map((r) => r.ate).filter(Boolean).sort().pop() : null; $('#st-erp').textContent = dBRy(v || metaErp('ultima_data')); }
   }
   const pop = $('#atu-pop'), btnAtu = $('#btn-atu');
@@ -7846,7 +7845,6 @@
   $('#br-exp').addEventListener('click', () => exportarBrindes());
   $('#br-sug-exp').addEventListener('click', () => exportarSugestoes());
   $('#br-cad-exp').addEventListener('click', () => exportarCadastros());
-  ao('#sel-ate', (v) => ({ mes_ate: v }));
   ao('#ft-ano', (v) => ({ ft_ano: v, ft_de: '', ft_ate: '' }));
   ao('#ft-de', (v) => ({ ft_de: v }));
   ao('#ft-ate', (v) => ({ ft_ate: v }));
