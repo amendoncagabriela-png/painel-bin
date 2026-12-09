@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261209181843';</script>
+<script>window.BIN_BUILD = '20261209182342';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -427,6 +427,8 @@
   .ac-msg { font-size: .88rem; margin: .4rem 0; } .ac-msg.erro { color: #A62A2E; } .ac-msg.ok { color: #2c7a3f; }
   .ac-mini { appearance: none; border: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg); border-radius: 999px; font: 600 .78rem var(--bin-font); padding: .25rem .65rem; margin: .1rem .25rem .1rem 0; cursor: pointer; }
   .ac-mini:hover { border-color: var(--bin-gold); }
+  .ac-in { font: 400 .95rem var(--bin-font); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: .4rem .55rem; min-height: 2.3rem; min-width: 14rem; }
+  .ac-novop { border-top: 1px solid var(--color-border-line); padding-top: .75rem; }
   .bd-btn-atu.sec { background: transparent; color: var(--color-fg); }
   .bd-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
   .bd-card > h3, .bd-card summary { font-size: var(--cds-font-size-heading); font-weight: 700; margin: 0; line-height: 1.3; }
@@ -8412,26 +8414,45 @@
       <div class="ac-campos">
         ${tipoU ? `<label>Login (e-mail Google ou celular com DDD)<input name="id" value="${acEsc(d.id || '')}" ${ed.novo ? '' : 'disabled'} placeholder="nome@gmail.com ou 11 99999-9999" autocomplete="off"></label>
         <label>Nome<input name="nome" value="${acEsc(d.nome || '')}" maxlength="60" autocomplete="off"></label>
-        <label>Perfil<select name="perfil" id="ac-f-perfil">${Object.entries(perfis).map(([k, p]) => `<option value="${acEsc(k)}"${k === d.perfil ? ' selected' : ''}>${acEsc(p.nome || k)}</option>`).join('')}</select></label>
+        <label>Perfil<select name="perfil" id="ac-f-perfil">${Object.entries(perfis).map(([k, p]) => `<option value="${acEsc(k)}"${k === d.perfil ? ' selected' : ''}>${acEsc(p.nome || k)}</option>`).join('')}<option value=""${!d.perfil ? ' selected' : ''}>Personalizado (escolher abas e lojas)</option></select></label>
         <label>Validade (opcional)<input type="date" name="validade" value="${val ? iso(val) : ''}"></label>`
         : `<label>Chave (sem espaços)<input name="id" value="${acEsc(d.id || '')}" ${ed.novo ? '' : 'disabled'} placeholder="ex.: supervisor" autocomplete="off"></label>
         <label>Nome do perfil<input name="nome" value="${acEsc(d.nome || '')}" maxlength="40" autocomplete="off"></label>`}
       </div>
       ${tipoU ? `<div class="ac-acoes">${ck('ativo', '1', d.ativo !== false, 'Acesso ativo')}${ck('aprovaMetas', '1', d.aprovaMetas === true, 'Aprova metas na Central Comercial')}</div>` : ''}
       <div class="ac-grade">${grade}${lojas}</div>
+      ${tipoU ? `<p class="ac-msg" id="ac-f-dif" hidden></p>
+      <div class="ac-acoes ac-novop"><label class="ac-ck"><input type="checkbox" name="salvarPerfil"> Salvar estas abas e lojas como um novo perfil</label>
+        <input class="ac-in" name="perfilNome" maxlength="40" placeholder="Nome do novo perfil (ex.: Supervisor)" autocomplete="off"></div>` : ''}
       <p class="ac-msg erro" id="ac-f-erro" hidden></p>
       <div class="ac-acoes"><button type="button" class="bd-btn-atu" data-ac="salvar">${tipoU ? 'Salvar e liberar' : 'Salvar perfil'}</button>
         <button type="button" class="bd-btn-atu sec" data-ac="ver-form">Ver como</button>
         <button type="button" class="bd-btn-atu sec" data-ac="cancelar">Cancelar</button>
         ${!ed.novo ? `<button type="button" class="bd-btn-atu sec" data-ac="excluir">${tipoU ? 'Excluir usuário' : 'Excluir perfil'}</button>` : ''}</div>`;
     box.hidden = false;
+    if (tipoU) acDif();
+  }
+  // Compara as abas e lojas marcadas com o perfil escolhido e explica a diferença
+  function acDif() {
+    const f = $('#ac-form'), el = $('#ac-f-dif'); if (!f || !el) return;
+    const o = acLerForm(), p = acPerfis()[o.perfil], nomes = Object.fromEntries(acAbas().map((a) => [a.id, a.nome]));
+    let t = '';
+    if (!p) t = 'Personalizado: estas abas e lojas valem só para esta pessoa. Para reaproveitar em outros cadastros, marque "Salvar como um novo perfil".';
+    else {
+      const pa = p.abas || [], mais = o.abas.filter((a) => !pa.includes(a)), menos = pa.filter((a) => !o.abas.includes(a));
+      const pl = p.lojas || [], lojaDif = pl.length > 0 && acTxtLojas(pl) !== acTxtLojas(o.lojas);
+      const ps = [...(mais.length ? ['a mais: ' + mais.map((a) => nomes[a]).join(', ')] : []), ...(menos.length ? ['a menos: ' + menos.map((a) => nomes[a]).join(', ')] : []), ...(lojaDif ? ['lojas: ' + acTxtLojas(o.lojas) + ' (no perfil: ' + acTxtLojas(pl) + ')'] : [])];
+      if (ps.length) t = `Ajustado a partir do perfil ${p.nome}: ${ps.join('; ')}. O ajuste vale só para esta pessoa; para reaproveitar, salve como um novo perfil.`;
+    }
+    el.textContent = t; el.hidden = !t;
   }
   function acLerForm() {
     const f = $('#ac-form'), v = (n) => f.querySelector(`[name="${n}"]`);
     const abas = [...f.querySelectorAll('input[name="aba"]:checked')].map((i) => i.value);
     const lojas = v('todas').checked ? ['*'] : [...f.querySelectorAll('input[name="loja"]:checked')].map((i) => i.value);
     const o = { id: v('id').value, nome: v('nome').value.trim(), abas, lojas };
-    if (AC.ed.tipo === 'u') Object.assign(o, { perfil: v('perfil').value, validade: v('validade').value, ativo: v('ativo').checked, aprovaMetas: v('aprovaMetas').checked });
+    if (AC.ed.tipo === 'u') Object.assign(o, { perfil: v('perfil').value, validade: v('validade').value, ativo: v('ativo').checked, aprovaMetas: v('aprovaMetas').checked,
+      salvarPerfil: v('salvarPerfil').checked, perfilNome: v('perfilNome').value.trim() });
     return o;
   }
   function acErroForm(t) { const e = $('#ac-f-erro'); e.textContent = t; e.hidden = !t; }
@@ -8444,17 +8465,27 @@
     if (!o.nome) return acErroForm('Informe o nome.');
     if (!o.abas.length) return acErroForm('Marque ao menos uma aba.');
     if (!o.lojas.length) return acErroForm('Marque ao menos uma loja (ou todas).');
+    if (tipoU && o.salvarPerfil && !o.perfilNome) return acErroForm('Informe o nome do novo perfil (ou desmarque "Salvar como um novo perfil").');
+    if (tipoU && o.salvarPerfil && Object.values(acPerfis()).some((p) => String(p.nome || '').toLowerCase() === o.perfilNome.toLowerCase())) return acErroForm('Já existe um perfil com esse nome: escolha outro nome ou selecione o perfil na lista.');
     if (!AC.admin) return acErroForm('Para gravar, entre com a conta de administradora do painel (acima). Enquanto isso, use "Ver como" para testar.');
     const { fs, db } = AC.fb;
     AC.ocupado = true; acErroForm('');
     try {
       if (tipoU) {
         if (AC.ed.novo && AC.usuarios.some((u) => u.id === id)) { AC.ocupado = false; return acErroForm('Este login já está cadastrado: use "Alterar" na lista.'); }
+        if (o.salvarPerfil) {   // novo perfil a partir deste cadastro
+          if (!AC.perfis) await acGravarPadrao(false);
+          const base = o.perfilNome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perfil';
+          let k = base; for (let i = 2; acPerfis()[k]; i++) k = base + '-' + i;
+          await fs.setDoc(fs.doc(db, 'painel_perfis', k), { nome: o.perfilNome, abas: o.abas, lojas: o.lojas, atualizado: fs.serverTimestamp(), por: AC.id });
+          await acLog('criou perfil', k, `${o.perfilNome} · abas: ${acTxtAbas(o.abas)} · lojas: ${acTxtLojas(o.lojas)} (a partir do cadastro de ${o.nome})`);
+          AC.perfis = { ...(AC.perfis || acPerfis()), [k]: { nome: o.perfilNome, abas: o.abas, lojas: o.lojas } }; o.perfil = k;
+        }
         const val = o.validade ? fs.Timestamp.fromDate(new Date(o.validade + 'T23:59:59-03:00')) : null;
         await fs.setDoc(fs.doc(db, 'painel_acessos', id), { nome: o.nome, perfil: o.perfil, abas: o.abas, lojas: o.lojas, ativo: o.ativo, aprovaMetas: o.aprovaMetas, validade: val, atualizado: fs.serverTimestamp(), por: AC.id });
-        const pn = (acPerfis()[o.perfil] || {}).nome || o.perfil;
+        const pn = (acPerfis()[o.perfil] || {}).nome || 'Personalizado';
         await acLog(AC.ed.novo ? 'liberou' : 'alterou', id, `${o.nome} · ${pn} · abas: ${acTxtAbas(o.abas)} · lojas: ${acTxtLojas(o.lojas)}${o.ativo ? '' : ' · DESATIVADO'}${o.aprovaMetas ? ' · aprova metas' : ''}${o.validade ? ' · até ' + o.validade.split('-').reverse().join('/') : ''}`);
-        AC.msg = `${o.nome}: acesso ${AC.ed.novo ? 'liberado' : 'alterado'}.`;
+        AC.msg = `${o.nome}: acesso ${AC.ed.novo ? 'liberado' : 'alterado'}.${o.salvarPerfil ? ` Perfil ${o.perfilNome} criado.` : ''}`;
       } else {
         if (!AC.perfis) await acGravarPadrao(false);
         await fs.setDoc(fs.doc(db, 'painel_perfis', id), { nome: o.nome, abas: o.abas, lojas: o.lojas, atualizado: fs.serverTimestamp(), por: AC.id });
@@ -8483,6 +8514,11 @@
     if (rend) { AC.msg = 'Perfis padrão gravados.'; await acCarregar(); renderAcessos(); }
   }
 
+  function acPerfilTxt(u, perfis) {
+    const p = perfis[u.perfil]; if (!p) return 'Personalizado';
+    const mesmo = acTxtAbas(p.abas) === acTxtAbas(u.abas) && (!(p.lojas || []).length || acTxtLojas(p.lojas) === acTxtLojas(u.lojas));
+    return p.nome + (mesmo ? '' : ' (ajustado)');
+  }
   function renderAcessos() {
     const pode = AC.admin === true, perfis = acPerfis();
     const lg = $('#ac-login');
@@ -8494,7 +8530,7 @@
     $('#ac-comp').textContent = AC.usuarios ? `${us.length} ${us.length === 1 ? 'usuário cadastrado' : 'usuários cadastrados'}, ${us.filter((u) => acSituacao(u).startsWith('Ativo')).length} com acesso ativo · ${Object.keys(perfis).length} perfis${AC.perfis ? '' : ' (padrão, ainda não gravados)'}.`
       : 'Entre com a conta de administradora para ver e liberar os acessos. Para testar como cada perfil enxerga o painel, use "Ver como" nos perfis.';
     const tb = $('#ac-tab-u tbody');
-    tb.innerHTML = us.length ? us.map((u) => `<tr><td class="l nm" data-label="Nome">${acEsc(u.nome || '—')}</td><td class="l" data-label="Login">${acEsc(u.id)}</td><td class="l" data-label="Perfil">${acEsc((perfis[u.perfil] || {}).nome || u.perfil || '—')}</td>
+    tb.innerHTML = us.length ? us.map((u) => `<tr><td class="l nm" data-label="Nome">${acEsc(u.nome || '—')}</td><td class="l" data-label="Login">${acEsc(u.id)}</td><td class="l" data-label="Perfil">${acEsc(acPerfilTxt(u, perfis))}</td>
       <td class="l" data-label="Abas">${acEsc(acTxtAbas(u.abas))}</td><td class="l" data-label="Lojas">${acEsc(acTxtLojas(u.lojas))}${u.aprovaMetas ? ' · aprova metas' : ''}</td><td class="l" data-label="Situação">${acEsc(acSituacao(u))}</td>
       <td class="l" data-label=""><button type="button" class="ac-mini" data-ac="editar" data-id="${acEsc(u.id)}">Alterar</button><button type="button" class="ac-mini" data-ac="ver" data-id="${acEsc(u.id)}">Ver como</button></td></tr>`).join('')
       : `<tr><td class="l" colspan="7">${AC.usuarios ? 'Nenhum usuário cadastrado ainda.' : 'A lista aparece depois de entrar com a conta de administradora.'}</td></tr>`;
@@ -8511,7 +8547,7 @@
     if (acIniciado) return; acIniciado = true;
     $('#ac-sim-sair').addEventListener('click', () => acSimular(null));
     $('#acessos').addEventListener('change', (ev) => {
-      if (ev.target.id === 'ac-f-perfil') {   // trocar o perfil preenche abas e lojas do modelo
+      if (ev.target.id === 'ac-f-perfil' && ev.target.value) {   // trocar o perfil preenche abas e lojas do modelo (Personalizado mantém o que está marcado)
         const p = acPerfis()[ev.target.value] || {}, f = $('#ac-form');
         f.querySelectorAll('input[name="aba"]').forEach((i) => { i.checked = (p.abas || []).includes(i.value); });
         const t = (p.lojas || []).includes('*'); f.querySelector('input[name="todas"]').checked = t;
@@ -8519,6 +8555,8 @@
       }
       if (ev.target.name === 'loja' && ev.target.checked) $('#ac-form input[name="todas"]').checked = false;
       if (ev.target.name === 'todas' && ev.target.checked) $$('#ac-form input[name="loja"]').forEach((i) => { i.checked = false; });
+      if (ev.target.name === 'perfilNome' && ev.target.value.trim()) $('#ac-form input[name="salvarPerfil"]').checked = true;
+      if (ev.target.closest('#ac-form') && AC.ed && AC.ed.tipo === 'u') acDif();
     });
     $('#acessos').addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-ac]'); if (!b || AC.ocupado) return;
