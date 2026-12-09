@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261208195510';</script>
+<script>window.BIN_BUILD = '20261209181843';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -415,6 +415,19 @@
   .bd-kpi .sub { font-size: var(--cds-font-size-caption); color: var(--rail-muted); grid-column: 1; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .bd-rail .up { color: var(--rail-ok) !important; } .bd-rail .down { color: var(--rail-bad) !important; } .bd-rail .mid { color: var(--rail-warn) !important; }
   /* Cartões */
+  .ac-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .25rem 0 .75rem; }
+  .ac-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem 1rem; margin: .5rem 0 1rem; }
+  .ac-grade fieldset { border: 1px solid var(--color-border-line); border-radius: 8px; padding: .45rem .75rem .6rem; margin: 0; min-width: 0; }
+  .ac-grade legend { font-weight: 700; font-size: .8rem; padding: 0 .3rem; }
+  .ac-ck { display: flex; align-items: center; gap: .45rem; font-size: .88rem; padding: .2rem 0; cursor: pointer; }
+  .ac-ck input { width: 1rem; height: 1rem; accent-color: var(--bin-gold); flex: none; }
+  .ac-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem 1rem; margin: .5rem 0 1rem; }
+  .ac-campos label { display: flex; flex-direction: column; gap: .3rem; font-size: .78rem; font-weight: 700; color: var(--color-fg-muted); }
+  .ac-campos input, .ac-campos select { font: 400 .95rem var(--bin-font); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: .45rem .55rem; min-height: 2.4rem; }
+  .ac-msg { font-size: .88rem; margin: .4rem 0; } .ac-msg.erro { color: #A62A2E; } .ac-msg.ok { color: #2c7a3f; }
+  .ac-mini { appearance: none; border: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg); border-radius: 999px; font: 600 .78rem var(--bin-font); padding: .25rem .65rem; margin: .1rem .25rem .1rem 0; cursor: pointer; }
+  .ac-mini:hover { border-color: var(--bin-gold); }
+  .bd-btn-atu.sec { background: transparent; color: var(--color-fg); }
   .bd-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
   .bd-card > h3, .bd-card summary { font-size: var(--cds-font-size-heading); font-weight: 700; margin: 0; line-height: 1.3; }
   .bd-card > h3 .per, .bd-card summary .per { font-weight: 400; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
@@ -611,12 +624,18 @@
   </div>
   <dialog class="bd-dlg bd-dlg-aviso" id="aviso-meta-dlg"><h3></h3><div class="txt"></div>
     <form method="dialog" class="acoes"><button class="bd-btn-atu" type="submit" value="central">Abrir a Central Comercial</button> <button class="bd-btn-atu fechar" type="submit" value="ok">Ciente</button></form></dialog>
+  <div class="bd-aviso" id="ac-sim" role="status" hidden>
+    <span class="ico" aria-hidden="true"></span>
+    <div class="txt"><b class="tit">Visualização de teste</b><p class="msg" id="ac-sim-msg"></p></div>
+    <button type="button" class="bd-btn-atu" id="ac-sim-sair">Voltar ao meu acesso</button>
+  </div>
 
   <div class="bd-areas" role="group" aria-label="Área">
     <button class="bd-area" type="button" data-area="com" aria-pressed="true">Comercial</button>
     <button class="bd-area" type="button" data-area="fin" aria-pressed="false">Financeiro</button>
     <button class="bd-area" type="button" data-area="cmp" aria-pressed="false">Compras</button>
     <button class="bd-area" type="button" data-area="rel" aria-pressed="false">Relatórios</button>
+    <button class="bd-area" type="button" data-area="adm" aria-pressed="false" hidden>Acessos</button>
   </div>
   <nav class="bd-tabs" role="tablist" aria-label="Seções do painel">
     <button class="bd-tab" role="tab" data-area="com" data-tab="mes" id="aba-mes" aria-selected="true"><svg><use href="#i-pace"/></svg><span class="longo">Mês atual</span><span class="curto">Mês</span></button>
@@ -637,6 +656,7 @@
     <button class="bd-tab" role="tab" data-area="rel" data-tab="gerencial" id="aba-gerencial" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Relatório do mês (PDF)</span><span class="curto">PDF mês</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="faturamento" id="aba-faturamento" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Faturado x cartão</span><span class="curto">Faturado</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="empresas" id="aba-empresas" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Empresas</span><span class="curto">Empresas</span></button>
+    <button class="bd-tab" role="tab" data-area="adm" data-tab="acessos" id="aba-acessos" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Usuários e perfis</span><span class="curto">Acessos</span></button>
   </nav>
 
   <!-- ===================== MÊS ATUAL ===================== -->
@@ -2559,6 +2579,42 @@
     </div>
   </section>
 
+  <!-- ===================== ACESSOS (só administrador) ===================== -->
+  <section class="bd-page" data-page="acessos" id="acessos" hidden>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Acessos · quem vê quais abas e lojas</div>
+      <h2 class="bd-headline">Usuários e perfis do painel</h2>
+      <p class="bd-comp" id="ac-comp">—</p>
+    </div>
+    <div class="bd-card" id="ac-login"></div>
+    <div class="bd-card" id="ac-form" hidden></div>
+    <div class="bd-card">
+      <h3>Usuários <span class="per">| login (e-mail Google ou celular), perfil, abas e lojas</span></h3>
+      <div class="ac-acoes"><button type="button" class="bd-btn-atu" data-ac="novo">Novo usuário</button></div>
+      <div class="bd-tablewrap"><table id="ac-tab-u" class="bd-cards"><thead><tr><th class="l">Nome</th><th class="l">Login</th><th class="l">Perfil</th><th class="l">Abas</th><th class="l">Lojas</th><th class="l">Situação</th><th class="l"></th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="bd-card">
+      <h3>Perfis <span class="per">| modelos de abas e lojas; ao cadastrar alguém, escolha o perfil e ajuste o que precisar</span></h3>
+      <div class="ac-acoes"><button type="button" class="bd-btn-atu" data-ac="novo-p">Novo perfil</button><button type="button" class="bd-btn-atu sec" data-ac="gravar-padrao" id="ac-gravar-padrao" hidden>Gravar os perfis padrão</button></div>
+      <div class="bd-tablewrap"><table id="ac-tab-p" class="bd-cards"><thead><tr><th class="l">Perfil</th><th class="l">Abas</th><th class="l">Lojas</th><th class="l"></th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <details class="bd-card">
+      <summary>Registro de mudanças <span class="per">| quem liberou ou mudou o quê</span></summary>
+      <div class="bd-tablewrap"><table id="ac-tab-log" class="bd-cards"><thead><tr><th class="l">Quando</th><th class="l">Quem</th><th class="l">O quê</th><th class="l">Usuário ou perfil</th><th class="l">Como ficou</th></tr></thead><tbody></tbody></table></div>
+    </details>
+    <details class="bd-card">
+      <summary>Como funciona <span class="per">| login, perfis e segurança</span></summary>
+      <ul class="bd-notes">
+        <li>Na web, esta tela abre pelo link do painel terminado em <b>#acessos</b>; depois que a administradora entra, o botão Acessos fica visível neste aparelho.</li>
+        <li>O login é o mesmo do checklist das lojas (Rotina BIN): conta Google ou celular por SMS. Estar no checklist não libera o painel: só entra quem estiver cadastrado aqui, ativo e dentro da validade.</li>
+        <li>Cada usuário tem um perfil (modelo), as abas que pode ver e as lojas: uma, várias ou todas. Dá para ajustar abas e lojas de uma pessoa sem mudar o perfil.</li>
+        <li>"Aprova metas" libera gravar na Central Comercial (aprovação das metas). Deixe só para o diretor comercial.</li>
+        <li>"Ver como" mostra o painel com as abas e lojas daquela pessoa, para conferir antes de liberar. Só a sua tela muda.</li>
+        <li>Toda mudança fica no registro (quem, quando e o quê). O checklist e os cadastros dele não são alterados por esta tela.</li>
+      </ul>
+    </details>
+  </section>
+
   <!-- ===================== RELATÓRIOS > RELATÓRIO DO MÊS (PDF gerencial) ===================== -->
   <section class="bd-page" data-page="gerencial" id="gerencial" hidden>
     <div class="bd-ctl">
@@ -3724,16 +3780,35 @@
       return b;
     }));
   }
+  /* ---------- Acessos: abas e lojas liberadas (PERM = null: acesso completo) ---------- */
+  let PERM = null;
+  const abaLiberada = (t) => !PERM || (PERM.abas || []).includes(t);
+  const lojaLiberada = (l) => !PERM || (PERM.lojas || []).includes('*') || (l !== 'Todas' && (PERM.lojas || []).includes(l));
+  // Nas caixas "Loja": tira as lojas não liberadas e, se a escolhida saiu, passa para a primeira liberada.
+  function filtrarLojas(sel, items, atual) {
+    if (!PERM || sel.getAttribute('aria-label') !== 'Loja') return [items, atual, false];
+    const it = items.filter((x) => lojaLiberada(x[0]));
+    if (it.some((x) => x[0] === atual && !x[2])) return [it, atual, false];
+    const prim = it.find((x) => !x[2]) || it[0], novo = prim ? prim[0] : '';
+    return [it, novo, novo !== atual];
+  }
   function opcoes(sel, items, atual) {
+    let troca; [items, atual, troca] = filtrarLojas(sel, items, atual);
     const sig = items.map(([v]) => v).join('|');
     if (sel.dataset.sig !== sig) { sel.replaceChildren(...items.map(([v, txt]) => new Option(txt, v))); sel.dataset.sig = sig; }
     sel.value = atual;
+    if (troca) setTimeout(() => sel.dispatchEvent(new Event('change')), 0);
   }
   const P = () => dash.params();
   const MES_CORRENTE = new Date().toISOString().slice(0, 7);
   const mesTxt = (m) => mesNome(m) + (m === MES_CORRENTE ? ' (em curso)' : '');
   // Caixa de seleção com grupos: [[rótulo do grupo ou null, [[valor, texto, desabilitado?], ...]], ...]
   function opcoesG(sel, grupos, atual) {
+    let troca = false;
+    if (PERM && sel.getAttribute('aria-label') === 'Loja') {
+      const [ok, a, t] = filtrarLojas(sel, grupos.flatMap(([, it]) => it), atual), vs = new Set(ok.map((x) => x[0]));
+      grupos = grupos.map(([g, it]) => [g, it.filter((x) => vs.has(x[0]))]).filter(([, it]) => it.length); atual = a; troca = t;
+    }
     const sig = grupos.map(([g, it]) => (g || '') + ':' + it.map((x) => x[0] + (x[2] ? '!' : '')).join(',')).join('|');
     if (sel.dataset.sig !== sig) {
       sel.replaceChildren(...grupos.map(([g, it]) => {
@@ -3744,6 +3819,7 @@
       sel.dataset.sig = sig;
     }
     sel.value = atual;
+    if (troca) setTimeout(() => sel.dispatchEvent(new Event('change')), 0);
   }
   // Lojas: todas aparecem; as que ainda não têm dados ficam desabilitadas, à espera da extração.
   const UNIDADES = ['L2', 'L3', 'L4', 'L5', 'L6', 'L7/L10', 'L8', 'L9'];
@@ -3784,21 +3860,32 @@
   let aba = 'mes';
   // Áreas: Comercial (Mês, Ano, Lojas, Raio-X, Metas...), Financeiro (Gastos, Uso da loja, DRE...), Compras (Produtos e markup, Ajustes de estoque)
   // e Relatórios. Cada área lembra a última aba aberta.
-  const ultAba = { com: "mes", fin: "gastos", cmp: "produtos", rel: "relatorios" };
+  const ultAba = { com: "mes", fin: "gastos", cmp: "produtos", rel: "relatorios", adm: "acessos" };
+  // Acessos (usuários e perfis): no painel local; na web, pelo link direto #acessos ou depois que a administradora entrou
+  // (marca guardada neste aparelho). Nunca durante o "Ver como". Gravar sempre exige o login de administradora no Firebase.
+  const acLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const acMarca = () => { try { return localStorage.getItem('bin_ac_adm') === '1'; } catch (e) { return false; } };
+  const abaVisivel = (t) => t === 'acessos' ? (!PERM && (acLocal || acMarca() || location.hash === '#acessos')) : abaLiberada(t);
+  function atualizarAreas() {
+    $$('.bd-area').forEach((b) => { b.hidden = !$$('.bd-tab').some((t) => t.dataset.area === b.dataset.area && abaVisivel(t.dataset.tab)); });
+  }
+  const primeiraDa = (area) => { const t = $$('.bd-tab').find((x) => (!area || x.dataset.area === area) && abaVisivel(x.dataset.tab)); return t ? t.dataset.tab : null; };
   const areaDe = (id) => { const b = $$('.bd-tab').find((x) => x.dataset.tab === id); return b ? b.dataset.area : 'com'; };
   function showTab(id, push) {
     if (!$$('.bd-page').some((p) => p.dataset.page === id)) return;
+    if (!abaVisivel(id)) { id = primeiraDa(areaDe(id)) || primeiraDa(); if (!id) return; }
+    atualizarAreas();
     aba = id;
     const area = areaDe(id); ultAba[area] = id;
     $$('.bd-area').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.area === area)));
-    $$('.bd-tab').forEach((b) => { b.hidden = b.dataset.area !== area; });
+    $$('.bd-tab').forEach((b) => { b.hidden = b.dataset.area !== area || !abaVisivel(b.dataset.tab); });
     $$('.bd-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
     $$('.bd-page').forEach((p) => { p.hidden = p.dataset.page !== id; });
     if (push) { dash.setLink(id); window.scrollTo({ top: 0 }); }
     render();
   }
   $$('.bd-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
-  $$('.bd-area').forEach((b) => b.addEventListener('click', () => showTab(ultAba[b.dataset.area], true)));
+  $$('.bd-area').forEach((b) => b.addEventListener('click', () => { const a = b.dataset.area; showTab(abaVisivel(ultAba[a]) ? ultAba[a] : primeiraDa(a), true); }));
 
   /* ---------- Gráficos ---------- */
   function drawCurva(el, rows) {
@@ -6181,6 +6268,7 @@
   let avisoIniciado = false;
   function avisoMeta(hojeT) {   // hojeT: só para testar outra data (aaaa-mm-dd)
     const box = $('#aviso-meta'); if (!box) return;
+    if (!abaLiberada('central')) { box.hidden = true; return; }
     if (!avisoIniciado) { avisoIniciado = true; CENTRAL.ouvir('metas_mes', () => avisoMeta()); CENTRAL.precarregar().then(() => avisoMeta());
       $('#aviso-meta-ir').addEventListener('click', () => showTab('central', true));
       $('#aviso-meta-dlg').addEventListener('close', (e) => { if (e.target.returnValue === 'central') showTab('central', true); }); }
@@ -8226,6 +8314,242 @@
     const w = window.open('', '_blank'); if (!w) { alert('O navegador bloqueou a janela. Permita pop-ups para o painel e tente de novo.'); return; }
     w.document.open(); w.document.write(html); w.document.close();
   }
+  /* ---------- Acessos: cadastro de usuários e perfis (Firebase do projeto rotina-lojas; o checklist fica intacto) ---------- */
+  // painel_admins/{login}: quem administra (só pelo console). painel_acessos/{login}: perfil, abas, lojas, ativo, validade, aprovaMetas.
+  // painel_perfis/{chave}: modelos. painel_log: registro de mudanças. Login = celular (+55...) ou e-mail Google em minúsculas, como no checklist.
+  const FB_CFG = { apiKey: 'AIzaSyCmjFqh1NG_eGngmyircwkK8qLr59GvT6Q', authDomain: 'rotina-lojas.firebaseapp.com', projectId: 'rotina-lojas',
+    storageBucket: 'rotina-lojas.firebasestorage.app', messagingSenderId: '153352736655', appId: '1:153352736655:web:d30dc2280a1274962245fa' };
+  const FB_VER = '12.6.0';
+  const AC_AREAS = { com: 'Comercial', fin: 'Financeiro', cmp: 'Compras', rel: 'Relatórios' };
+  const acAbas = () => $$('.bd-tab').filter((b) => b.dataset.area !== 'adm').map((b) => ({ id: b.dataset.tab, area: b.dataset.area, nome: b.querySelector('.longo').textContent }));
+  const AC_PADRAO = {
+    diretoria: { nome: 'Diretoria', abas: '*', lojas: ['*'] },
+    comercial: { nome: 'Gerente comercial', abas: ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes'], lojas: ['*'] },
+    gerente: { nome: 'Gerente de loja', abas: ['mes', 'metas', 'campanha'], lojas: [] },
+    compras: { nome: 'Compras', abas: ['produtos', 'pedidos', 'ajustes'], lojas: ['*'] },
+    financeiro: { nome: 'Financeiro', abas: ['gastos', 'usoloja', 'demonstracoes', 'faturamento', 'empresas'], lojas: ['*'] },
+  };
+  const AC = { fb: null, user: null, id: null, admin: null, erro: '', msg: '', perfis: null, usuarios: null, log: null, ed: null, ocupado: false };
+  const acEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const acIdDe = (u) => u ? (u.phoneNumber || (u.emailVerified && u.email ? u.email.toLowerCase() : null)) : null;
+  function acNormId(s) {
+    s = String(s || '').trim(); if (!s) return '';
+    if (s.includes('@')) return s.toLowerCase();
+    const d = s.replace(/\D/g, ''); return d ? '+' + (d.length <= 11 ? '55' + d : d) : '';
+  }
+  const acPerfis = () => AC.perfis || Object.fromEntries(Object.entries(AC_PADRAO).map(([k, p]) => [k, { ...p, abas: p.abas === '*' ? acAbas().map((a) => a.id) : p.abas }]));
+  const acTxtLojas = (ls) => !ls || !ls.length ? 'nenhuma' : ls.includes('*') ? 'Todas' : ls.join(', ');
+  function acTxtAbas(as) {
+    const todas = acAbas(); as = as || [];
+    if (todas.every((a) => as.includes(a.id))) return 'Todas';
+    return todas.filter((a) => as.includes(a.id)).map((a) => a.nome).join(', ') || 'nenhuma';
+  }
+  const acData = (t) => { const d = t && t.toDate ? t.toDate() : t ? new Date(t) : null; return d && !isNaN(d) ? d : null; };
+  function acSituacao(u) {
+    if (u.ativo === false) return 'Desativado';
+    const v = acData(u.validade); if (!v) return 'Ativo';
+    return v < new Date() ? `Vencido em ${v.toLocaleDateString('pt-BR')}` : `Ativo até ${v.toLocaleDateString('pt-BR')}`;
+  }
+
+  async function acFb() {
+    if (AC.fb) return AC.fb;
+    const u = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
+    const [a, au, fs] = await Promise.all([import(u('app')), import(u('auth')), import(u('firestore'))]);
+    const app = a.getApps().find((x) => x.name === 'painel') || a.initializeApp(FB_CFG, 'painel');
+    AC.fb = { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
+    au.onAuthStateChanged(AC.fb.auth, (us) => { acEntrou(us); });
+    return AC.fb;
+  }
+  async function acEntrou(u) {
+    AC.user = u; AC.id = acIdDe(u); AC.admin = null; AC.erro = ''; AC.usuarios = AC.log = null; AC.perfis = null;
+    if (u && !AC.id) AC.erro = 'Este login não tem e-mail confirmado nem celular: não serve para o painel.';
+    if (AC.id) {
+      const { fs, db } = AC.fb;
+      try { AC.admin = (await fs.getDoc(fs.doc(db, 'painel_admins', AC.id))).exists(); }
+      catch (e) { AC.admin = false; AC.erro = e.code === 'permission-denied' ? 'O Firebase recusou a leitura: as regras do painel ainda não foram publicadas no projeto.' : 'Erro ao consultar o Firebase: ' + (e.message || e); }
+      if (AC.admin) await acCarregar();
+    }
+    try { if (AC.admin) localStorage.setItem('bin_ac_adm', '1'); else if (AC.admin === false) localStorage.removeItem('bin_ac_adm'); } catch (e) {}
+    atualizarAreas();
+    if (aba === 'acessos') renderAcessos();
+  }
+  async function acCarregar() {
+    const { fs, db } = AC.fb;
+    try {
+      const [p, u, l] = await Promise.all([fs.getDocs(fs.collection(db, 'painel_perfis')), fs.getDocs(fs.collection(db, 'painel_acessos')),
+        fs.getDocs(fs.query(fs.collection(db, 'painel_log'), fs.orderBy('em', 'desc'), fs.limit(60)))]);
+      AC.perfis = p.empty ? null : Object.fromEntries(p.docs.map((d) => [d.id, d.data()]));
+      AC.usuarios = u.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome || a.id).localeCompare(String(b.nome || b.id), 'pt-BR'));
+      AC.log = l.docs.map((d) => d.data());
+    } catch (e) { AC.erro = 'Erro ao ler os acessos: ' + (e.message || e); }
+  }
+  async function acLog(acao, alvo, resumo) {
+    const { fs, db } = AC.fb;
+    await fs.addDoc(fs.collection(db, 'painel_log'), { em: fs.serverTimestamp(), por: AC.id, acao, alvo, resumo });
+  }
+
+  // "Ver como": aplica as abas e lojas de alguém só nesta tela
+  function acSimular(p) {
+    if (p && !PERM) AC.params = { ...dash.params() };   // guarda os filtros para voltar como estavam
+    PERM = p ? { abas: p.abas || [], lojas: p.lojas || [] } : null;
+    if (!p && AC.params) { const vol = AC.params; AC.params = null; dash.setParams(vol); }
+    $('#ac-sim').hidden = !p;
+    if (p) $('#ac-sim-msg').textContent = `Você está vendo o painel como ${p.nome}: ${acTxtAbas(p.abas) === 'Todas' ? 'todas as abas' : (p.abas || []).length + ' abas'}, lojas: ${acTxtLojas(p.lojas)}. Só a sua tela muda; nada é gravado.`;
+    $$('select[aria-label="Loja"]').forEach((s) => { delete s.dataset.sig; });
+    showTab(p ? 'mes' : 'acessos', true);
+  }
+
+  function acForm() {
+    const box = $('#ac-form'), ed = AC.ed;
+    if (!ed) { box.hidden = true; box.replaceChildren(); return; }
+    const d = ed.dados, perfis = acPerfis(), tipoU = ed.tipo === 'u';
+    const abas = acAbas(), lojasT = (d.lojas || []).includes('*');
+    const ck = (nome, v, on, txt) => `<label class="ac-ck"><input type="checkbox" name="${nome}" value="${acEsc(v)}"${on ? ' checked' : ''}> ${acEsc(txt)}</label>`;
+    const grade = Object.entries(AC_AREAS).map(([ar, nm]) => `<fieldset><legend>${nm}</legend>${abas.filter((a) => a.area === ar).map((a) => ck('aba', a.id, (d.abas || []).includes(a.id), a.nome)).join('')}</fieldset>`).join('');
+    const lojas = `<fieldset><legend>Lojas</legend>${ck('todas', '*', lojasT, 'Todas as lojas (inclui o consolidado do grupo)')}${UNIDADES.map((l) => ck('loja', l, !lojasT && (d.lojas || []).includes(l), nomeLoja(l))).join('')}</fieldset>`;
+    const val = acData(d.validade);
+    box.innerHTML = `<h3>${ed.novo ? (tipoU ? 'Novo usuário' : 'Novo perfil') : (tipoU ? 'Alterar usuário' : 'Alterar perfil')} <span class="per">| ${tipoU ? 'abas e lojas vêm do perfil; ajuste se precisar' : 'modelo usado ao cadastrar usuários'}</span></h3>
+      <div class="ac-campos">
+        ${tipoU ? `<label>Login (e-mail Google ou celular com DDD)<input name="id" value="${acEsc(d.id || '')}" ${ed.novo ? '' : 'disabled'} placeholder="nome@gmail.com ou 11 99999-9999" autocomplete="off"></label>
+        <label>Nome<input name="nome" value="${acEsc(d.nome || '')}" maxlength="60" autocomplete="off"></label>
+        <label>Perfil<select name="perfil" id="ac-f-perfil">${Object.entries(perfis).map(([k, p]) => `<option value="${acEsc(k)}"${k === d.perfil ? ' selected' : ''}>${acEsc(p.nome || k)}</option>`).join('')}</select></label>
+        <label>Validade (opcional)<input type="date" name="validade" value="${val ? iso(val) : ''}"></label>`
+        : `<label>Chave (sem espaços)<input name="id" value="${acEsc(d.id || '')}" ${ed.novo ? '' : 'disabled'} placeholder="ex.: supervisor" autocomplete="off"></label>
+        <label>Nome do perfil<input name="nome" value="${acEsc(d.nome || '')}" maxlength="40" autocomplete="off"></label>`}
+      </div>
+      ${tipoU ? `<div class="ac-acoes">${ck('ativo', '1', d.ativo !== false, 'Acesso ativo')}${ck('aprovaMetas', '1', d.aprovaMetas === true, 'Aprova metas na Central Comercial')}</div>` : ''}
+      <div class="ac-grade">${grade}${lojas}</div>
+      <p class="ac-msg erro" id="ac-f-erro" hidden></p>
+      <div class="ac-acoes"><button type="button" class="bd-btn-atu" data-ac="salvar">${tipoU ? 'Salvar e liberar' : 'Salvar perfil'}</button>
+        <button type="button" class="bd-btn-atu sec" data-ac="ver-form">Ver como</button>
+        <button type="button" class="bd-btn-atu sec" data-ac="cancelar">Cancelar</button>
+        ${!ed.novo ? `<button type="button" class="bd-btn-atu sec" data-ac="excluir">${tipoU ? 'Excluir usuário' : 'Excluir perfil'}</button>` : ''}</div>`;
+    box.hidden = false;
+  }
+  function acLerForm() {
+    const f = $('#ac-form'), v = (n) => f.querySelector(`[name="${n}"]`);
+    const abas = [...f.querySelectorAll('input[name="aba"]:checked')].map((i) => i.value);
+    const lojas = v('todas').checked ? ['*'] : [...f.querySelectorAll('input[name="loja"]:checked')].map((i) => i.value);
+    const o = { id: v('id').value, nome: v('nome').value.trim(), abas, lojas };
+    if (AC.ed.tipo === 'u') Object.assign(o, { perfil: v('perfil').value, validade: v('validade').value, ativo: v('ativo').checked, aprovaMetas: v('aprovaMetas').checked });
+    return o;
+  }
+  function acErroForm(t) { const e = $('#ac-f-erro'); e.textContent = t; e.hidden = !t; }
+
+  async function acSalvar() {
+    const o = acLerForm(), tipoU = AC.ed.tipo === 'u';
+    const id = tipoU ? acNormId(AC.ed.novo ? o.id : AC.ed.dados.id) : (AC.ed.novo ? o.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') : AC.ed.dados.id);
+    if (!id) return acErroForm(tipoU ? 'Informe o login: o e-mail Google ou o celular com DDD.' : 'Informe a chave do perfil (letras e números).');
+    if (tipoU && !id.includes('@') && !/^\+\d{12,13}$/.test(id)) return acErroForm('Celular inválido: use DDD + número, por exemplo 11 99999-9999.');
+    if (!o.nome) return acErroForm('Informe o nome.');
+    if (!o.abas.length) return acErroForm('Marque ao menos uma aba.');
+    if (!o.lojas.length) return acErroForm('Marque ao menos uma loja (ou todas).');
+    if (!AC.admin) return acErroForm('Para gravar, entre com a conta de administradora do painel (acima). Enquanto isso, use "Ver como" para testar.');
+    const { fs, db } = AC.fb;
+    AC.ocupado = true; acErroForm('');
+    try {
+      if (tipoU) {
+        if (AC.ed.novo && AC.usuarios.some((u) => u.id === id)) { AC.ocupado = false; return acErroForm('Este login já está cadastrado: use "Alterar" na lista.'); }
+        const val = o.validade ? fs.Timestamp.fromDate(new Date(o.validade + 'T23:59:59-03:00')) : null;
+        await fs.setDoc(fs.doc(db, 'painel_acessos', id), { nome: o.nome, perfil: o.perfil, abas: o.abas, lojas: o.lojas, ativo: o.ativo, aprovaMetas: o.aprovaMetas, validade: val, atualizado: fs.serverTimestamp(), por: AC.id });
+        const pn = (acPerfis()[o.perfil] || {}).nome || o.perfil;
+        await acLog(AC.ed.novo ? 'liberou' : 'alterou', id, `${o.nome} · ${pn} · abas: ${acTxtAbas(o.abas)} · lojas: ${acTxtLojas(o.lojas)}${o.ativo ? '' : ' · DESATIVADO'}${o.aprovaMetas ? ' · aprova metas' : ''}${o.validade ? ' · até ' + o.validade.split('-').reverse().join('/') : ''}`);
+        AC.msg = `${o.nome}: acesso ${AC.ed.novo ? 'liberado' : 'alterado'}.`;
+      } else {
+        if (!AC.perfis) await acGravarPadrao(false);
+        await fs.setDoc(fs.doc(db, 'painel_perfis', id), { nome: o.nome, abas: o.abas, lojas: o.lojas, atualizado: fs.serverTimestamp(), por: AC.id });
+        await acLog(AC.ed.novo ? 'criou perfil' : 'alterou perfil', id, `${o.nome} · abas: ${acTxtAbas(o.abas)} · lojas: ${acTxtLojas(o.lojas)}`);
+        AC.msg = `Perfil ${o.nome} salvo. Os usuários já cadastrados não mudam: ajuste cada um se precisar.`;
+      }
+      AC.ed = null; await acCarregar();
+    } catch (e) { acErroForm('Não gravou: ' + (e.code === 'permission-denied' ? 'o Firebase recusou (regras não publicadas ou login sem permissão).' : (e.message || e))); AC.ocupado = false; return; }
+    AC.ocupado = false; renderAcessos();
+  }
+  async function acExcluir() {
+    const tipoU = AC.ed.tipo === 'u', id = AC.ed.dados.id, nome = AC.ed.dados.nome || id;
+    if (!confirm(tipoU ? `Excluir o acesso de ${nome} (${id})? A pessoa deixa de entrar no painel na hora. Para suspender sem apagar, desmarque "Acesso ativo".` : `Excluir o perfil ${nome}? Os usuários que usam este perfil continuam com as abas e lojas que já têm.`)) return;
+    if (!AC.admin) return acErroForm('Para excluir, entre com a conta de administradora do painel.');
+    const { fs, db } = AC.fb;
+    try {
+      await fs.deleteDoc(fs.doc(db, tipoU ? 'painel_acessos' : 'painel_perfis', id));
+      await acLog(tipoU ? 'excluiu' : 'excluiu perfil', id, nome);
+      AC.msg = `${nome}: ${tipoU ? 'acesso excluído' : 'perfil excluído'}.`; AC.ed = null; await acCarregar(); renderAcessos();
+    } catch (e) { acErroForm('Não excluiu: ' + (e.message || e)); }
+  }
+  async function acGravarPadrao(rend) {
+    const { fs, db } = AC.fb, b = fs.writeBatch(db), ps = acPerfis();
+    for (const [k, p] of Object.entries(ps)) b.set(fs.doc(db, 'painel_perfis', k), { nome: p.nome, abas: p.abas, lojas: p.lojas, atualizado: fs.serverTimestamp(), por: AC.id });
+    await b.commit(); await acLog('gravou perfis padrão', '-', Object.values(ps).map((p) => p.nome).join(', '));
+    if (rend) { AC.msg = 'Perfis padrão gravados.'; await acCarregar(); renderAcessos(); }
+  }
+
+  function renderAcessos() {
+    const pode = AC.admin === true, perfis = acPerfis();
+    const lg = $('#ac-login');
+    const msgs = (AC.erro ? `<p class="ac-msg erro">${acEsc(AC.erro)}</p>` : '') + (AC.msg ? `<p class="ac-msg ok">${acEsc(AC.msg)}</p>` : '');
+    lg.innerHTML = !AC.user
+      ? `<h3>Entrar <span class="per">| para cadastrar e liberar acessos</span></h3><p class="bd-note">Entre com a conta Google de administradora do painel. Sem entrar, dá para testar os perfis com "Ver como".</p>${msgs}<div class="ac-acoes"><button type="button" class="bd-btn-atu" data-ac="entrar">Entrar com Google</button></div>`
+      : `<h3>Conectada: ${acEsc(AC.user.displayName || AC.id || '')} <span class="per">| ${acEsc(AC.id || 'sem e-mail confirmado')}</span></h3><p class="bd-note">${pode ? 'Administradora do painel: pode liberar, alterar e excluir acessos.' : AC.admin === false ? 'Este login não está cadastrado como administrador do painel (painel_admins).' : 'Verificando…'}</p>${msgs}<div class="ac-acoes"><button type="button" class="bd-btn-atu sec" data-ac="sair">Sair</button>${pode ? '<button type="button" class="bd-btn-atu sec" data-ac="recarregar">Recarregar</button>' : ''}</div>`;
+    const us = AC.usuarios || [];
+    $('#ac-comp').textContent = AC.usuarios ? `${us.length} ${us.length === 1 ? 'usuário cadastrado' : 'usuários cadastrados'}, ${us.filter((u) => acSituacao(u).startsWith('Ativo')).length} com acesso ativo · ${Object.keys(perfis).length} perfis${AC.perfis ? '' : ' (padrão, ainda não gravados)'}.`
+      : 'Entre com a conta de administradora para ver e liberar os acessos. Para testar como cada perfil enxerga o painel, use "Ver como" nos perfis.';
+    const tb = $('#ac-tab-u tbody');
+    tb.innerHTML = us.length ? us.map((u) => `<tr><td class="l nm" data-label="Nome">${acEsc(u.nome || '—')}</td><td class="l" data-label="Login">${acEsc(u.id)}</td><td class="l" data-label="Perfil">${acEsc((perfis[u.perfil] || {}).nome || u.perfil || '—')}</td>
+      <td class="l" data-label="Abas">${acEsc(acTxtAbas(u.abas))}</td><td class="l" data-label="Lojas">${acEsc(acTxtLojas(u.lojas))}${u.aprovaMetas ? ' · aprova metas' : ''}</td><td class="l" data-label="Situação">${acEsc(acSituacao(u))}</td>
+      <td class="l" data-label=""><button type="button" class="ac-mini" data-ac="editar" data-id="${acEsc(u.id)}">Alterar</button><button type="button" class="ac-mini" data-ac="ver" data-id="${acEsc(u.id)}">Ver como</button></td></tr>`).join('')
+      : `<tr><td class="l" colspan="7">${AC.usuarios ? 'Nenhum usuário cadastrado ainda.' : 'A lista aparece depois de entrar com a conta de administradora.'}</td></tr>`;
+    $('#ac-tab-p tbody').innerHTML = Object.entries(perfis).map(([k, p]) => `<tr><td class="l nm" data-label="Perfil">${acEsc(p.nome || k)}</td><td class="l" data-label="Abas">${acEsc(acTxtAbas(p.abas))}</td><td class="l" data-label="Lojas">${acEsc(p.lojas && p.lojas.length ? acTxtLojas(p.lojas) : 'escolhida no cadastro')}</td>
+      <td class="l" data-label=""><button type="button" class="ac-mini" data-ac="editar-p" data-id="${acEsc(k)}">Alterar</button><button type="button" class="ac-mini" data-ac="ver-p" data-id="${acEsc(k)}">Ver como</button></td></tr>`).join('');
+    $('#ac-gravar-padrao').hidden = !(pode && !AC.perfis);
+    $('#ac-tab-log tbody').innerHTML = (AC.log || []).length ? AC.log.map((r) => { const d = acData(r.em); return `<tr><td class="l" data-label="Quando">${d ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td><td class="l" data-label="Quem">${acEsc(r.por)}</td><td class="l" data-label="O quê">${acEsc(r.acao)}</td><td class="l" data-label="Usuário ou perfil">${acEsc(r.alvo)}</td><td class="l" data-label="Como ficou">${acEsc(r.resumo)}</td></tr>`; }).join('')
+      : `<tr><td class="l" colspan="5">${AC.log ? 'Nenhuma mudança registrada ainda.' : 'O registro aparece depois de entrar com a conta de administradora.'}</td></tr>`;
+    acForm();
+  }
+
+  let acIniciado = false;
+  function acIniciar() {
+    if (acIniciado) return; acIniciado = true;
+    $('#ac-sim-sair').addEventListener('click', () => acSimular(null));
+    $('#acessos').addEventListener('change', (ev) => {
+      if (ev.target.id === 'ac-f-perfil') {   // trocar o perfil preenche abas e lojas do modelo
+        const p = acPerfis()[ev.target.value] || {}, f = $('#ac-form');
+        f.querySelectorAll('input[name="aba"]').forEach((i) => { i.checked = (p.abas || []).includes(i.value); });
+        const t = (p.lojas || []).includes('*'); f.querySelector('input[name="todas"]').checked = t;
+        if (t) f.querySelectorAll('input[name="loja"]').forEach((i) => { i.checked = false; });
+      }
+      if (ev.target.name === 'loja' && ev.target.checked) $('#ac-form input[name="todas"]').checked = false;
+      if (ev.target.name === 'todas' && ev.target.checked) $$('#ac-form input[name="loja"]').forEach((i) => { i.checked = false; });
+    });
+    $('#acessos').addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-ac]'); if (!b || AC.ocupado) return;
+      const acao = b.dataset.ac, id = b.dataset.id, perfis = acPerfis();
+      AC.msg = '';
+      try {
+        if (acao === 'entrar') { const { au, auth } = await acFb(); AC.erro = ''; await au.signInWithPopup(auth, new au.GoogleAuthProvider()); return; }
+        if (acao === 'sair') { const { au, auth } = await acFb(); await au.signOut(auth); return; }
+        if (acao === 'recarregar') { await acCarregar(); return renderAcessos(); }
+        if (acao === 'gravar-padrao') return await acGravarPadrao(true);
+        if (acao === 'novo') { const p = perfis.gerente ? 'gerente' : Object.keys(perfis)[0]; AC.ed = { tipo: 'u', novo: true, dados: { perfil: p, abas: [...(perfis[p].abas || [])], lojas: [...(perfis[p].lojas || [])], ativo: true } }; }
+        if (acao === 'novo-p') AC.ed = { tipo: 'p', novo: true, dados: { abas: [], lojas: ['*'] } };
+        if (acao === 'editar') AC.ed = { tipo: 'u', novo: false, dados: { ...AC.usuarios.find((u) => u.id === id) } };
+        if (acao === 'editar-p') AC.ed = { tipo: 'p', novo: false, dados: { id, ...perfis[id] } };
+        if (acao === 'cancelar') AC.ed = null;
+        if (acao === 'salvar') return await acSalvar();
+        if (acao === 'excluir') return await acExcluir();
+        if (acao === 'ver') { const u = AC.usuarios.find((x) => x.id === id); return acSimular({ nome: u.nome || u.id, abas: u.abas, lojas: u.lojas }); }
+        if (acao === 'ver-p') { const p = perfis[id]; return acSimular({ nome: `perfil ${p.nome}` + (p.lojas && p.lojas.length ? '' : ' (com a loja L2, para o teste)'), abas: p.abas, lojas: p.lojas && p.lojas.length ? p.lojas : ['L2'] }); }
+        if (acao === 'ver-form') { const o = acLerForm(); if (!o.abas.length || !o.lojas.length) return acErroForm('Marque ao menos uma aba e uma loja para ver como fica.'); return acSimular({ nome: o.nome || 'este cadastro', abas: o.abas, lojas: o.lojas }); }
+        renderAcessos();
+        if (acao === 'novo' || acao === 'novo-p' || acao === 'editar' || acao === 'editar-p') $('#ac-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        if (e && e.code === 'auth/popup-closed-by-user') return;
+        AC.erro = e && e.code === 'auth/unauthorized-domain' ? 'Este endereço ainda não está nos domínios autorizados do Firebase (Authentication › Configurações).' : 'Erro: ' + ((e && e.message) || e);
+        renderAcessos();
+      }
+    });
+    acFb().catch((e) => { AC.erro = 'Não consegui carregar o Firebase: ' + (e.message || e); if (aba === 'acessos') renderAcessos(); });
+  }
+
   function render() {
     try { avisoMeta(); } catch (e) { console.error(e); }
     renderStatus();
@@ -8249,6 +8573,7 @@
     if (aba === 'brindes') renderBrindes();
     renderRelatorios();   // sempre: mantém o alerta da área Relatórios
     if (aba === 'metas') renderMetas();
+    if (aba === 'acessos') { acIniciar(); renderAcessos(); }
   }
 
   const ao = (id, f) => $(id).addEventListener('change', (e) => dash.setParams(f(e.target.value)));
@@ -8312,6 +8637,7 @@
   dash.onData(render);
   const inicial = location.hash.slice(1);
   if (inicial && inicial !== 'mes') showTab(inicial, false);
+  atualizarAreas();
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'mes', false));
 </script>
 <p class="bd-rodape">Dados gerados em <span id="gerado-em"></span> a partir dos relatórios do ERP e das planilhas da BIN. Os números chegam trancados do Google Drive e são abertos só neste aparelho.</p>
