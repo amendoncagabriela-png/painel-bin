@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261209182342';</script>
+<script>window.BIN_BUILD = '20261210143039';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3103,7 +3103,7 @@
         <li>Raio-X: vem dos pedidos do ERP. O total por mês fica a menos de 1% da "VENDAS - EVOLUÇÃO" na maioria dos meses; em mar/2024 o ERP soma 8,6% a mais que a planilha. Cliente identificado é o pedido com cadastro; o código 133 (VAREJO) é a venda sem cadastro. Nomes de clientes, vendedores e operadores de caixa não entram no painel.</li>
         <li>Gastos: são as contas pagas do ERP (relatório 05, por fornecedor), de todas as lojas. Como o ERP lança as despesas como "fornecedores" (ex.: "DESPESA COM ALUGUEL"), cada conta vai para um grupo e um subgrupo: Mercadorias para revenda (inclui produtos de limpeza), Pessoal, Impostos, Estrutura das lojas, Investimentos (bens), Logística e veículos, Administrativo, Comercial e marketing, Financeiro e Outras. Despesas operacionais = tudo, menos compras de mercadoria, investimentos e pagamento de empréstimos. Pessoal entra só em totais, sem nomes, pelo CNPJ que pagou: ainda não há rateio pela loja onde cada pessoa trabalha. Retiradas dos sócios entram por enquanto como salário, em Pessoal (no total pago e nas despesas operacionais), até a criação da conta de lucros no ERP; o quadro dos sócios mostra a abertura: pró-labore (remuneração), antecipação de lucros (por sócio, quando a conta do ERP diz o nome) e despesas pessoais pagas pela empresa (faturas de cartão e compras lançadas como pró-labore). Gasto sobre o faturamento usa as vendas do ERP da mesma loja.</li>
         <li>Transferências entre lojas (relatório 12): o relatório é do lado de quem recebe e não traz a loja de origem, então mostra o total recebido por loja, mas não o saldo enviado menos recebido. Estoque do fim do mês (relatório 10): em teste, com janeiro/2024 de algumas lojas; entra no painel quando houver todos os meses.</li>
-        <li>Produtos: o relatório de produtos do ERP vem por trimestre (2024 e 2025) ou semestre (2026); a comparação é com o mesmo período do ano anterior. Família = primeira palavra da descrição. Margem = lucro bruto ÷ venda, pelo custo cadastrado no ERP.</li>
+        <li>Produtos: o relatório de produtos do ERP vem por trimestre (2024 e 2025) ou semestre (2026); a comparação é com o mesmo período do ano anterior. Família = tipo de produto (Saco, Sacola, Copo, Marmitex...), com o material quando o mesmo tipo existe em mais de um (Saco · plástico, Saco · papel); Outros = só o que a classificação ainda não identifica. Margem = lucro bruto ÷ venda, pelo custo cadastrado no ERP.</li>
         <li>Metas: a meta do gerente de 2025 existe só de setembro a dezembro (Metas_2025), então a comparação com o ano anterior vale para esses meses. O mês em andamento usa a projeção pelo ritmo da última leitura.</li>
         <li>Atualização: o quadro "Atualização dos relatórios" mostra, por relatório e loja, até que dia vão os dados e quando o arquivo foi salvo. O 01 (resumo de pedidos) no layout "Vendas resumido" por dia (com Dt. Emissão) tem data e entra mês a mês no Raio-X de todas as lojas; no layout antigo, sem data, só é lido na L2, datado pelo 06. A forma de pagamento só aparece onde há o 06 (hoje, a L2). Meses em que o ERP traz menos da metade do faturamento da planilha ficam fora da análise e aparecem no aviso. O 02 (produtos) não tem data por linha: o período vem do nome do arquivo. Contas pagas no layout sem plano de contas não entram em Gastos, porque não dá para separar grupos nem tirar as despesas de pessoal. O mês corrente aparece sempre como "em curso".</li>
         <li>Headline, evidências, onde agir e ressalva são escritas automaticamente a partir dos números. A decisão continua com a diretoria.</li>
@@ -4770,7 +4770,7 @@
     const cur = ag(op.ps), ant = op.ant ? ag(op.ant) : null;
     const tV = d3.sum([...cur.values()], (o) => o.venda), tL = d3.sum([...cur.values()], (o) => o.lucro);
     const aV = ant ? d3.sum([...ant.values()], (o) => o.venda) : null, aL = ant ? d3.sum([...ant.values()], (o) => o.lucro) : null;
-    const rows = [...cur].map(([f, o]) => { const a = ant && ant.get(f); return { familia: f, nome: f === 'OUTROS' ? 'Outros' : cap(f), ...o, margem: o.venda > 0 ? o.lucro / o.venda : null, fatia: tV > 0 ? o.venda / tV : 0, fatiaL: tL > 0 ? o.lucro / tL : 0,
+    const rows = [...cur].map(([f, o]) => { const a = ant && ant.get(f); return { familia: f, nome: f === 'OUTROS' ? 'Outros' : f === f.toUpperCase() ? cap(f) : f, ...o, margem: o.venda > 0 ? o.lucro / o.venda : null, fatia: tV > 0 ? o.venda / tV : 0, fatiaL: tL > 0 ? o.lucro / tL : 0,
       var: a && a.venda > 0 ? o.venda / a.venda - 1 : null, margemAnt: a && a.venda > 0 ? a.lucro / a.venda : null }; });
     const porOrdem = { venda: (a, c) => c.venda - a.venda, lucro: (a, c) => c.lucro - a.lucro, margem: (a, c) => (c.margem ?? -9) - (a.margem ?? -9), cresc: (a, c) => (c.var ?? -9) - (a.var ?? -9) }[ordem];
     const porVenda = rows.slice().sort((a, c) => c.venda - a.venda);
@@ -4809,7 +4809,7 @@
     const grandes = reais.slice(0, 8);
     const pior = grandes.filter((r) => r.margem != null && r.margem >= 0).sort((a, c) => a.margem - c.margem)[0];
     const anomalas = reais.filter((r) => r.margem != null && r.margem < 0 && r.venda > 1000);
-    set('n_fam', `Relatório de produtos do ERP, ${perTxt}${ant ? `, comparado com ${perCurto(addMes(op.de, -12), addMes(op.ate, -12))}` : ' (sem o mesmo período do ano anterior)'}. Família = primeira palavra da descrição. Tampas de marmitex de isopor com custo acima da venda são lidas junto com as bases nº 7, 8 e 9 da mesma marca (linhas "KIT").` + (anomalas.length ? ` Margem negativa em ${anomalas.map((r) => r.nome).join(', ')} sugere custo cadastrado errado.` : ''));
+    set('n_fam', `Relatório de produtos do ERP, ${perTxt}${ant ? `, comparado com ${perCurto(addMes(op.de, -12), addMes(op.ate, -12))}` : ' (sem o mesmo período do ano anterior)'}. Família = tipo de produto (Saco, Sacola, Copo, Marmitex...), com o material quando o mesmo tipo existe em mais de um (Saco · plástico, Saco · papel); Outros = só o que a classificação ainda não identifica. Tampas de marmitex de isopor com custo acima da venda são lidas junto com as bases nº 7, 8 e 9 da mesma marca (linhas "KIT").` + (anomalas.length ? ` Margem negativa em ${anomalas.map((r) => r.nome).join(', ')} sugere custo cadastrado errado.` : ''));
     // só os meses que têm relatório de produtos (um mês sem o 02 não entra na base do %)
     const mesesP = new Set(F.filter((r) => op.ps.includes(r.per_ini + '|' + r.per_fim)).flatMap((r) => { const o = []; for (let m = r.per_ini; m <= r.per_fim; m = addMes(m, 1)) o.push(lojaDe(r) + '|' + m); return o; }));
     // Faturamento do período (relatório 01, mesmas lojas e meses): base do "% do faturamento" de cada família e produto
