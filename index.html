@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261210172244';</script>
+<script>window.BIN_BUILD = '20261210174752';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9000,7 +9000,8 @@
       const u = (n) => `https://www.gstatic.com/firebasejs/12.6.0/firebase-${n}.js`;
       const [a, au, fs, st] = await Promise.all([import(u('app')), import(u('auth')), import(u('firestore')), import(u('storage'))]);
       const app = a.getApps().find((x) => x.name === 'painel') || a.initializeApp(FB_CFG, 'painel');
-      FB.m = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
+      const storage = st.getStorage(app); storage.maxOperationRetryTime = 20000;   // erro de rede aparece em segundos, não em 2 minutos
+      FB.m = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage };
       return FB.m;
     }
     const fbId = (u) => u ? (u.phoneNumber || (u.emailVerified && u.email ? u.email.toLowerCase() : null)) : null;
