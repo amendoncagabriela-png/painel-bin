@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261210174752';</script>
+<script>window.BIN_BUILD = '20261210212426';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3897,7 +3897,7 @@
   // (marca guardada neste aparelho). Nunca durante o "Ver como". Gravar sempre exige o login de administradora no Firebase.
   const acLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
   const acMarca = () => { try { return localStorage.getItem('bin_ac_adm') === '1'; } catch (e) { return false; } };
-  const abaVisivel = (t) => t === 'acessos' ? (!PERM && (acLocal || acMarca() || location.hash === '#acessos')) : abaLiberada(t);
+  const abaVisivel = (t) => t === 'acessos' ? (!PERM && (acLocal || acMarca() || !!(window.BIN_PERM && window.BIN_PERM.admin) || location.hash === '#acessos')) : abaLiberada(t);
   function atualizarAreas() {
     $$('.bd-area').forEach((b) => { b.hidden = !$$('.bd-tab').some((t) => t.dataset.area === b.dataset.area && abaVisivel(t.dataset.tab)); });
   }
