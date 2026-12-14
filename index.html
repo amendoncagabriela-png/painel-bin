@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261210212426';</script>
+<script>window.BIN_BUILD = '20261214151314';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -150,6 +150,8 @@
   .gt-btn.sec:hover { background: #33302d; }
   .gt-campo { display: flex; flex-direction: column; gap: .45rem; }
   .gt-campo input { border: 1px solid #4a4640; border-radius: 10px; background: #232222; color: #fff; font-size: 16px; padding: .85rem .9rem; min-height: 52px; }
+  .gt-campo select { border: 1px solid #4a4640; border-radius: 10px; background: #232222; color: #fff; font-size: 16px; padding: .75rem .8rem; min-height: 52px; }
+  #gt-entrar.pedindo > .gt-btn, #gt-entrar.pedindo > p, #gt-entrar.pedindo > .gt-antigo { display: none; }
   .gt-campo input:focus-visible { outline: 3px solid #FAF4B4; outline-offset: 2px; }
   .gt-antigo { border-top: 1px solid #333; padding-top: .8rem; }
   .gt-antigo summary { cursor: pointer; color: #B9B2A6; font-size: .9rem; min-height: 32px; }
@@ -187,6 +189,19 @@
         <label for="gt-fb-codigo">Código recebido por SMS</label>
         <input id="gt-fb-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
         <button class="gt-btn" type="submit">Confirmar</button>
+      </form>
+      <form class="gt-campo" id="gt-fb-pedido" hidden>
+        <p id="gt-fb-pedido-info" style="margin:0"></p>
+        <label for="gt-fb-pnome">Seu nome</label>
+        <input id="gt-fb-pnome" maxlength="60" autocomplete="name" required>
+        <label for="gt-fb-psetor">Sua área</label>
+        <select id="gt-fb-psetor"><option>Gerência de loja</option><option>Comercial</option><option>Compras</option><option>Financeiro</option><option>Diretoria</option><option>Outra</option></select>
+        <label for="gt-fb-ploja">Loja (se você é de uma loja)</label>
+        <select id="gt-fb-ploja"><option value="">Não sou de uma loja só</option><option value="L2">L2 Guaianases</option><option value="L3">L3 Pimentas</option><option value="L4">L4 São Mateus</option><option value="L5">L5 Itaim</option><option value="L7/L10">L7/L10 São Miguel</option><option value="L8">L8 Taboão</option><option value="L9">L9 Tiradentes</option></select>
+        <label for="gt-fb-pobs">O que você precisa ver (opcional)</label>
+        <input id="gt-fb-pobs" maxlength="300">
+        <button class="gt-btn" type="submit" id="gt-fb-penviar">Pedir acesso</button>
+        <button class="gt-link" type="button" id="gt-fb-outro">Entrar com outro login</button>
       </form>
       <div id="gt-recaptcha"></div>
       <details class="gt-antigo">
@@ -2617,6 +2632,11 @@
       <p class="bd-comp" id="ac-comp">—</p>
     </div>
     <div class="bd-card" id="ac-login"></div>
+    <div class="bd-card" id="ac-pedidos-card" hidden>
+      <h3>Pedidos de acesso <span class="per">| quem entrou com o login e pediu para usar o painel</span></h3>
+      <p class="bd-note">Liberar abre o cadastro já preenchido, com o perfil sugerido pela área: confira as abas e lojas e salve. Recusar apaga o pedido.</p>
+      <div class="bd-tablewrap"><table id="ac-tab-ped" class="bd-cards"><thead><tr><th class="l">Nome</th><th class="l">Login</th><th class="l">Área</th><th class="l">Loja</th><th class="l">O que precisa</th><th class="l">Pedido em</th><th class="l"></th></tr></thead><tbody></tbody></table></div>
+    </div>
     <div class="bd-card" id="ac-form" hidden></div>
     <div class="bd-card">
       <h3>Usuários <span class="per">| login (e-mail Google ou celular), perfil, abas e lojas</span></h3>
@@ -8410,6 +8430,7 @@
     try {
       const [p, u, l] = await Promise.all([fs.getDocs(fs.collection(db, 'painel_perfis')), fs.getDocs(fs.collection(db, 'painel_acessos')),
         fs.getDocs(fs.query(fs.collection(db, 'painel_log'), fs.orderBy('em', 'desc'), fs.limit(60)))]);
+      try { AC.pedidos = (await fs.getDocs(fs.collection(db, 'painel_pedidos'))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (e) { AC.pedidos = []; }
       AC.perfis = p.empty ? null : Object.fromEntries(p.docs.map((d) => [d.id, d.data()]));
       AC.usuarios = u.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome || a.id).localeCompare(String(b.nome || b.id), 'pt-BR'));
       AC.log = l.docs.map((d) => d.data());
@@ -8515,6 +8536,7 @@
         await fs.setDoc(fs.doc(db, 'painel_acessos', id), { nome: o.nome, perfil: o.perfil, abas: o.abas, lojas: o.lojas, ativo: o.ativo, aprovaMetas: o.aprovaMetas, validade: val, atualizado: fs.serverTimestamp(), por: AC.id });
         const pn = (acPerfis()[o.perfil] || {}).nome || 'Personalizado';
         await acLog(AC.ed.novo ? 'liberou' : 'alterou', id, `${o.nome} · ${pn} · abas: ${acTxtAbas(o.abas)} · lojas: ${acTxtLojas(o.lojas)}${o.ativo ? '' : ' · DESATIVADO'}${o.aprovaMetas ? ' · aprova metas' : ''}${o.validade ? ' · até ' + o.validade.split('-').reverse().join('/') : ''}`);
+        if (AC.ed.pedido) { try { await fs.deleteDoc(fs.doc(db, 'painel_pedidos', AC.ed.pedido)); } catch (e) {} }   // pedido atendido
         AC.msg = `${o.nome}: acesso ${AC.ed.novo ? 'liberado' : 'alterado'}.${o.salvarPerfil ? ` Perfil ${o.perfilNome} criado.` : ''}`;
       } else {
         if (!AC.perfis) await acGravarPadrao(false);
@@ -8567,6 +8589,13 @@
     $('#ac-tab-p tbody').innerHTML = Object.entries(perfis).map(([k, p]) => `<tr><td class="l nm" data-label="Perfil">${acEsc(p.nome || k)}</td><td class="l" data-label="Abas">${acEsc(acTxtAbas(p.abas))}</td><td class="l" data-label="Lojas">${acEsc(p.lojas && p.lojas.length ? acTxtLojas(p.lojas) : 'escolhida no cadastro')}</td>
       <td class="l" data-label=""><button type="button" class="ac-mini" data-ac="editar-p" data-id="${acEsc(k)}">Alterar</button><button type="button" class="ac-mini" data-ac="ver-p" data-id="${acEsc(k)}">Ver como</button></td></tr>`).join('');
     $('#ac-gravar-padrao').hidden = !(pode && !AC.perfis);
+    const peds = (AC.pedidos || []).slice().sort((a, b) => ((acData(b.em) || 0) - (acData(a.em) || 0)));
+    $('#ac-pedidos-card').hidden = !peds.length;
+    $('#ac-tab-ped tbody').innerHTML = peds.map((p) => { const d = acData(p.em); return `<tr><td class="l nm" data-label="Nome">${acEsc(p.nome)}</td><td class="l" data-label="Login">${acEsc(p.id)}</td>
+      <td class="l" data-label="Área">${acEsc(p.setor || '—')}</td><td class="l" data-label="Loja">${acEsc(p.loja ? nomeLoja(p.loja) : '—')}</td><td class="l" data-label="O que precisa">${acEsc(p.obs || '—')}</td>
+      <td class="l" data-label="Pedido em">${d ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td>
+      <td class="l" data-label=""><button type="button" class="ac-mini" data-ac="liberar" data-id="${acEsc(p.id)}">Liberar</button><button type="button" class="ac-mini" data-ac="recusar" data-id="${acEsc(p.id)}">Recusar</button></td></tr>`; }).join('');
+    if (peds.length && AC.usuarios) $('#ac-comp').textContent += ` ${peds.length} ${peds.length === 1 ? 'pedido de acesso aguardando' : 'pedidos de acesso aguardando'}.`;
     $('#ac-tab-log tbody').innerHTML = (AC.log || []).length ? AC.log.map((r) => { const d = acData(r.em); return `<tr><td class="l" data-label="Quando">${d ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td><td class="l" data-label="Quem">${acEsc(r.por)}</td><td class="l" data-label="O quê">${acEsc(r.acao)}</td><td class="l" data-label="Usuário ou perfil">${acEsc(r.alvo)}</td><td class="l" data-label="Como ficou">${acEsc(r.resumo)}</td></tr>`; }).join('')
       : `<tr><td class="l" colspan="5">${AC.log ? 'Nenhuma mudança registrada ainda.' : 'O registro aparece depois de entrar com a conta de administradora.'}</td></tr>`;
     acForm();
@@ -8601,6 +8630,18 @@
         if (acao === 'novo-p') AC.ed = { tipo: 'p', novo: true, dados: { abas: [], lojas: ['*'] } };
         if (acao === 'editar') AC.ed = { tipo: 'u', novo: false, dados: { ...AC.usuarios.find((u) => u.id === id) } };
         if (acao === 'editar-p') AC.ed = { tipo: 'p', novo: false, dados: { id, ...perfis[id] } };
+        if (acao === 'liberar') {   // pedido de acesso: cadastro já preenchido, perfil sugerido pela área
+          const p = AC.pedidos.find((x) => x.id === id), sug = { 'Gerência de loja': 'gerente', Comercial: 'comercial', Compras: 'compras', Financeiro: 'financeiro', Diretoria: 'diretoria' }[p.setor];
+          const k = perfis[sug] ? sug : '', pf = perfis[k] || { abas: [], lojas: [] };
+          const lojas = pf.lojas && pf.lojas.length ? [...pf.lojas] : p.loja ? [p.loja] : [];
+          AC.ed = { tipo: 'u', novo: true, pedido: id, dados: { id, nome: p.nome, perfil: k, abas: [...(pf.abas || [])], lojas, ativo: true } };
+        }
+        if (acao === 'recusar') {
+          const p = AC.pedidos.find((x) => x.id === id);
+          if (!confirm(`Recusar o pedido de acesso de ${p.nome} (${id})? O pedido é apagado; a pessoa pode pedir de novo.`)) return;
+          const { fs, db } = AC.fb; await fs.deleteDoc(fs.doc(db, 'painel_pedidos', id)); await acLog('recusou pedido', id, p.nome + (p.setor ? ' · ' + p.setor : ''));
+          AC.msg = `Pedido de ${p.nome} recusado.`; await acCarregar(); return renderAcessos();
+        }
         if (acao === 'cancelar') AC.ed = null;
         if (acao === 'salvar') return await acSalvar();
         if (acao === 'excluir') return await acExcluir();
@@ -8707,6 +8748,9 @@
   if (inicial && inicial !== 'mes') showTab(inicial, false);
   atualizarAreas();
   if (!abaVisivel(aba)) showTab(primeiraDa() || aba, false);   // login com abas restritas: abre na primeira liberada
+  // Com acesso completo: confere em segundo plano se este navegador já tem o login de administrador do painel (Firebase). Se tiver,
+  // a área Acessos aparece, qualquer que tenha sido a forma de entrada (senha da diretoria, login novo ou painel do computador).
+  if (!PERM) setTimeout(() => { try { acIniciar(); } catch (e) { console.error(e); } }, 1500);
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'mes', false));
 </script>
 <p class="bd-rodape">Dados gerados em <span id="gerado-em"></span> a partir dos relatórios do ERP e das planilhas da BIN. Os números chegam trancados do Google Drive e são abertos só neste aparelho.</p>
@@ -9055,7 +9099,8 @@
         const val = ac && ac.validade && ac.validade.toDate ? ac.validade.toDate() : null;
         if (!adm && (!ac || ac.ativo !== true || (val && val < new Date()))) {
           progresso(null); passo('entrar'); FB.modo = false;
-          aviso(`O login ${id} ainda não tem acesso ao painel${ac && ac.ativo !== true ? ' (acesso desativado)' : ac && val ? ' (acesso vencido)' : ''}. Peça a liberação para quem administra o painel e toque em "Entrar" de novo.`, true);
+          if (ac) { aviso(`O acesso do login ${id} está ${ac.ativo !== true ? 'desativado' : 'vencido'}. Fale com quem administra o painel.`, true); return; }
+          await fbPedido(user, id);
           return;
         }
         FB.perm = adm ? { admin: true, abas: FB_ABAS.slice(), lojas: ['*'] } : { abas: (ac.abas || []).filter((a) => FB_ABAS.includes(a)), lojas: ac.lojas || [] };
@@ -9074,6 +9119,40 @@
         aviso(e && (e.code === 'sem_id' || e.code === 'sem_abas') ? e.message : fbErro(e), true);
       }
     }
+    // Pedido de acesso: quem entrou e ainda não tem acesso preenche nome, área e loja; a administração aprova (e escolhe o perfil)
+    // ou recusa na tela Acessos. O pedido fica em painel_pedidos/{login}.
+    let fbPedidoUser = null;
+    async function fbPedido(user, id) {
+      const { fs, db } = await fbMod(); fbPedidoUser = { user, id };
+      let p = null; try { const d = await fs.getDoc(fs.doc(db, 'painel_pedidos', id)); p = d.exists() ? d.data() : null; } catch (e) {}
+      $('gt-entrar').classList.add('pedindo'); $('gt-fb-tel').hidden = true; $('gt-fb-cod').hidden = true; $('gt-fb-pedido').hidden = false;
+      $('gt-fb-pnome').value = (p && p.nome) || user.displayName || '';
+      if (p) { $('gt-fb-psetor').value = p.setor || 'Outra'; $('gt-fb-ploja').value = p.loja || ''; $('gt-fb-pobs').value = p.obs || ''; }
+      const quando = p && p.em && p.em.toDate ? p.em.toDate().toLocaleDateString('pt-BR') : '';
+      $('gt-fb-pedido-info').textContent = p ? `Seu pedido de acesso (${id}) foi enviado${quando ? ' em ' + quando : ''} e aguarda a liberação. Você pode corrigir os dados abaixo.`
+        : `O login ${id} ainda não tem acesso ao painel. Preencha e envie o pedido; quem administra o painel libera as abas e lojas.`;
+      $('gt-fb-penviar').textContent = p ? 'Atualizar o pedido' : 'Pedir acesso';
+      aviso('');
+    }
+    $('gt-fb-pedido').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); if (!fbPedidoUser) return;
+      const nome = $('gt-fb-pnome').value.trim(); if (!nome) { aviso('Digite o seu nome.', true); return; }
+      $('gt-fb-penviar').disabled = true;
+      try {
+        const { fs, db } = await fbMod();
+        await fs.setDoc(fs.doc(db, 'painel_pedidos', fbPedidoUser.id), { nome, setor: $('gt-fb-psetor').value, loja: $('gt-fb-ploja').value, obs: $('gt-fb-pobs').value.trim(),
+          em: fs.serverTimestamp(), nomeConta: (fbPedidoUser.user.displayName || '').slice(0, 60) });
+        $('gt-fb-pedido-info').textContent = 'Pedido enviado. Quando o acesso for liberado, abra o painel de novo (ou toque em "Entrar com Google").';
+        $('gt-fb-penviar').textContent = 'Atualizar o pedido';
+        aviso('Pedido de acesso enviado.');
+      } catch (e) { aviso('Não foi possível enviar o pedido (' + ((e && e.message) || e) + ').', true); }
+      finally { $('gt-fb-penviar').disabled = false; }
+    });
+    $('gt-fb-outro').addEventListener('click', async () => {
+      try { const { au, auth } = await fbMod(); await au.signOut(auth); } catch (e) {}
+      fbPedidoUser = null; $('gt-fb-pedido').hidden = true; $('gt-entrar').classList.remove('pedindo'); aviso('');
+    });
+
     // Dados novos: a cada 5 minutos (e ao voltar para o app) confere a data de gravação dos pacotes no Storage; se algum mudou
     // desde a carga, baixa de novo e troca os números na tela
     const fbDataMax = async () => { const { st, storage } = await fbMod();
