@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261216160242';</script>
+<script>window.BIN_BUILD = '20261216171649';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3184,8 +3184,7 @@
   /* ---------- Acompanhamento do mês ---------- */
   dash.calc('acomp_base', {
     inputs: ['metas26', 'erp_diario', 'erp_cmv_diario'],
-    params: ['_central'],   // refeito quando a Central (metas aprovadas) muda na tela
-    params: ['mes_ate'],
+    params: ['mes_ate', '_central'],   // _central: refeito quando a Central (metas aprovadas) muda na tela
     title: 'Leituras com meta',
     description: 'Uma leitura por dia com venda: o acumulado do mês por loja no relatório de vendas do ERP (01), sem os pedidos de uso da loja, com o markup acumulado do relatório de lucratividade (03) e a meta do mês (aprovada na Central Comercial ou a do histórico). "Todas" soma as lojas até o último dia lido de todas. "Ler até" corta o mês escolhido num dia, para ler uma semana ainda não fechada.',
     fn: (metas26, erp_diario, erp_cmv_diario) => {
@@ -3206,8 +3205,15 @@
       const vendas = porDia(erp_diario, (o, r) => { o.v = (o.v || 0) + Number(r.valor); });
       const lucr = porDia(erp_cmv_diario, (o, r) => { o.c = (o.c || 0) + Number(r.custo); o.v = (o.v || 0) + Number(r.venda); });
       const out = [];
+      // Último mês com meta de cada loja: um mês novo (virada do mês) sem meta aprovada ainda aparece, com a meta do mês anterior
+      // como referência provisória, para as vendas do mês não sumirem do painel enquanto a Central não aprova
+      const ultMeta = new Map(); for (const [km, v] of meta) { if (!(v && v.loja > 0)) continue; const [mm, ll] = km.split('|'); if (!ultMeta.has(ll) || mm > ultMeta.get(ll)) ultMeta.set(ll, mm); }
       for (const [k, dias] of vendas) {
-        const [mes, loja] = k.split('|'); const m = meta.get(k); if (!m || !(m.loja > 0)) continue;
+        const [mes, loja] = k.split('|'); let m = meta.get(k), prov = null;
+        if (!m || !(m.loja > 0)) {
+          const um = ultMeta.get(loja); if (!um || mes <= um) continue;
+          m = meta.get(um + '|' + loja); prov = um;
+        }
         const ds = [...dias.keys()].sort((a, c) => a - c); if (!ds.length || ds[0] > 3) continue;   // o ERP precisa ter o mês desde o começo
         const lm = lucr.get(k), dl = lm ? [...lm.keys()].sort((a, c) => a - c) : [];
         let tot = 0, cc = 0, cv = 0, j = 0;
@@ -3216,7 +3222,7 @@
           while (j < dl.length && dl[j] <= d) { cc += lm.get(dl[j]).c; cv += lm.get(dl[j]).v; j++; }
           // markup acumulado do 03 até o dia; sem 03 no mês, o markup do histórico
           const mk = cc > 0 ? cv / cc - 1 : (dl.length ? null : m.markup ?? null);
-          out.push({ mes, loja, nome: NOMES[loja] || loja, dia: d, realizado: tot, markup: mk, venda03: cv, custo03: cc, meta_loja: m.loja, meta_gerente: m.gerente || m.loja, fonte: 'erp' });
+          out.push({ mes, loja, nome: NOMES[loja] || loja, dia: d, realizado: tot, markup: mk, venda03: cv, custo03: cc, meta_loja: m.loja, meta_gerente: m.gerente || m.loja, fonte: 'erp', meta_prov: prov });
         }
       }
       // Loja que encerrou (sem venda nos meses seguintes, ex.: L6 em fev/2026): o último mês dela está fechado; a leitura vai até o fim
@@ -3240,7 +3246,7 @@
           for (const l of lojas) { const q = por.get(l).filter((r) => r.dia <= dia).pop(); if (!q) continue;
             tot += q.realizado; cc += q.custo03; cv += q.venda03; if (q.markup != null) { mkH += q.markup * q.realizado; comMk++; } }
           const mk = cc > 0 ? cv / cc - 1 : comMk === lojas.length && tot > 0 ? mkH / tot : null;
-          out.push({ mes, loja: 'Todas', nome: 'Todas as lojas', dia, realizado: tot, markup: mk, venda03: cv, custo03: cc, meta_loja: ml, meta_gerente: mg, fonte: 'erp' });
+          out.push({ mes, loja: 'Todas', nome: 'Todas as lojas', dia, realizado: tot, markup: mk, venda03: cv, custo03: cc, meta_loja: ml, meta_gerente: mg, fonte: 'erp', meta_prov: (rs.find((r) => r.meta_prov) || {}).meta_prov || null });
         }
       }
       return out.sort((a, b) => a.mes.localeCompare(b.mes) || a.loja.localeCompare(b.loja) || a.dia - b.dia);
@@ -4277,6 +4283,8 @@
 
     const h = dash.data('historia_mes');
     $('#hero-mes-quem').textContent = `${mesNome(mes)}${mes === MES_CORRENTE ? ' (em curso)' : ''} · ${loja === 'Todas' ? 'Todas as lojas' : loja + ' ' + row.nome}`;
+    { const pb = (dash.data('acomp_base').data || []).find((r) => r.mes === mes && r.loja === loja && r.meta_prov);
+      if (pb) $('#hero-mes-quem').textContent += ` · meta provisória: ${mesNome(mes)} ainda sem meta aprovada na Central; vale a de ${mesNome(pb.meta_prov)}`; }
     if (h.status === 'ok') {
       const hr = h.data.find((r) => r.mes === mes && r.loja === loja);
       fillStory($('#hero-mes'), hr, where);
@@ -7633,7 +7641,7 @@
     // Metas aprovadas lidas agora: o Mês atual passa a usar estas (sem esperar a próxima atualização dos dados)
     function centralViva() {
       try { window.BIN_CENTRAL_VIVA = JSON.stringify(estado); const mm = estado.metas_mes || {};
-        dash.setParams({ _central: (estado.atualizado_em || '') + '|' + Object.keys(mm).map((k) => k + ':' + (mm[k] && mm[k].status)).join(',') }); } catch (e) { console.error(e); }
+        dash.setParams({ _central: Date.now() + '|' + Object.keys(mm).map((k) => k + ':' + (mm[k] && mm[k].status)).join(',') }); /* valor sempre novo: recalcula mesmo depois de recarregar a página */ } catch (e) { console.error(e); }
     }
     // Cada gravação relê o arquivo, aplica só a mudança e grava de novo: não apaga o que outra pessoa gravou no meio tempo
     function gravar(nome, muda) {
