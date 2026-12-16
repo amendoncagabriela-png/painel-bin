@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261216113743';</script>
+<script>window.BIN_BUILD = '20261216114613';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9099,6 +9099,30 @@
       await Promise.all(Array.from({ length: Math.min(6, caminhos.length) }, trabalhador));
       return saida;
     }
+    // Metas aprovadas por loja (painel_metas): lidas na hora, para o Mês atual mostrar a meta logo depois da aprovação, sem esperar
+    // a próxima atualização dos dados. Cada usuário lê só as lojas dele (ou "grupo", com todas).
+    async function fbLerMetas() {
+      try { const { fs, db } = await fbMod();
+        const ds = await Promise.all((FB.pastas || []).map((p) => fs.getDoc(fs.doc(db, 'painel_metas', p)).then((d) => d.exists() ? d.data().json : null).catch(() => null)));
+        return JSON.stringify(ds); } catch (e) { return '[]'; }
+    }
+    function fbMesclarMetas(txt, metasTxt) {
+      let c = {}; try { c = txt ? JSON.parse(txt) : {}; } catch (e) { c = {}; }
+      c.metas_mes = c.metas_mes || {};
+      for (const j of JSON.parse(metasTxt || '[]')) { if (!j) continue; let m = {}; try { m = JSON.parse(j).metas_mes || {}; } catch (e) {}
+        for (const [mes, d] of Object.entries(m)) { const a = c.metas_mes[mes] || {}; c.metas_mes[mes] = Object.assign({}, a, { status: d.status, lojas: Object.assign({}, a.lojas, d.lojas) }); } }
+      return JSON.stringify(c);
+    }
+    // Monta os documentos de metas por loja a partir do estado da Central (o mesmo formato que o computador grava)
+    function fbMetasDocs(obj) {
+      const lojas = { grupo: null, L2: 'L2', L3: 'L3', L4: 'L4', L5: 'L5', L6: 'L6', L10: 'L7/L10', L8: 'L8', L9: 'L9' }, saida = {};
+      for (const [doc, lj] of Object.entries(lojas)) { const mm = {};
+        for (const [mes, d] of Object.entries((obj && obj.metas_mes) || {})) { const l = {};
+          for (const [k, v] of Object.entries((d && d.lojas) || {})) if (!lj || k === lj) l[k] = { loja: v.loja, gerente: v.gerente };
+          mm[mes] = { status: d && d.status, lojas: l }; }
+        saida[doc] = JSON.stringify({ metas_mes: mm }); }
+      return saida;
+    }
     async function fbCarregar(user) {
       // Login pedido pela Central com o painel já aberto: só volta ao painel e relê a Central com este usuário
       if (montado && FB.depoisLogin) { const f = FB.depoisLogin; FB.depoisLogin = null; FB.aprovaCache = null; fechar(); f(); return; }
@@ -9123,6 +9147,7 @@
         if (!FB.caminhos.length) throw Object.assign(new Error('Nenhuma aba ou loja liberada para este login.'), { code: 'sem_abas' });
         const pacotes = await fbBaixar(FB.caminhos, true);
         const dados = fbJuntar(pacotes);
+        FB.pastas = pastas; FB.metasTxt = await fbLerMetas(); dados.json_central = fbMesclarMetas(dados.json_central, FB.metasTxt); FB.dados = dados;
         window.BIN_PERM = FB.perm.admin ? { admin: true } : { abas: FB.perm.abas, lojas: FB.perm.lojas };
         progresso(null);
         montar(dados);
@@ -9175,10 +9200,15 @@
       if (!FB.modo || !montado || conferindo || (document.hidden && !forcado)) return;
       conferindo = true; let falhou = false; if (window.binSincronizado) window.binSincronizado('conferindo');
       try {
-        const max = await fbDataMax();
-        if (!max || (FB.versao && max <= FB.versao)) { if (forcado) avisoNovo(`O painel já está com os dados mais recentes (${dBR(window.dash && window.dash.geradoEm)}).`); if (!FB.versao) FB.versao = max; return; }
+        const max = await fbDataMax(), metas = await fbLerMetas();
+        if (!max || (FB.versao && max <= FB.versao)) {
+          if (FB.dados && metas !== FB.metasTxt) {   // só as metas mudaram (aprovação nova): troca sem baixar os dados de novo
+            FB.metasTxt = metas; FB.dados.json_central = fbMesclarMetas(FB.dados.json_central, metas); window.dash.__trocar(FB.dados);
+            avisoNovo('Metas do mês atualizadas.'); return; }
+          if (forcado) avisoNovo(`O painel já está com os dados mais recentes (${dBR(window.dash && window.dash.geradoEm)}).`); if (!FB.versao) FB.versao = max; return; }
         if (forcado) avisoNovo('Baixando os dados novos…');
         const dados = fbJuntar(await fbBaixar(FB.caminhos, false));
+        FB.metasTxt = metas; dados.json_central = fbMesclarMetas(dados.json_central, metas); FB.dados = dados;
         FB.versao = max; window.dash.__trocar(dados);
         avisoNovo(`Dados atualizados agora (versão de ${dBR(dados.gerado_em || '')}).`);
       } catch (e) { falhou = true; if (forcado) avisoNovo(fbErro(e)); }
@@ -9275,6 +9305,13 @@
         const { fs, db } = await fbMod();
         try { await fs.setDoc(fs.doc(db, 'painel_central', 'estado'), { json: JSON.stringify(obj), atualizado: fs.serverTimestamp(), por: fbId(u) }); }
         catch (e) { if (e && e.code === 'permission-denied') throw Object.assign(new Error('sem permissão'), { code: 'invalid_argument' }); throw e; }
+        try {   // metas por loja (para o Mês atual de todos); se falhar, a próxima atualização do computador grava de novo
+          const b = fs.writeBatch(db);
+          for (const [doc, json] of Object.entries(fbMetasDocs(obj))) b.set(fs.doc(db, 'painel_metas', doc), { json, atualizado: fs.serverTimestamp() });
+          await b.commit();
+        } catch (e) { console.error('metas por loja', e); }
+        // Quem aprovou já vê a meta no Mês atual, sem recarregar
+        try { if (FB.dados && window.dash && window.dash.__trocar) { FB.dados.json_central = JSON.stringify(obj); FB.metasTxt = await fbLerMetas(); window.dash.__trocar(FB.dados); } } catch (e) {}
         return true;
       },
       // Botão "Buscar versão nova": com o painel aberto, busca sem sair da tela; sem acesso do Google, renova com um toque
