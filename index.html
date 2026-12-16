@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261216114613';</script>
+<script>window.BIN_BUILD = '20261216160242';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3184,6 +3184,7 @@
   /* ---------- Acompanhamento do mês ---------- */
   dash.calc('acomp_base', {
     inputs: ['metas26', 'erp_diario', 'erp_cmv_diario'],
+    params: ['_central'],   // refeito quando a Central (metas aprovadas) muda na tela
     params: ['mes_ate'],
     title: 'Leituras com meta',
     description: 'Uma leitura por dia com venda: o acumulado do mês por loja no relatório de vendas do ERP (01), sem os pedidos de uso da loja, com o markup acumulado do relatório de lucratividade (03) e a meta do mês (aprovada na Central Comercial ou a do histórico). "Todas" soma as lojas até o último dia lido de todas. "Ler até" corta o mês escolhido num dia, para ler uma semana ainda não fechada.',
@@ -3192,7 +3193,8 @@
       // Metas: as aprovadas na Central Comercial valem sobre as do histórico (antiga planilha Metas_2026)
       const meta = new Map(metas26.map((m) => [m.mes + '|' + m.loja, { loja: Number(m.meta_loja), gerente: Number(m.meta_gerente), markup: m.markup === '' ? null : Number(m.markup) }]));
       try {
-        const c = JSON.parse((dash.bruto && dash.bruto('json_central')) || '{}');
+        // a Central lida agora (se já carregou nesta tela) vale sobre a cópia que veio com os dados
+        const c = JSON.parse(window.BIN_CENTRAL_VIVA || (dash.bruto && dash.bruto('json_central')) || '{}');
         for (const [mes, d] of Object.entries(c.metas_mes || {})) if (d && (d.status === 'aprovada' || d.status === 'reaberta')) for (const [loja, v] of Object.entries(d.lojas || {}))
           if (v && v.loja > 0) meta.set(mes + '|' + loja, { ...(meta.get(mes + '|' + loja) || {}), loja: Number(v.loja), gerente: Number(v.gerente) || Number(v.loja) });
       } catch (e) { /* sem cópia da Central: fica o histórico */ }
@@ -7624,9 +7626,14 @@
         try { const j = dash.bruto && dash.bruto('json_central'); if (j) estado = Object.assign(VAZIO(), JSON.parse(j)); } catch (e) { erro = 'Não foi possível ler a cópia da Central.'; }
         podeEscrever = false; eu = { id: 'local', name: 'computador' };
       }
-      carregado = true; fimCarga();
+      carregado = true; fimCarga(); centralViva();
       ['config', 'metas_mes', 'observacoes'].forEach(avisarC);
       statusCentral();
+    }
+    // Metas aprovadas lidas agora: o Mês atual passa a usar estas (sem esperar a próxima atualização dos dados)
+    function centralViva() {
+      try { window.BIN_CENTRAL_VIVA = JSON.stringify(estado); const mm = estado.metas_mes || {};
+        dash.setParams({ _central: (estado.atualizado_em || '') + '|' + Object.keys(mm).map((k) => k + ':' + (mm[k] && mm[k].status)).join(',') }); } catch (e) { console.error(e); }
     }
     // Cada gravação relê o arquivo, aplica só a mudança e grava de novo: não apaga o que outra pessoa gravou no meio tempo
     function gravar(nome, muda) {
@@ -7638,7 +7645,7 @@
         e.nomes[eu.id] = eu.name; e.atualizado_em = new Date().toISOString(); e.atualizado_por = eu.id;
         const g = await fetch('/api/central', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e) });
         if (!g.ok) throw Object.assign(new Error('falha ' + g.status), { code: 'erro' });
-        estado = e; avisarC(nome);
+        estado = e; avisarC(nome); centralViva();
       })();
       if (!window.BIN_WEB || !podeEscrever) return Promise.reject(Object.assign(new Error('somente leitura'), { code: 'invalid_argument' }));
       const prep = window.BIN_WEB.prepararGravacao();   // síncrono: a janela do Google abre ainda no toque do botão
@@ -7651,7 +7658,7 @@
         muda(e);
         e.nomes[eu.id] = eu.name; e.atualizado_em = new Date().toISOString(); e.atualizado_por = eu.id;
         await window.BIN_WEB.gravarCentral(e);
-        estado = e; avisarC(nome);
+        estado = e; avisarC(nome); centralViva();
       })();
     }
     const db = {
