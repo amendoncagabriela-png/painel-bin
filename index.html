@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261216171649';</script>
+<script>window.BIN_BUILD = '20261217152300';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -693,6 +693,7 @@
     <button class="bd-tab" role="tab" data-area="com" data-tab="brindes" id="aba-brindes" aria-selected="false"><svg><use href="#i-flag"/></svg><span class="longo">Brindes</span><span class="curto">Brindes</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="gastos" id="aba-gastos" aria-selected="false" hidden><svg><use href="#i-coin"/></svg><span class="longo">Gastos</span><span class="curto">Gastos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="usoloja" id="aba-usoloja" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Uso da loja</span><span class="curto">Uso</span></button>
+    <button class="bd-tab" role="tab" data-area="fin" data-tab="acertos" id="aba-acertos" aria-selected="false" hidden><svg><use href="#i-coin"/></svg><span class="longo">Acertos entre lojas</span><span class="curto">Acertos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="demonstracoes" id="aba-demonstracoes" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Demonstrações</span><span class="curto">DRE</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="produtos" id="aba-produtos" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Produtos e markup</span><span class="curto">Produtos</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="pedidos" id="aba-pedidos" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Pedidos de compra (teste)</span><span class="curto">Pedidos</span></button>
@@ -2819,6 +2820,48 @@
           <div class="bd-tablewrap"><table id="br-rank" class="bd-cards br-tab"><thead><tr><th class="l"><label class="br-todos" title="Selecionar todos os clientes visíveis"><input type="checkbox" id="br-todos" aria-label="Selecionar todos os clientes visíveis"> Brinde</label></th><th class="l">Cliente <select id="br-rank-loja" class="br-filtro" aria-label="Filtrar o ranking por loja"></select></th><th>Compras no exercício</th><th class="l">Frequência</th><th class="l">Pontos</th></tr></thead><tbody></tbody></table></div>
           <div class="cp-acoes"><button type="button" class="bd-btn-atu sec" id="br-mais">Mostrar mais 50</button></div>
           <p class="bd-note" id="br-rank-nota">—</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FINANCEIRO > ACERTOS ENTRE LOJAS ===================== -->
+  <section class="bd-page" data-page="acertos" id="acertos" hidden>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Acertos entre unidades · BIN (L2, L5 e L9) e F S (L8) com a L3</div>
+      <h2 class="bd-headline" id="act-headline">—</h2>
+      <p class="bd-comp" id="act-comp">—</p>
+    </div>
+    <div class="bd-layout">
+      <aside class="bd-rail" aria-label="Indicadores dos acertos">
+        <div class="bd-goldline"></div>
+        <div class="bd-kpi"><span class="lbl">Saldo em aberto · F S (L8)</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-act="fs">—</span><span class="sub" data-act="fs_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Saldo em aberto · BIN (L2, L5, L9)</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-act="bin">—</span><span class="sub" data-act="bin_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Pagos pelo painel</span><span class="ico"><svg><use href="#i-doc"/></svg></span><span class="val" data-act="pag">—</span><span class="sub" data-act="pag_sub">registrados a partir de 2027</span></div>
+        <div class="bd-kpi"><span class="lbl">Ganho da L3 com os 5%</span><span class="ico"><svg><use href="#i-pct"/></svg></span><span class="val" data-act="ganho">—</span><span class="sub" data-act="ganho_sub">—</span></div>
+      </aside>
+      <div class="bd-main">
+        <div class="bd-card">
+          <h3>Saldo por unidade <span class="per">| última aba da planilha menos os pagamentos registrados no painel</span></h3>
+          <div class="bd-tablewrap"><table id="act-tab-saldo" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Planilha</th><th>Em aberto na planilha</th><th>Pago pelo painel</th><th>Saldo atual</th></tr></thead><tbody></tbody></table></div>
+          <p class="bd-note">Em aberto = transferências de mercadoria da L3 (com os 5%) e fechamentos mensais ainda não pagos pela unidade, como na própria planilha; valor negativo é crédito da unidade. O controle pela planilha vai até 31/12/2026; a partir de janeiro o saldo cai com os pagamentos registrados aqui, até zerar.</p>
+        </div>
+        <div class="bd-card" id="act-reg">
+          <h3>Registrar pagamento <span class="per">| a partir de 2027 o abatimento do saldo é registrado aqui</span></h3>
+          <div id="act-reg-corpo"></div>
+        </div>
+        <div class="bd-card">
+          <h3>Itens em aberto <span class="per" id="act-itens-per">| última aba de cada unidade</span></h3>
+          <div class="bd-tablewrap"><table id="act-tab-itens" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Referência</th><th class="l">Período da compra</th><th class="l">Vencimento</th><th>Valor</th><th>Com os 5%</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="bd-card">
+          <h3>Pagamentos <span class="per">| registrados no painel e, de 2026, os da planilha por mês</span></h3>
+          <div class="bd-tablewrap"><table id="act-tab-painel" class="bd-cards"><thead><tr><th class="l">Data</th><th class="l">Unidade</th><th class="l">Forma</th><th>Valor</th><th class="l">Observação</th><th class="l">Registrado por</th><th class="l"></th></tr></thead><tbody></tbody></table></div>
+          <div class="bd-tablewrap" style="margin-top:.75rem"><table id="act-tab-plan" class="bd-cards"><thead><tr><th class="l">Mês (aba)</th><th>F S (L8)</th><th>BIN (L2, L5, L9)</th><th>Total</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="bd-card">
+          <h3>Ganho da L3 com os 5% <span class="per">| aba GANHO_L3 das planilhas: custo, pagamento e ganho por mês</span></h3>
+          <div class="bd-tablewrap"><table id="act-tab-ganho" class="bd-cards"><thead><tr><th class="l">Mês</th><th>Custo L8</th><th>Ganho L8</th><th>Custo L2/L5/L9</th><th>Ganho L2/L5/L9</th><th>Ganho total</th></tr></thead><tbody></tbody></table></div>
         </div>
       </div>
     </div>
@@ -8404,7 +8447,7 @@
     comercial: { nome: 'Gerente comercial', abas: ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes'], lojas: ['*'] },
     gerente: { nome: 'Gerente de loja', abas: ['mes', 'metas', 'campanha'], lojas: [] },
     compras: { nome: 'Compras', abas: ['produtos', 'pedidos', 'ajustes'], lojas: ['*'] },
-    financeiro: { nome: 'Financeiro', abas: ['gastos', 'usoloja', 'demonstracoes', 'faturamento', 'empresas'], lojas: ['*'] },
+    financeiro: { nome: 'Financeiro', abas: ['gastos', 'usoloja', 'acertos', 'demonstracoes', 'faturamento', 'empresas'], lojas: ['*'] },
   };
   const AC = { fb: null, user: null, id: null, admin: null, erro: '', msg: '', perfis: null, usuarios: null, log: null, ed: null, ocupado: false };
   const acEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -8684,6 +8727,114 @@
     acFb().catch((e) => { AC.erro = 'Não consegui carregar o Firebase: ' + (e.message || e); if (aba === 'acessos') renderAcessos(); });
   }
 
+  /* ---------- Financeiro > Acertos entre lojas (pasta 18: planilhas da BIN L2/L5/L9 e da F S L8 com a L3) ---------- */
+  // Até 31/12/2026: saldo em aberto = última aba da planilha (acertos_*.csv). Depois: esse saldo menos os pagamentos registrados aqui
+  // (Firestore painel_acertos: unidade, data, valor, forma, obs, por, em). Ler e registrar exige o login do painel com a aba liberada.
+  const ACT = { pag: null, estado: '', ocupado: false, msg: '' };
+  const ACT_UN = { 'F S': 'F S (L8 Taboão)', BIN: 'BIN (L2, L5 e L9)' };
+  async function actCarregar() {
+    if (ACT.ocupado) return; ACT.ocupado = true;
+    try {
+      const m = await acFb(); await m.auth.authStateReady();
+      if (!m.auth.currentUser) { ACT.pag = null; ACT.estado = 'login'; }
+      else { const s = await m.fs.getDocs(m.fs.collection(m.db, 'painel_acertos')); ACT.pag = s.docs.map((d) => ({ id: d.id, ...d.data() })); ACT.estado = 'ok'; }
+    } catch (e) { ACT.pag = null; ACT.estado = e && e.code === 'permission-denied' ? 'sem' : 'falha'; console.error(e); }
+    ACT.ocupado = false; if (aba === 'acertos') renderAcertos();
+  }
+  function renderAcertos() {
+    const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; };
+    const ab = dd('acertos_aberto'), me = dd('acertos_mes'), pg = dd('acertos_pag'), ga = dd('acertos_ganho');
+    if (ACT.pag === null && !ACT.ocupado && ACT.estado !== 'login' && ACT.estado !== 'sem') actCarregar();
+    const set = (k, t) => $$(`#acertos [data-act="${k}"]`).forEach((e) => { e.textContent = t; });
+    const painel = ACT.pag || [];
+    const linhas = Object.keys(ACT_UN).map((u) => {
+      const abas = [...new Set(ab.filter((r) => r.unidade === u).map((r) => r.aba))].sort(), ult = abas[abas.length - 1] || '';
+      const itens = ab.filter((r) => r.unidade === u && r.aba === ult);
+      const mr = me.find((r) => r.unidade === u && r.aba === ult);
+      const plan = mr && mr.total_aberto_planilha !== '' ? Number(mr.total_aberto_planilha) : d3.sum(itens, (r) => Number(r.valor_5));
+      const pago = d3.sum(painel.filter((p) => p.unidade === u), (p) => Number(p.valor) || 0);
+      return { u, ult, itens, plan, pago, saldo: plan - pago };
+    });
+    for (const l of linhas) {
+      const k = l.u === 'F S' ? 'fs' : 'bin';
+      set(k, money(l.saldo)); set(k + '_sub', l.ult ? `planilha de ${mesNome(l.ult)}${l.pago ? ` − ${money(l.pago)} pagos pelo painel` : ''}` : 'sem planilha lida');
+    }
+    const totPainel = d3.sum(painel, (p) => Number(p.valor) || 0);
+    set('pag', ACT.estado === 'ok' ? money(totPainel) : '—');
+    set('pag_sub', ACT.estado === 'ok' ? `${painel.length} ${painel.length === 1 ? 'registro' : 'registros'} a partir de 2027` : ACT.estado === 'login' ? 'entre com o login do painel para ver' : ACT.estado === 'sem' ? 'sem permissão para esta aba' : 'carregando…');
+    const gT = d3.sum(ga, (r) => Number(r.ganho) || 0), gM = [...new Set(ga.filter((r) => Number(r.ganho)).map((r) => r.mes))].sort();
+    set('ganho', money(gT)); set('ganho_sub', gM.length ? `${mesNome(gM[0])} a ${mesNome(gM[gM.length - 1])}, L8 e L2/L5/L9` : 'sem a aba GANHO_L3');
+    const tSaldo = d3.sum(linhas, (l) => l.saldo);
+    $('#act-headline').textContent = linhas.every((l) => !l.ult) ? 'Planilhas de acerto ainda não lidas'
+      : Math.abs(tSaldo) < 0.5 ? 'Acertos zerados: nenhuma unidade com saldo em aberto com a L3'
+      : `${money(tSaldo)} em aberto com a L3: ${linhas.filter((l) => Math.abs(l.saldo) >= 0.5).map((l) => `${ACT_UN[l.u]} ${money(l.saldo)}`).join(' · ')}`;
+    $('#act-comp').textContent = `Planilhas da pasta 18 (controle até 31/12/2026). ${new Date().getFullYear() >= 2027 ? 'Desde janeiro, o saldo cai só com os pagamentos registrados nesta tela.' : 'A partir de janeiro/2027 o controle pela planilha acaba e o saldo passa a cair com os pagamentos registrados nesta tela.'}`;
+    fillTable($('#act-tab-saldo'), linhas, [
+      { cls: 'l nm', fmt: (l) => ACT_UN[l.u] }, { cls: 'l', fmt: (l) => l.ult ? mesNome(l.ult) : '—' },
+      { fmt: (l) => brl2.format(l.plan) }, { fmt: (l) => l.pago ? brl2.format(l.pago) : '—' }, { cls: (l) => l.saldo > 0.5 ? 'bad' : '', fmt: (l) => brl2.format(l.saldo) },
+    ]);
+    const itens = linhas.flatMap((l) => l.itens);
+    $('#act-itens-per').textContent = `| última aba de cada unidade (${linhas.filter((l) => l.ult).map((l) => `${l.u}: ${mesNome(l.ult)}`).join(' · ')})`;
+    fillTable($('#act-tab-itens'), itens, [
+      { cls: 'l', fmt: (r) => r.unidade }, { cls: 'l', fmt: (r) => r.referencia }, { cls: 'l', fmt: (r) => r.compra }, { cls: 'l', fmt: (r) => r.vencimento },
+      { fmt: (r) => brl2.format(Number(r.valor)) }, { cls: (r) => Number(r.valor_5) < 0 ? 'ok' : '', fmt: (r) => brl2.format(Number(r.valor_5)) },
+    ]);
+    // Registro de pagamentos
+    const corpo = $('#act-reg-corpo');
+    if (ACT.estado === 'ok') {
+      if (!corpo.querySelector('form')) corpo.innerHTML = `<form id="act-form" class="ac-campos" style="align-items:end">
+          <label>Unidade<select name="unidade">${Object.entries(ACT_UN).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+          <label>Data<input type="date" name="data" required></label>
+          <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="10.000,00" required autocomplete="off"></label>
+          <label>Forma<select name="forma"><option>Transferência</option><option>Pix</option><option>Dinheiro</option><option>Crédito</option><option>Outro</option></select></label>
+          <label>Observação (sem nomes de pessoas)<input name="obs" maxlength="120" autocomplete="off"></label>
+          <div class="ac-acoes"><button type="submit" class="bd-btn-atu">Registrar pagamento</button></div>
+        </form><p class="ac-msg" id="act-msg"></p>`;
+      const f = $('#act-form'); if (!f.data.value) f.data.value = iso(new Date());
+      if (!f.dataset.ok) { f.dataset.ok = '1'; f.addEventListener('submit', actRegistrar); }
+    } else corpo.innerHTML = `<p class="bd-note">${ACT.estado === 'login' ? 'Para registrar e ver os pagamentos, entre com o login do painel (no computador: área Acessos › Entrar com Google; na web: o login do painel).' : ACT.estado === 'sem' ? 'Este login não tem a aba Acertos entre lojas liberada para registrar pagamentos.' : 'Carregando…'}</p>`;
+    $('#act-msg') && ($('#act-msg').textContent = ACT.msg || '');
+    const adm = typeof AC !== 'undefined' && AC.admin === true;
+    const pp = painel.slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const tb = $('#act-tab-painel tbody');
+    tb.innerHTML = pp.length ? pp.map((p) => `<tr><td class="l" data-label="Data">${String(p.data || '').split('-').reverse().join('/')}</td><td class="l" data-label="Unidade">${acEsc(ACT_UN[p.unidade] || p.unidade)}</td><td class="l" data-label="Forma">${acEsc(p.forma || '')}</td>
+      <td data-label="Valor">${brl2.format(Number(p.valor) || 0)}</td><td class="l" data-label="Observação">${acEsc(p.obs || '')}</td><td class="l" data-label="Registrado por">${acEsc(p.por || '')}</td>
+      <td class="l" data-label="">${adm ? `<button type="button" class="ac-mini" data-act-del="${acEsc(p.id)}">Excluir</button>` : ''}</td></tr>`).join('')
+      : `<tr><td class="l" colspan="7">${ACT.estado === 'ok' ? 'Nenhum pagamento registrado no painel ainda.' : 'Os pagamentos registrados no painel aparecem depois de entrar com o login.'}</td></tr>`;
+    tb.querySelectorAll('[data-act-del]').forEach((b) => b.addEventListener('click', () => actExcluir(b.dataset.actDel)));
+    // Pagamentos da planilha (2026), somados por mês da aba
+    const mesesP = [...new Set(pg.map((r) => r.aba))].sort().reverse();
+    fillTable($('#act-tab-plan'), mesesP.map((m) => { const s = (u) => d3.sum(pg.filter((r) => r.aba === m && r.unidade === u), (r) => Number(r.valor)); return { m, fs: s('F S'), bin: s('BIN') }; }), [
+      { cls: 'l', fmt: (r) => mesNome(r.m) }, { fmt: (r) => r.fs ? money(r.fs) : '—' }, { fmt: (r) => r.bin ? money(r.bin) : '—' }, { fmt: (r) => money(r.fs + r.bin) },
+    ]);
+    const mesesG = [...new Set(ga.map((r) => r.mes))].sort();
+    const gv = (m, u, k) => { const r = ga.find((x) => x.mes === m && x.unidade === u); return r && r[k] !== '' ? Number(r[k]) : null; };
+    fillTable($('#act-tab-ganho'), mesesG.map((m) => ({ m, cf: gv(m, 'F S', 'custo'), gf: gv(m, 'F S', 'ganho'), cb: gv(m, 'BIN', 'custo'), gb: gv(m, 'BIN', 'ganho') })), [
+      { cls: 'l', fmt: (r) => mesNome(r.m) }, { fmt: (r) => r.cf != null ? money(r.cf) : '—' }, { cls: (r) => r.gf < 0 ? 'bad' : '', fmt: (r) => r.gf != null ? money(r.gf) : '—' },
+      { fmt: (r) => r.cb != null ? money(r.cb) : '—' }, { cls: (r) => r.gb < 0 ? 'bad' : '', fmt: (r) => r.gb != null ? money(r.gb) : '—' }, { fmt: (r) => money((r.gf || 0) + (r.gb || 0)) },
+    ]);
+  }
+  async function actRegistrar(ev) {
+    ev.preventDefault(); const f = ev.target;
+    const valor = Number(String(f.valor.value).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+    if (!(valor > 0)) { ACT.msg = 'Informe o valor do pagamento.'; return renderAcertos(); }
+    if (!f.data.value) { ACT.msg = 'Informe a data.'; return renderAcertos(); }
+    const un = f.unidade.value;
+    if (!confirm(`Registrar pagamento de ${brl2.format(valor)} de ${ACT_UN[un]} em ${f.data.value.split('-').reverse().join('/')}? O saldo em aberto da unidade cai neste valor.`)) return;
+    try {
+      const m = await acFb(), u = m.auth.currentUser;
+      await m.fs.addDoc(m.fs.collection(m.db, 'painel_acertos'), { unidade: un, data: f.data.value, valor, forma: f.forma.value, obs: f.obs.value.trim().slice(0, 120), por: acIdDe(u), em: m.fs.serverTimestamp() });
+      ACT.msg = `Pagamento de ${brl2.format(valor)} registrado.`; f.valor.value = ''; f.obs.value = '';
+      ACT.pag = null; await actCarregar();
+    } catch (e) { ACT.msg = 'Não gravou: ' + (e && e.code === 'permission-denied' ? 'este login não tem permissão para registrar.' : (e && e.message) || e); renderAcertos(); }
+  }
+  async function actExcluir(id) {
+    const p = (ACT.pag || []).find((x) => x.id === id); if (!p) return;
+    if (!confirm(`Excluir o pagamento de ${brl2.format(Number(p.valor) || 0)} (${ACT_UN[p.unidade] || p.unidade}, ${String(p.data).split('-').reverse().join('/')})? O saldo volta a subir neste valor.`)) return;
+    try { const m = await acFb(); await m.fs.deleteDoc(m.fs.doc(m.db, 'painel_acertos', id)); ACT.msg = 'Pagamento excluído.'; ACT.pag = null; await actCarregar(); }
+    catch (e) { ACT.msg = 'Não excluiu: ' + ((e && e.message) || e); renderAcertos(); }
+  }
+
   function render() {
     try { avisoMeta(); } catch (e) { console.error(e); }
     try { renderStatus(); } catch (e) { console.error(e); }
@@ -8708,6 +8859,7 @@
     try { renderRelatorios(); } catch (e) { console.error(e); }   // sempre: mantém o alerta da área Relatórios
     try { if (aba === 'metas') renderMetas(); } catch (e) { console.error(e); }
     try { if (aba === 'acessos') { acIniciar(); renderAcessos(); } } catch (e) { console.error(e); }
+    try { if (aba === 'acertos') renderAcertos(); } catch (e) { console.error(e); }
   }
 
   const ao = (id, f) => $(id).addEventListener('change', (e) => dash.setParams(f(e.target.value)));
@@ -9062,7 +9214,7 @@
     // conferem isso no servidor. Administradores do painel (painel_admins) recebem tudo. A sessão fica guardada pelo próprio Firebase.
     const FB_CFG = { apiKey: 'AIzaSyCmjFqh1NG_eGngmyircwkK8qLr59GvT6Q', authDomain: 'rotina-lojas.firebaseapp.com', projectId: 'rotina-lojas',
       storageBucket: 'rotina-lojas.firebasestorage.app', messagingSenderId: '153352736655', appId: '1:153352736655:web:d30dc2280a1274962245fa' };
-    const FB_ABAS = ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial'];
+    const FB_ABAS = ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'acertos', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial'];
     const FB = { m: null, modo: false, perm: null, versao: null, conf: null, verif: null, caminhos: [] };
     async function fbMod() {
       if (FB.m) return FB.m;
