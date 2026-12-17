@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261217164922';</script>
+<script>window.BIN_BUILD = '20261217170228';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -8991,7 +8991,7 @@
   function tsSituacao(loja, data) {
     const c = tsCfg(), d = TS.docs[tsId(loja, data)], hoje = iso(new Date());
     if (d && d.status === 'conferido') { const dc = (d.conferido_em_dia || data); return tsDiasEntre(data, dc) <= c.prazo_dias ? 'ok' : 'tarde'; }
-    if (d) return tsDiasEntre(data, hoje) > c.prazo_dias ? 'atraso' : 'rasc';
+    if (d) return data >= c.inicio && tsDiasEntre(data, hoje) > c.prazo_dias ? 'atraso' : 'rasc';   // antes do início no app: pendente, sem atraso
     const dow = new Date(data + 'T12:00:00Z').getUTCDay();
     if (data >= hoje || dow === 0 || data < c.inicio) return 'dom';
     return tsDiasEntre(data, hoje) > c.prazo_dias ? 'atraso' : 'dom';
@@ -9036,7 +9036,7 @@
     // Metas
     const set = (k, t) => $$(`#tesouraria [data-ts="${k}"]`).forEach((e) => { e.textContent = t; });
     let devidos = 0, noPrazo = 0, atras = 0;
-    for (const l of lojasV) for (const d of dias) { const s = tsSituacao(l, d); if (s === 'ok' || s === 'tarde' || s === 'atraso') devidos++; if (s === 'ok') noPrazo++; if (s === 'atraso') atras++; }
+    for (const l of lojasV) for (const d of dias) { if (d < c.inicio) continue; const s = tsSituacao(l, d); if (s === 'ok' || s === 'tarde' || s === 'atraso') devidos++; if (s === 'ok') noPrazo++; if (s === 'atraso') atras++; }
     set('prazo', devidos ? pct0(noPrazo / devidos) : '—'); set('prazo_sub', `${noPrazo} de ${devidos} dias · meta: conferir até D+${c.prazo_dias}`);
     set('atraso', String(atras));
     const docsM = Object.values(TS.docs).filter((d) => lojasV.includes(d.loja));
@@ -9065,7 +9065,7 @@
     const somaSai = d3.sum(d.saidas, (s) => Number(s.valor) || 0);
     const conferido = d0.status === 'conferido';
     const opLojas = (v) => TS_LOJAS().concat(UNIDADES.filter((l) => !TS_LOJAS().includes(l) && l !== 'L6')).filter((l) => l !== loja).map((l) => `<option value="${l}"${l === v ? ' selected' : ''}>${l}</option>`).join('');
-    box.innerHTML = `<h3>${acEsc(nomeLoja(loja))} · ${dBR(data)}/${data.slice(0, 4)} <span class="per">| ${conferido ? `conferido${d0.conferido_sigla ? ' por ' + acEsc(d0.conferido_sigla) : ''}` : d0.status ? 'em preenchimento' : 'novo fechamento'}</span></h3>
+    box.innerHTML = `<h3>${acEsc(nomeLoja(loja))} · ${dBR(data)}/${data.slice(0, 4)} <span class="per">| ${conferido ? `conferido${d0.conferido_sigla ? ' por ' + acEsc(d0.conferido_sigla) : ''}` : d0.status ? 'em preenchimento' : 'novo fechamento'}${d0.origem === 'planilha' ? ' · pré-preenchido da planilha de dezembro: confira os valores e anexe a foto' : ''}${d0.planilha_finalizado ? ' (já finalizado na planilha)' : ''}</span></h3>
       <div class="ac-campos">
         <label>Dinheiro pelo sistema (R$)<input name="sistema" inputmode="decimal" value="${tsFmt(d.sistema)}"></label>
         <label>Dinheiro contado (R$)<input name="contado" inputmode="decimal" value="${tsFmt(d.contado)}"></label>
