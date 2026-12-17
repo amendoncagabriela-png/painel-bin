@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261217152300';</script>
+<script>window.BIN_BUILD = '20261217163457';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -458,6 +458,21 @@
   .bd-kpi .sub { font-size: var(--cds-font-size-caption); color: var(--rail-muted); grid-column: 1; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .bd-rail .up { color: var(--rail-ok) !important; } .bd-rail .down { color: var(--rail-bad) !important; } .bd-rail .mid { color: var(--rail-warn) !important; }
   /* Cartões */
+  .bp-cadeia { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .6rem; margin: .4rem 0 .6rem; }
+  .bp-proc { appearance: none; text-align: left; font: inherit; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-top: 5px solid #8a8a8a; border-radius: 8px; padding: .6rem .7rem; display: flex; flex-direction: column; gap: .15rem; cursor: pointer; min-width: 0; }
+  .bp-proc:hover { border-color: var(--bin-gold); }
+  .bp-proc.verde { border-top-color: #2c7a3f; } .bp-proc.amarelo { border-top-color: #C9A227; } .bp-proc.vermelho { border-top-color: #A62A2E; }
+  .bp-nome { font-weight: 700; font-size: .92rem; } .bp-dono, .bp-det { font-size: .74rem; color: var(--color-fg-muted); } .bp-ind { font-size: .78rem; margin-top: .2rem; }
+  .bp-val { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bp-proc.vermelho .bp-val { color: #A62A2E; } .bp-proc.verde .bp-val { color: #2c7a3f; }
+  .bp-matriz-wrap { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+  .bp-matriz { display: grid; grid-template-columns: auto 1fr; gap: .3rem; flex: 0 1 19rem; min-width: 15rem; }
+  .bp-eixo-y { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .72rem; color: var(--color-fg-muted); text-align: center; }
+  .bp-grade { display: grid; grid-template-columns: 2.4rem repeat(5, 1fr); gap: 3px; }
+  .bp-cel { min-height: 2.4rem; border-radius: 4px; font-size: .7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 2px; }
+  .bp-cel.g { background: #A62A2E; } .bp-cel.m { background: #C9A227; color: #191919; } .bp-cel.b { background: #2c7a3f; }
+  .bp-rot { font-size: .7rem; color: var(--color-fg-muted); display: flex; align-items: center; justify-content: flex-end; padding-right: .25rem; } .bp-rot.x { justify-content: center; }
+  .bp-eixo-x { grid-column: 2; text-align: center; font-size: .72rem; color: var(--color-fg-muted); }
   .ac-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .25rem 0 .75rem; }
   .ac-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem 1rem; margin: .5rem 0 1rem; }
   .ac-grade fieldset { border: 1px solid var(--color-border-line); border-radius: 8px; padding: .45rem .75rem .6rem; margin: 0; min-width: 0; }
@@ -694,12 +709,14 @@
     <button class="bd-tab" role="tab" data-area="fin" data-tab="gastos" id="aba-gastos" aria-selected="false" hidden><svg><use href="#i-coin"/></svg><span class="longo">Gastos</span><span class="curto">Gastos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="usoloja" id="aba-usoloja" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Uso da loja</span><span class="curto">Uso</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="acertos" id="aba-acertos" aria-selected="false" hidden><svg><use href="#i-coin"/></svg><span class="longo">Acertos entre lojas</span><span class="curto">Acertos</span></button>
+    <button class="bd-tab" role="tab" data-area="fin" data-tab="caixa" id="aba-caixa" aria-selected="false" hidden><svg><use href="#i-cash"/></svg><span class="longo">Caixa em dinheiro</span><span class="curto">Caixa</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="demonstracoes" id="aba-demonstracoes" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Demonstrações</span><span class="curto">DRE</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="produtos" id="aba-produtos" aria-selected="false" hidden><svg><use href="#i-cart"/></svg><span class="longo">Produtos e markup</span><span class="curto">Produtos</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="pedidos" id="aba-pedidos" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Pedidos de compra (teste)</span><span class="curto">Pedidos</span></button>
     <button class="bd-tab" role="tab" data-area="cmp" data-tab="ajustes" id="aba-ajustes" aria-selected="false" hidden><svg><use href="#i-box"/></svg><span class="longo">Ajustes de estoque</span><span class="curto">Ajustes</span></button>
     <button class="bd-tab" role="tab" data-area="rel" data-tab="relatorios" id="aba-relatorios" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Acompanhamento</span><span class="curto">Envio</span></button>
     <button class="bd-tab" role="tab" data-area="rel" data-tab="gerencial" id="aba-gerencial" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Relatório do mês (PDF)</span><span class="curto">PDF mês</span></button>
+    <button class="bd-tab" role="tab" data-area="rel" data-tab="processos" id="aba-processos" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Processos e riscos (BPM)</span><span class="curto">Processos</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="faturamento" id="aba-faturamento" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Faturado x cartão</span><span class="curto">Faturado</span></button>
     <button class="bd-tab" role="tab" data-area="fin" data-tab="empresas" id="aba-empresas" aria-selected="false" hidden><svg><use href="#i-doc"/></svg><span class="longo">Empresas</span><span class="curto">Empresas</span></button>
     <button class="bd-tab" role="tab" data-area="adm" data-tab="acessos" id="aba-acessos" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Usuários e perfis</span><span class="curto">Acessos</span></button>
@@ -2821,6 +2838,83 @@
           <div class="cp-acoes"><button type="button" class="bd-btn-atu sec" id="br-mais">Mostrar mais 50</button></div>
           <p class="bd-note" id="br-rank-nota">—</p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RELATÓRIOS > PROCESSOS (BPM) ===================== -->
+  <section class="bd-page" data-page="processos" id="processos" hidden>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Gestão por processos (BPM) · cadeia de valor, indicadores e riscos · <span id="bp-quem"></span></div>
+      <h2 class="bd-headline" id="bp-headline">—</h2>
+      <p class="bd-comp" id="bp-comp">—</p>
+    </div>
+    <div class="bd-card">
+      <h3>Cadeia de valor da BIN <span class="per">| cada processo com o dono (cargo), o indicador e o semáforo</span></h3>
+      <div class="bp-cadeia" id="bp-cadeia"></div>
+      <p class="bd-note">Verde: dentro da meta. Amarelo: atenção. Vermelho: fora do limite. Os indicadores vêm dos próprios dados do painel; toque num processo para abrir a aba de detalhe.</p>
+    </div>
+    <div class="bd-card">
+      <h3>Matriz de riscos <span class="per">| probabilidade × impacto (escala da gestão de riscos: risco ≥ 2,0 grande; 1,0 a 1,9 médio; abaixo de 1,0 baixo)</span></h3>
+      <div class="bp-matriz-wrap"><div class="bp-matriz" id="bp-matriz" aria-label="Matriz de riscos"></div>
+      <div class="bd-tablewrap" style="flex:1 1 26rem"><table id="bp-tab-riscos" class="bd-cards"><thead><tr><th class="l">Prioridade</th><th class="l">Risco</th><th class="l">Processo</th><th>Prob.</th><th>Impacto</th><th>Risco</th><th class="l">Nível</th><th class="l">Resposta</th></tr></thead><tbody></tbody></table></div></div>
+      <p class="bd-note">Probabilidade pelo semáforo do indicador de cada risco (verde 0,10 · amarelo 0,50 · vermelho 0,75); impacto fixo por risco, de 1 (muito pequeno) a 5 (muito grande). A matriz é recalculada a cada atualização dos dados.</p>
+    </div>
+    <details class="bd-card">
+      <summary>Rotina de acompanhamento <span class="per">| gestão de riscos como atividade rotineira</span></summary>
+      <ul class="bd-notes">
+        <li><b>Diário (lojas e financeiro):</b> fechamento de caixa conferido na loja, diferença explicada; relatórios do ERP salvos nas pastas no dia combinado.</li>
+        <li><b>Semanal (dono de cada processo):</b> ritmo de vendas por loja, produtos com custo acima da venda, caixa sem conferência e relatórios atrasados; riscos grandes revisados.</li>
+        <li><b>Mensal (diretoria):</b> meta do mês aprovada até o dia 5, perda de estoque contra o limite de 1%, saldo entre unidades, reavaliação da matriz de riscos e dos indicadores.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ===================== FINANCEIRO > CAIXA EM DINHEIRO ===================== -->
+  <section class="bd-page" data-page="caixa" id="caixa" hidden>
+    <div class="bd-ctl">
+      <label class="bd-f"><span>Mês</span><select id="cx-mes" aria-label="Mês"></select></label>
+      <label class="bd-f"><span>Loja</span><select id="cx-loja" aria-label="Loja"></select></label>
+    </div>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Caixa em dinheiro · controle financeiro do fechamento (pasta 18) · <span id="cx-quem"></span></div>
+      <h2 class="bd-headline" id="cx-headline">—</h2>
+      <p class="bd-comp" id="cx-comp">—</p>
+    </div>
+    <div class="bd-layout">
+      <aside class="bd-rail" aria-label="Indicadores do caixa">
+        <div class="bd-goldline"></div>
+        <div class="bd-kpi"><span class="lbl">Dinheiro no mês</span><span class="ico"><svg><use href="#i-cash"/></svg></span><span class="val" data-cx="din">—</span><span class="sub" data-cx="din_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Diferença de caixa</span><span class="ico"><svg><use href="#i-flag"/></svg></span><span class="val" data-cx="dif">—</span><span class="sub" data-cx="dif_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Sem conferência</span><span class="ico"><svg><use href="#i-doc"/></svg></span><span class="val" data-cx="conf">—</span><span class="sub" data-cx="conf_sub">dias com movimento e sem a finalização</span></div>
+        <div class="bd-kpi"><span class="lbl">Troco entre lojas</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-cx="troco">—</span><span class="sub" data-cx="troco_sub">—</span></div>
+      </aside>
+      <div class="bd-main">
+        <div class="bd-card">
+          <h3>Loja a loja <span class="per">| dinheiro do caixa, para onde saiu e diferença</span></h3>
+          <div class="bd-tablewrap"><table id="cx-tab-lojas" class="bd-cards"><thead><tr><th class="l">Loja</th><th>Dinheiro</th><th>Depósito</th><th>Fornecedor / frete</th><th>Imobilizado</th><th>Pessoal</th><th>Troco p/ lojas</th><th>Outros</th><th>Diferença</th><th>Dias c/ diferença</th><th>Sem conferência</th></tr></thead><tbody></tbody></table></div>
+          <p class="bd-note">Destino classificado pelo texto da planilha (depósito, fornecedor/frete, imobilizado, pessoal, troco entre lojas, outros); nomes e observações não entram no painel. Diferença: coluna DIF da planilha (positivo = sobra, negativo = falta).</p>
+        </div>
+        <div class="bd-card">
+          <h3>Diferença de caixa mês a mês <span class="per">| soma da coluna DIF por loja</span></h3>
+          <div class="bd-tablewrap"><table id="cx-tab-dif" class="bd-cards"><thead><tr id="cx-dif-cab"><th class="l">Loja</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="bd-card">
+          <h3>Troco entre lojas <span class="per">| saídas de troco/moedas para outra loja no mês</span></h3>
+          <div class="bd-tablewrap"><table id="cx-tab-troco" class="bd-cards"><thead><tr><th class="l">Data</th><th class="l">Loja que registrou</th><th class="l">Lojas citadas</th><th>Valor</th></tr></thead><tbody></tbody></table></div>
+          <p class="bd-note">Hoje a planilha não diz quem mandou, quem recebeu nem quando o troco voltou: as lojas aparecem juntas no texto do destino (ex.: "L3 / L8"). Por isso o saldo de troco a devolver por loja ainda não pode ser calculado; veja a proposta abaixo.</p>
+        </div>
+        <details class="bd-card" open>
+          <summary>Melhoria do fechamento de caixa <span class="per">| proposta (To-Be) a partir da reunião de 09/12 e da aula de BPM</span></summary>
+          <ul class="bd-notes">
+            <li><b>Destino em lista, não em texto:</b> trocar o texto livre por uma lista fixa (Depósito, Fornecedor, Frete, Imobilizado, Pessoal, Troco para loja) e uma coluna "Loja destino". Com isso o painel calcula sozinho o saldo de troco a devolver por loja.</li>
+            <li><b>Troco em folha separada:</b> saída e devolução de troco/moedas registradas à parte, com valor e loja, sem misturar com o fechamento (o total do fechamento continua com o troco que estava no caixa).</li>
+            <li><b>Segunda conferência na loja:</b> outro caixa ou atendente confere e assina antes de ir ao escritório; a coluna Finalização passa a registrar só "conferido" (sem nomes no painel).</li>
+            <li><b>Diferença sempre explicada:</b> toda diferença vem com o comprovante da loja (o vale segue no controle do RH, fora do painel).</li>
+            <li><b>Fechamento por exceção:</b> conferir o total da semana e abrir o dia só quando houver diferença; com as lojas conferindo, avaliar quinzenal/mensal (meta indicada na reunião: novo patamar em cerca de 6 meses).</li>
+            <li><b>Indicadores do processo:</b> diferença de caixa por loja (R$ e dias), % de dias conferidos, troco pendente de devolução, prazo entre o fechamento e a conferência no escritório.</li>
+          </ul>
+        </details>
       </div>
     </div>
   </section>
@@ -6183,6 +6277,7 @@
       return tr;
     }));
     // alerta na área quando há semanal atrasado
+    window.BIN_REL_ATRASADOS = nBad.length;   // usado em Processos e riscos (BPM)
     const ar = $('.bd-area[data-area="rel"]'); if (ar) { ar.classList.toggle('com-alerta', nBad.length > 0); if (nBad.length) ar.title = `${nBad.length} relatórios atrasados`; else ar.removeAttribute('title'); }
   }
 
@@ -8447,7 +8542,7 @@
     comercial: { nome: 'Gerente comercial', abas: ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes'], lojas: ['*'] },
     gerente: { nome: 'Gerente de loja', abas: ['mes', 'metas', 'campanha'], lojas: [] },
     compras: { nome: 'Compras', abas: ['produtos', 'pedidos', 'ajustes'], lojas: ['*'] },
-    financeiro: { nome: 'Financeiro', abas: ['gastos', 'usoloja', 'acertos', 'demonstracoes', 'faturamento', 'empresas'], lojas: ['*'] },
+    financeiro: { nome: 'Financeiro', abas: ['gastos', 'usoloja', 'acertos', 'caixa', 'demonstracoes', 'faturamento', 'empresas'], lojas: ['*'] },
   };
   const AC = { fb: null, user: null, id: null, admin: null, erro: '', msg: '', perfis: null, usuarios: null, log: null, ed: null, ocupado: false };
   const acEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -8727,6 +8822,131 @@
     acFb().catch((e) => { AC.erro = 'Não consegui carregar o Firebase: ' + (e.message || e); if (aba === 'acessos') renderAcessos(); });
   }
 
+  /* ---------- Relatórios > Processos (BPM): cadeia de valor, indicadores com semáforo e matriz de riscos ---------- */
+  // Indicadores calculados com os próprios dados do painel; limites: meta (ritmo), 1% de perda de estoque, custo acima da venda,
+  // diferença e conferência do caixa, relatórios em dia. Probabilidade do risco pelo semáforo; impacto fixo (1 a 5).
+  function renderProcessos() {
+    const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; };
+    const n = (v) => (v === '' || v == null ? 0 : Number(v));
+    const sem = (cond3) => cond3;   // 'verde' | 'amarelo' | 'vermelho' | 'cinza'
+    // Vendas e metas: ritmo do mês corrente (Todas) e meta aprovada
+    const ac = dd('acomp').filter((r) => r.loja === 'Todas'); const ult = ac[ac.length - 1];
+    const ritmo = ult ? Number(ult.ritmo) : null;
+    const mesAt = ult ? ult.mes : MES_CORRENTE; const aprov = metaAprovada(mesAt);
+    const diaHoje = Number(iso(new Date()).slice(8, 10));
+    // Compras e preços: produtos com custo acima da venda no mês corrente
+    const nCusto = custoRows().filter(noMesCorrente).length;
+    // Estoque: ajuste de contagem líquido do último mês fechado com dados ÷ faturamento (sem a M N)
+    const aj = dd('erp_ajustes').filter((r) => r.classe === 'contagem' && r.empresa !== 'M N');
+    const mesesAj = [...new Set(aj.map((r) => r.mes))].sort().filter((m) => m < MES_CORRENTE); const mAj = mesesAj[mesesAj.length - 1];
+    const liq = mAj ? d3.sum(aj.filter((r) => r.mes === mAj), (r) => (r.sentido === 'E' ? 1 : -1) * n(r.valor)) : null;
+    const fatAj = mAj ? d3.sum(dd('vendas').filter((r) => r.mes === mAj), (r) => n(r.faturamento)) : 0;
+    const perda = liq != null && fatAj > 0 ? -liq / fatAj : null;
+    // Caixa: último mês fechado com lançamentos (o mês em curso ainda está sendo conferido)
+    const cx = dd('caixa_mov'); const mesesCx = [...new Set(cx.map((r) => r.mes))].sort(); const mCx = mesesCx.filter((m) => m < MES_CORRENTE).pop() || mesesCx.pop();
+    const cxM = cx.filter((r) => r.mes === mCx); const dinCx = d3.sum(cxM, (r) => n(r.dinheiro)), difCx = d3.sum(cxM, (r) => n(r.diferenca)), semConf = cxM.filter((r) => r.conferido === 'nao').length;
+    const pDif = dinCx > 0 ? Math.abs(difCx) / dinCx : null;
+    // Acertos entre unidades: saldo da última aba de cada unidade
+    const ab = dd('acertos_aberto'); const saldoAc = d3.sum(['F S', 'BIN'], (u) => { const abas = [...new Set(ab.filter((r) => r.unidade === u).map((r) => r.aba))].sort(); const ua = abas[abas.length - 1]; return d3.sum(ab.filter((r) => r.unidade === u && r.aba === ua), (r) => n(r.valor_5)); });
+    const atrasados = window.BIN_REL_ATRASADOS;
+    const P = [
+      { id: 'comercial', nome: 'Vendas e metas', dono: 'Diretor comercial', aba: 'mes', ind: 'Ritmo do mês contra a meta', val: ritmo != null ? pct0(ritmo) : '—',
+        st: ritmo == null ? 'cinza' : ritmo >= 1 ? 'verde' : ritmo >= 0.95 ? 'amarelo' : 'vermelho', det: `${mesNome(mesAt)}${aprov ? ', meta aprovada' : ', meta ainda não aprovada'}` },
+      { id: 'meta', nome: 'Planejamento de metas', dono: 'Diretor comercial', aba: 'central', ind: 'Meta do mês aprovada até o dia 5', val: aprov ? 'Aprovada' : 'Pendente',
+        st: aprov ? 'verde' : diaHoje <= 5 ? 'amarelo' : 'vermelho', det: `Central Comercial · ${mesNome(MES_CORRENTE)}` },
+      { id: 'compras', nome: 'Compras e preços', dono: 'Compras', aba: 'produtos', ind: 'Produtos com custo acima da venda', val: String(nCusto),
+        st: nCusto === 0 ? 'verde' : nCusto <= 10 ? 'amarelo' : 'vermelho', det: 'no mês corrente' },
+      { id: 'estoque', nome: 'Estoque e transferências', dono: 'Compras / estoque', aba: 'ajustes', ind: 'Ajuste de contagem ÷ faturamento', val: perda == null ? '—' : perda >= 0 ? pct(perda) + ' de perda' : pct(-perda) + ' de sobra',
+        st: perda == null ? 'cinza' : perda <= 0.01 ? 'verde' : perda <= 0.02 ? 'amarelo' : 'vermelho', det: mAj ? `${mesNome(mAj)} · limite da empresa 1%` : 'sem relatório 09' },
+      { id: 'caixa', nome: 'Caixa e fechamento', dono: 'Financeiro (fechamento de caixa)', aba: 'caixa', ind: 'Diferença de caixa ÷ dinheiro', val: pDif != null ? pct(pDif) : '—',
+        st: pDif == null ? 'cinza' : pDif <= 0.001 && semConf === 0 ? 'verde' : pDif <= 0.005 && semConf <= 3 ? 'amarelo' : 'vermelho', det: mCx ? `${mesNome(mCx)} · ${brl2.format(difCx)} · ${semConf} ${semConf === 1 ? 'dia' : 'dias'} sem conferência` : 'sem planilha de caixa' },
+      { id: 'acertos', nome: 'Acertos entre unidades', dono: 'Financeiro', aba: 'acertos', ind: 'Saldo em aberto com a L3', val: money(saldoAc),
+        st: ab.length ? (Math.abs(saldoAc) < 0.5 ? 'verde' : 'amarelo') : 'cinza', det: 'BIN (L2/L5/L9) e F S (L8)' },
+      { id: 'dados', nome: 'Informação gerencial', dono: 'BI e Ag (relatórios do ERP)', aba: 'relatorios', ind: 'Relatórios atrasados', val: atrasados != null ? String(atrasados) : '—',
+        st: atrasados == null ? 'cinza' : atrasados === 0 ? 'verde' : atrasados <= 5 ? 'amarelo' : 'vermelho', det: 'rotina terça e sexta' },
+    ];
+    const cad = $('#bp-cadeia');
+    cad.innerHTML = P.map((p) => `<button type="button" class="bp-proc ${p.st}" data-aba="${p.aba}" title="Abrir ${acEsc(p.nome)}"><span class="bp-nome">${acEsc(p.nome)}</span><span class="bp-dono">Dono: ${acEsc(p.dono)}</span><span class="bp-ind">${acEsc(p.ind)}</span><span class="bp-val">${acEsc(p.val)}</span><span class="bp-det">${acEsc(p.det)}</span></button>`).join('');
+    cad.querySelectorAll('.bp-proc').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.aba, true)));
+    // Riscos
+    const prob = { verde: 0.10, amarelo: 0.50, vermelho: 0.75, cinza: 0.25 };
+    const stDe = (id) => (P.find((p) => p.id === id) || {}).st || 'cinza';
+    const R = [
+      { id: 'R1', risco: 'Vendas abaixo da meta no mês', proc: 'Vendas e metas', imp: 5, st: stDe('comercial'), resp: 'Mitigar: ações nas lojas abaixo do ritmo (Mês atual)' },
+      { id: 'R2', risco: 'Mês sem meta aprovada para as lojas', proc: 'Planejamento de metas', imp: 3, st: stDe('meta'), resp: 'Evitar: aprovar na Central até o dia 5' },
+      { id: 'R3', risco: 'Venda com margem negativa (custo acima da venda)', proc: 'Compras e preços', imp: 4, st: stDe('compras'), resp: 'Mitigar: revisar custo/preço dos itens listados' },
+      { id: 'R4', risco: 'Perda de estoque acima de 1% do faturamento', proc: 'Estoque e transferências', imp: 4, st: stDe('estoque'), resp: 'Mitigar: contagem e conferência das transferências' },
+      { id: 'R5', risco: 'Diferença de caixa sem explicação', proc: 'Caixa e fechamento', imp: 3, st: stDe('caixa'), resp: 'Mitigar: segunda conferência na loja e comprovante' },
+      { id: 'R6', risco: 'Decisão com dados atrasados', proc: 'Informação gerencial', imp: 4, st: stDe('dados'), resp: 'Mitigar: rotina de extração (terça e sexta)' },
+      { id: 'R7', risco: 'Saldo entre unidades sem quitação', proc: 'Acertos entre unidades', imp: 2, st: stDe('acertos'), resp: 'Aceitar (ativo): pagamentos registrados até zerar' },
+    ].map((r) => { const p = prob[r.st], s = p * r.imp; return { ...r, p, s, nivel: s >= 2 ? 'Grande' : s >= 1 ? 'Médio' : 'Baixo' }; }).sort((a, b) => b.s - a.s);
+    R.forEach((r, i) => { r.prio = i + 1; });
+    fillTable($('#bp-tab-riscos'), R, [
+      { cls: 'l', fmt: (r) => `${r.prio}º` }, { cls: 'l nm', fmt: (r) => `${r.id} · ${r.risco}` }, { cls: 'l', fmt: (r) => r.proc },
+      { fmt: (r) => r.p.toFixed(2).replace('.', ',') }, { fmt: (r) => String(r.imp) }, { fmt: (r) => r.s.toFixed(2).replace('.', ',') },
+      { cls: (r) => r.nivel === 'Grande' ? 'l bad' : r.nivel === 'Médio' ? 'l' : 'l ok', fmt: (r) => r.nivel }, { cls: 'l', fmt: (r) => r.resp },
+    ]);
+    // Matriz 5 (impacto) × 4 (probabilidade usada)
+    const probs = [0.75, 0.50, 0.25, 0.10];
+    const mz = $('#bp-matriz'); let h = '<div class="bp-eixo-y">Probabilidade</div><div class="bp-grade">';
+    for (const p of probs) { h += `<div class="bp-rot">${p.toFixed(2).replace('.', ',')}</div>`; for (let i = 1; i <= 5; i++) { const s = p * i, cls = s >= 2 ? 'g' : s >= 1 ? 'm' : 'b', ids = R.filter((r) => r.p === p && r.imp === i).map((r) => r.id); h += `<div class="bp-cel ${cls}" title="Risco ${s.toFixed(2).replace('.', ',')}">${ids.join(' ')}</div>`; } }
+    h += '<div></div>' + [1, 2, 3, 4, 5].map((i) => `<div class="bp-rot x">${i}</div>`).join('') + '</div><div class="bp-eixo-x">Impacto</div>';
+    mz.innerHTML = h;
+    const verm = P.filter((p) => p.st === 'vermelho'), grandes = R.filter((r) => r.nivel === 'Grande');
+    $('#bp-quem').textContent = `dados de ${dash.geradoEm || '—'}`;
+    $('#bp-headline').textContent = verm.length ? `${verm.length} ${verm.length === 1 ? 'processo fora do limite' : 'processos fora do limite'}: ${verm.map((p) => p.nome).join(', ')}` : 'Todos os processos dentro do limite ou em atenção';
+    $('#bp-comp').textContent = grandes.length ? `Riscos grandes a tratar agora: ${grandes.map((r) => `${r.id} (${r.risco.toLowerCase()})`).join('; ')}.` : 'Nenhum risco grande no momento; acompanhar os médios na rotina semanal.';
+  }
+
+  /* ---------- Financeiro > Caixa em dinheiro (pasta 18 \ Controle Financeiro Caixa: caixa_mov.csv) ---------- */
+  const CX_CAT = ['Depósito', 'Fornecedor / frete', 'Imobilizado', 'Pessoal', 'Troco entre lojas', 'Outros'];
+  function renderCaixa() {
+    const d0 = dash.data('caixa_mov'); const D = d0.status === 'ok' ? d0.data : [];
+    const n = (v) => (v === '' || v == null ? 0 : Number(v));
+    const meses = [...new Set(D.map((r) => r.mes))].sort();
+    const prm = P(); const mes = meses.includes(prm.cx_mes) ? prm.cx_mes : meses[meses.length - 1];
+    opcoes($('#cx-mes'), [...meses].reverse().map((m) => [m, mesNome(m) + (m === MES_CORRENTE ? ' (em curso)' : '')]), mes);
+    const lojasT = UNIDADES.filter((l) => D.some((r) => r.loja === l));
+    const loja = prm.cx_loja && (prm.cx_loja === 'Todas' || lojasT.includes(prm.cx_loja)) ? prm.cx_loja : 'Todas';
+    opcoes($('#cx-loja'), [['Todas', 'Todas as lojas'], ...lojasT.map((l) => [l, nomeLoja(l)])], loja);
+    const lojaSel = $('#cx-loja').value || loja;
+    const daLojaC = (r) => lojaSel === 'Todas' ? lojaLiberada(r.loja) : r.loja === lojaSel;
+    const M = D.filter((r) => r.mes === mes && daLojaC(r));
+    $('#cx-quem').textContent = `${mes ? mesNome(mes) : '—'} · ${lojaSel === 'Todas' ? 'Todas as lojas' : nomeLoja(lojaSel)}`;
+    const set = (k, t) => $$(`#caixa [data-cx="${k}"]`).forEach((e) => { e.textContent = t; });
+    if (!D.length) { $('#cx-headline').textContent = 'Planilhas de caixa ainda não lidas'; $('#cx-comp').textContent = 'Salve os arquivos MM.AAAA_FECHAMENTO.xlsx na pasta 18 \\ Controle Financeiro Caixa.'; return; }
+    const din = d3.sum(M, (r) => n(r.dinheiro)), dif = d3.sum(M, (r) => n(r.diferenca));
+    const diasDif = M.filter((r) => Math.abs(n(r.diferenca)) >= 0.01), semConf = M.filter((r) => r.conferido === 'nao');
+    const troco = M.filter((r) => r.destino === 'Troco entre lojas');
+    const ultDia = M.reduce((a, r) => (n(r.dinheiro) || n(r.saida)) && r.data > a ? r.data : a, '');
+    set('din', money(din)); set('din_sub', ultDia ? `lançado até ${dBR(ultDia)}` : 'sem lançamentos no mês');
+    set('dif', (dif > 0 ? '+' : '') + brl2.format(dif)); set('dif_sub', `${diasDif.length} ${diasDif.length === 1 ? 'dia' : 'dias'} com diferença · ${din > 0 ? pct(Math.abs(dif) / din) + ' do dinheiro' : '—'}`);
+    set('conf', String(semConf.length)); set('troco', money(d3.sum(troco, (r) => n(r.saida)))); set('troco_sub', `${troco.length} ${troco.length === 1 ? 'saída' : 'saídas'} de troco para outras lojas`);
+    // Loja a loja
+    const lojas = lojaSel === 'Todas' ? lojasT.filter(lojaLiberada) : [lojaSel];
+    const linhas = lojas.map((l) => { const R = M.filter((r) => r.loja === l), o = { l, din: d3.sum(R, (r) => n(r.dinheiro)), dif: d3.sum(R, (r) => n(r.diferenca)),
+      diasDif: R.filter((r) => Math.abs(n(r.diferenca)) >= 0.01).length, semConf: R.filter((r) => r.conferido === 'nao').length };
+      for (const c of CX_CAT) o[c] = d3.sum(R.filter((r) => r.destino === c), (r) => n(r.saida)); return o; });
+    const piorDif = linhas.slice().sort((a, b) => Math.abs(b.dif) - Math.abs(a.dif))[0];
+    $('#cx-headline').textContent = Math.abs(dif) < 0.01 ? `${mesNome(mes)}: ${money(din)} em dinheiro e caixa sem diferença` + (semConf.length ? `, mas ${semConf.length} ${semConf.length === 1 ? 'dia' : 'dias'} sem conferência` : '')
+      : `${mesNome(mes)}: diferença de ${brl2.format(dif)} no caixa${piorDif && Math.abs(piorDif.dif) >= 0.01 && lojaSel === 'Todas' ? `, a maior em ${nomeLoja(piorDif.l)} (${brl2.format(piorDif.dif)})` : ''}`;
+    $('#cx-comp').textContent = `Planilha de controle financeiro do caixa (pasta 18), só o dinheiro: ${M.length} lançamentos de loja e dia no mês. Saídas: ${CX_CAT.map((c) => `${c.toLowerCase()} ${money(d3.sum(linhas, (x) => x[c]))}`).join(' · ')}.`;
+    const tot = { l: 'Total', din: d3.sum(linhas, (x) => x.din), dif: d3.sum(linhas, (x) => x.dif), diasDif: d3.sum(linhas, (x) => x.diasDif), semConf: d3.sum(linhas, (x) => x.semConf) }; for (const c of CX_CAT) tot[c] = d3.sum(linhas, (x) => x[c]);
+    fillTable($('#cx-tab-lojas'), lojas.length > 1 ? [...linhas, tot] : linhas, [
+      { cls: 'l nm', fmt: (r) => r.l === 'Total' ? 'Total' : nomeLoja(r.l) }, { fmt: (r) => money(r.din) },
+      ...CX_CAT.map((c) => ({ fmt: (r) => r[c] ? money(r[c]) : '—' })),
+      { cls: (r) => r.dif < -0.009 ? 'bad' : r.dif > 0.009 ? 'ok' : '', fmt: (r) => Math.abs(r.dif) < 0.01 ? '—' : brl2.format(r.dif) }, { fmt: (r) => r.diasDif || '—' }, { cls: (r) => r.semConf ? 'bad' : '', fmt: (r) => r.semConf || '—' },
+    ], { rowCls: (r) => r.l === 'Total' ? 'tot' : '' });
+    // Diferença mês a mês
+    const cab = $('#cx-dif-cab'); cab.replaceChildren(Object.assign(document.createElement('th'), { className: 'l', textContent: 'Loja' }), ...meses.map((m) => Object.assign(document.createElement('th'), { textContent: mesNome(m) })));
+    fillTable($('#cx-tab-dif'), lojas.map((l) => ({ l, v: meses.map((m) => d3.sum(D.filter((r) => r.loja === l && r.mes === m), (r) => n(r.diferenca))) })), [
+      { cls: 'l nm', fmt: (r) => nomeLoja(r.l) }, ...meses.map((m, i) => ({ cls: (r) => r.v[i] < -0.009 ? 'bad' : r.v[i] > 0.009 ? 'ok' : '', fmt: (r) => Math.abs(r.v[i]) < 0.01 ? '—' : brl2.format(r.v[i]) })),
+    ]);
+    fillTable($('#cx-tab-troco'), troco.slice().sort((a, b) => a.data.localeCompare(b.data)), [
+      { cls: 'l', fmt: (r) => dBR(r.data) }, { cls: 'l', fmt: (r) => nomeLoja(r.loja) }, { cls: 'l', fmt: (r) => r.lojas_destino || 'não identificadas' }, { fmt: (r) => n(r.saida) ? brl2.format(n(r.saida)) : '—' },
+    ]);
+  }
+
   /* ---------- Financeiro > Acertos entre lojas (pasta 18: planilhas da BIN L2/L5/L9 e da F S L8 com a L3) ---------- */
   // Até 31/12/2026: saldo em aberto = última aba da planilha (acertos_*.csv). Depois: esse saldo menos os pagamentos registrados aqui
   // (Firestore painel_acertos: unidade, data, valor, forma, obs, por, em). Ler e registrar exige o login do painel com a aba liberada.
@@ -8860,6 +9080,8 @@
     try { if (aba === 'metas') renderMetas(); } catch (e) { console.error(e); }
     try { if (aba === 'acessos') { acIniciar(); renderAcessos(); } } catch (e) { console.error(e); }
     try { if (aba === 'acertos') renderAcertos(); } catch (e) { console.error(e); }
+    try { if (aba === 'caixa') renderCaixa(); } catch (e) { console.error(e); }
+    try { if (aba === 'processos') renderProcessos(); } catch (e) { console.error(e); }
   }
 
   const ao = (id, f) => $(id).addEventListener('change', (e) => dash.setParams(f(e.target.value)));
@@ -8920,6 +9142,8 @@
   ao('#gs-grupo', (v) => ({ gs_grupo: v }));
   ao('#mt-ref', (v) => ({ mt_ref: v }));
   ao('#ger-mes', (v) => ({ ger_mes: v }));
+  ao('#cx-mes', (v) => ({ cx_mes: v }));
+  ao('#cx-loja', (v) => ({ cx_loja: v }));
   dash.onData(render);
   const inicial = location.hash.slice(1);
   if (inicial && inicial !== 'mes') showTab(inicial, false);
@@ -9214,7 +9438,7 @@
     // conferem isso no servidor. Administradores do painel (painel_admins) recebem tudo. A sessão fica guardada pelo próprio Firebase.
     const FB_CFG = { apiKey: 'AIzaSyCmjFqh1NG_eGngmyircwkK8qLr59GvT6Q', authDomain: 'rotina-lojas.firebaseapp.com', projectId: 'rotina-lojas',
       storageBucket: 'rotina-lojas.firebasestorage.app', messagingSenderId: '153352736655', appId: '1:153352736655:web:d30dc2280a1274962245fa' };
-    const FB_ABAS = ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'acertos', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial'];
+    const FB_ABAS = ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'acertos', 'caixa', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial', 'processos'];
     const FB = { m: null, modo: false, perm: null, versao: null, conf: null, verif: null, caminhos: [] };
     async function fbMod() {
       if (FB.m) return FB.m;
