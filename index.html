@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218172412';</script>
+<script>window.BIN_BUILD = '20261218174907';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -1380,13 +1380,8 @@
           </div>
         </div>
         <div class="bd-card" id="pv-card">
-          <h3>Provisões do mês <span class="per">| despesas fixas por código do ERP, média por loja · relatório para lançar no sistema</span></h3>
-          <div class="bd-ctl pv-ctl">
-            <label class="bd-f"><span>Departamento</span><select id="pv-depto" aria-label="Departamento"></select></label>
-            <label class="bd-f"><span>Média de</span><select id="pv-base" aria-label="Base da média"></select></label>
-            <label class="bd-f"><span>Despesas</span><select id="pv-so" aria-label="Despesas"></select></label>
-            <button type="button" class="bd-btn-atu" id="pv-csv">Baixar relatório (Excel/CSV)</button>
-          </div>
+          <h3>Provisões do mês <span class="per">| despesas recorrentes por código do ERP, para lançar no sistema</span></h3>
+          <div class="ac-acoes"><button type="button" class="bd-btn-atu" id="pv-csv">Baixar planilha de provisões (Excel)</button></div>
           <div class="sx-kpis" id="pv-kpis"></div>
           <p class="pv-quem" id="pv-quem"></p>
         </div>
@@ -9603,49 +9598,99 @@
     if (rE.din) $('#cx-comp').textContent += ` Relatórios do caixa do ERP: ${rE.fora > 0.5 ? `${money(rE.fora)} de venda em dinheiro ainda sem lançamento na planilha` : 'planilha em dia com o ERP'}${rE.pixDif ? `; ${rE.pixDif} ${rE.pixDif === 1 ? 'dia' : 'dias'} com Pix chave diferente do banco` : ''}.`;
   }
 
-  /* ---------- Financeiro > Provisões: médias mensais por loja e código de despesa do ERP, divididas por departamento ---------- */
-  // Fonte: relatório 05 (contas pagas) por fornecedor "DESPESA COM ..." (dados\despesas_cod.csv) e o cadastro dos códigos com o
-  // departamento que lança (dados\cadastro_despesas.csv). Média = total pago nos meses fechados da base ÷ meses com pagamento.
+  /* ---------- Financeiro > Gastos > Provisões do mês: despesas recorrentes por código do ERP, para lançar no sistema ---------- */
+  // Fonte: relatório 05 (contas pagas) por fornecedor "DESPESA COM ..." (dados\despesas_cod.csv) + cadastro com o departamento que lança
+  // (dados\cadastro_despesas.csv). Para cada loja e código, nos 12 meses fechados: recorrência (mensal, bimestral, trimestral, semestral;
+  // o resto e o que parou de ser pago ficam fora); valor = média dos últimos 6 pagamentos, arredondada para cima sem centavos; "fixo"
+  // (variação até 2% nesses pagamentos) = gerar as parcelas do ano; os demais = lançar todo mês com o valor real.
   const PV_LOJAS = ['L2', 'L3', 'L4', 'L5', 'L7/L10', 'L8', 'L9'];
   const pvNum = (l) => (l === 'L7/L10' ? 'L10' : l);
+  const PV_FOLHA = /SALARIO|ADIANTAMENTO|FERIAS|13|RESCIS|BONUS/i;   // folha: o RH lança pela folha de pagamento
+  const PV_REC = { 1: 'Mensal', 2: 'Bimestral', 3: 'Trimestral', 6: 'Semestral' };
   function pvDados() {
     const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; }, n = (v) => (v === '' || v == null ? 0 : Number(v));
-    const prm = P(), base = Number(prm.pv_base) || 6, depto = prm.pv_depto || 'Todos', so = prm.pv_so || 'fixas';
-    const meses = []; for (let m = addMes(MES_CORRENTE, -base); m < MES_CORRENTE; m = addMes(m, 1)) meses.push(m);
-    const cad = new Map(dd('cadastro_despesas').map((r) => [r.codigo, r]));
-    const lojas = PV_LOJAS.filter(lojaLiberada), linhas = new Map();
+    const meses = []; for (let m = addMes(MES_CORRENTE, -12); m < MES_CORRENTE; m = addMes(m, 1)) meses.push(m);
+    const idx = (m) => meses.indexOf(m), cad = new Map(dd('cadastro_despesas').map((r) => [r.codigo, r]));
+    const por = new Map();
     for (const r of dd('despesas_cod')) {
-      if (!meses.includes(r.mes) || !lojas.includes(r.loja)) continue;
-      const c = cad.get(r.codigo); if (!c) continue;
-      if (depto !== 'Todos' && c.departamento !== depto) continue;
-      if (so === 'fixas' && c.fixa !== 'sim') continue;
-      let o = linhas.get(r.codigo); if (!o) { o = { cod: r.codigo, nome: c.despesa, depto: c.departamento, fixa: c.fixa === 'sim', por: {} }; linhas.set(r.codigo, o); }
-      const p = o.por[r.loja] || (o.por[r.loja] = { soma: 0, meses: new Set(), dias: [] }); p.soma += n(r.valor); p.meses.add(r.mes); if (r.dia_venc) p.dias.push(Number(r.dia_venc));
+      if (idx(r.mes) < 0 || !PV_LOJAS.includes(r.loja) || !lojaLiberada(r.loja)) continue;
+      const c = cad.get(r.codigo); if (!c || PV_FOLHA.test(c.despesa)) continue;
+      const k = r.loja + '|' + r.codigo; let o = por.get(k); if (!o) { o = { loja: r.loja, cod: r.codigo, nome: c.despesa, depto: c.departamento, pg: [] }; por.set(k, o); }
+      o.pg.push({ m: r.mes, i: idx(r.mes), v: n(r.valor), dia: Number(r.dia_venc) || null });
     }
-    for (const o of linhas.values()) { o.tot = 0; for (const l of Object.keys(o.por)) { const p = o.por[l]; p.media = p.soma / p.meses.size; const cont = {}; for (const d of p.dias) cont[d] = (cont[d] || 0) + 1; p.dia = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0] || ''; o.tot += p.media; } }
-    const L = [...linhas.values()].sort((a, b) => (a.depto + a.nome).localeCompare(b.depto + b.nome));
-    return { L, lojas, meses, base, depto, so };
+    const prox = addMes(MES_CORRENTE, 1), L = [];
+    for (const o of por.values()) {
+      const pg = o.pg.sort((a, b) => a.i - b.i), ix = pg.map((p) => p.i), nPg = pg.length, ult = ix[nPg - 1];
+      const gaps = ix.slice(1).map((x, k) => x - ix[k]).sort((a, b) => a - b), g = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
+      let per = null;
+      if ((nPg >= 6 && g === 1) || [9, 10, 11].every((x) => ix.includes(x))) per = 1;
+      else if (g === 2 && nPg >= 4) per = 2; else if (g === 3 && nPg >= 3) per = 3; else if (g === 6 && nPg >= 2) per = 6;
+      if (!per || ult < 11 - per) continue;   // sem recorrência ou parou de ser pago
+      const ult6 = pg.slice(-6).map((p) => p.v), media = d3.mean(ult6), vari = media ? (d3.max(ult6) - d3.min(ult6)) / media : 1;
+      const cont = {}; for (const p of pg.slice(-6)) if (p.dia) cont[p.dia] = (cont[p.dia] || 0) + 1;
+      const dia = Number(Object.keys(cont).sort((a, b) => cont[b] - cont[a] || b - a)[0]) || 10;
+      let venc = addMes(meses[ult], per); while (venc < prox) venc = addMes(venc, per);   // próximo vencimento a partir do mês que vem
+      const fim = Number(fimMes(venc).slice(8)), dv = `${venc}-${String(Math.min(dia, fim)).padStart(2, '0')}`;
+      L.push({ ...o, per, rec: PV_REC[per], valor: Math.ceil(media), fixo: nPg >= 3 && vari <= 0.02, parcelas: 12 / per, venc: dv, doc: `DOC${o.cod}_${venc.slice(5, 7)}${venc.slice(2, 4)}${pvNum(o.loja)}`, nPg });
+    }
+    L.sort((a, b) => a.depto.localeCompare(b.depto) || PV_LOJAS.indexOf(a.loja) - PV_LOJAS.indexOf(b.loja) || a.venc.localeCompare(b.venc) || a.nome.localeCompare(b.nome));
+    return { L, meses, prox };
+  }
+  // Excel (.xlsx) sem biblioteca: planilhas XML num zip sem compressão
+  function pvXlsx(abas) {
+    const enc = new TextEncoder(), x = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const col = (i) => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+    const sheet = (a) => {
+      const rows = a.linhas.map((ln, r) => `<row r="${r + 1}">${ln.map((v, c) => { if (v == null || v === '') return ''; const ref = col(c) + (r + 1), st = ln._st ? ln._st[c] : 0;
+        return typeof v === 'number' ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(v)}</t></is></c>`; }).join('')}</row>`).join('');
+      const nc = Math.max(...a.linhas.map((l) => l.length)), lastRef = col(nc - 1) + a.linhas.length;
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${a.cab ? `<pane ySplit="${a.cab}" topLeftCell="A${a.cab + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>`
+        + `<cols>${a.larg.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${a.filtro ? `<autoFilter ref="A${a.cab}:${lastRef}"/>` : ''}</worksheet>`;
+    };
+    const files = [
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${abas.map((a, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${abas.map((a, i) => `<sheet name="${x(a.nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${abas.map((a, i) => a.filtro ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${x(a.nome)}'!$A$${a.cab}:$${col(Math.max(...a.linhas.map((l) => l.length)) - 1)}$${a.linhas.length}</definedName></definedNames>` : '').join('').replace(/<\/definedNames><definedNames>/g, '')}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${abas.map((a, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${abas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      // estilos: 0 normal · 1 cabeçalho · 2 número · 3 destaque (lançar mês a mês) · 4 número destacado · 5 título
+      ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFAF4B4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
+      ...abas.map((a, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(a)])];
+    const crcT = []; for (let k = 0; k < 256; k++) { let c = k; for (let j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[k] = c >>> 0; }
+    const crc = (b) => { let c = 0xFFFFFFFF; for (const y of b) c = crcT[(c ^ y) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const partes = [], cent = []; let off = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const [nome, txt] of files) {
+      const nb = enc.encode(nome), db = enc.encode(txt), c = crc(db);
+      const loc = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)]);
+      partes.push(loc, nb, db);
+      cent.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+      off += loc.length + nb.length + db.length;
+    }
+    const tamC = cent.reduce((s, p) => s + p.length, 0);
+    const fimZ = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(tamC), ...u32(off), ...u16(0)]);
+    return new Blob([...partes, ...cent, fimZ], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   function renderProvisoes() {
-    const prm = P(), b = (v) => brl2.format(v), e = acEsc;
-    opcoes($('#pv-depto'), [['Todos', 'Todos os departamentos'], ['Financeiro', 'Financeiro'], ['Comercial', 'Comercial'], ['RH', 'RH']], prm.pv_depto || 'Todos');
-    opcoes($('#pv-base'), [['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['12', 'Últimos 12 meses']], String(prm.pv_base || 6));
-    opcoes($('#pv-so'), [['fixas', 'Despesas fixas (provisão)'], ['todas', 'Todas as despesas pagas']], prm.pv_so || 'fixas');
-    const D = pvDados(), prox = addMes(MES_CORRENTE, 1), mmaa = prox.slice(5, 7) + prox.slice(2, 4);
-    $('#pv-quem').textContent = `${D.meses.length ? mesNome(D.meses[0]) + ' a ' + mesNome(D.meses[D.meses.length - 1]) : '—'} · DOC de ${mesNome(prox)}: DOC(código)_${mmaa}L(loja)`;
-    if (!D.L.length) { $('#pv-kpis').innerHTML = '<div><span>Sem pagamentos desses códigos no período</span></div>'; return; }
-    const dep = ['Financeiro', 'Comercial', 'RH'].map((dp) => ({ dp, v: d3.sum(D.L.filter((o) => o.depto === dp), (o) => o.tot), n: D.L.filter((o) => o.depto === dp).length }));
-    $('#pv-kpis').innerHTML = dep.filter((x) => D.depto === 'Todos' || x.dp === D.depto).map((x) => `<div><span>${x.dp}</span><b>${b(x.v)}</b><small>${x.n} ${x.n === 1 ? 'despesa' : 'despesas'} por mês</small></div>`).join('') + (D.depto === 'Todos' ? `<div class="sx-pri"><span>Total do mês</span><b>${b(d3.sum(dep, (x) => x.v))}</b></div>` : '');
+    const b = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), D = pvDados();
+    const dep = ['Financeiro', 'Comercial', 'RH'].map((dp) => { const R = D.L.filter((o) => o.depto === dp); return { dp, n: R.length, v: d3.sum(R.filter((o) => o.per === 1), (o) => o.valor), fixos: R.filter((o) => o.fixo).length }; });
+    $('#pv-kpis').innerHTML = D.L.length ? dep.map((x) => `<div><span>${x.dp}</span><b>${b(x.v)}</b><small>${x.n} lançamentos · ${x.fixos} fixos (12 parcelas) · ${x.n - x.fixos} mês a mês</small></div>`).join('') : '<div><span>Sem despesas recorrentes no período</span></div>';
+    $('#pv-quem').textContent = `${mesNome(D.meses[0])} a ${mesNome(D.meses[D.meses.length - 1])} · lançamentos a partir de ${mesNome(D.prox)} · valor mensal das despesas mensais`;
     $('#pv-csv').onclick = () => {
-      const v2 = (x) => x.toFixed(2).replace('.', ',');
-      const lin = [[`Provisões de ${mesNome(prox)} · média de ${D.meses.length} meses (${mesNome(D.meses[0])} a ${mesNome(D.meses[D.meses.length - 1])}) · DOC(código)_${mmaa}L(loja)`], [],
-        ['Departamento', 'Código', 'Despesa', ...D.lojas.flatMap((l) => [`${l} dia`, `${l} R$`]), 'Total']];
-      for (const o of D.L) lin.push([o.depto, o.cod, o.nome, ...D.lojas.flatMap((l) => (o.por[l] ? [o.por[l].dia, v2(o.por[l].media)] : ['', ''])), v2(o.tot)]);
-      lin.push(['', '', 'Total por loja', ...D.lojas.flatMap((l) => ['', v2(d3.sum(D.L, (o) => (o.por[l] ? o.por[l].media : 0)))]), v2(d3.sum(D.L, (o) => o.tot))]);
-      lin.push([], ['Departamento', 'Código', 'Despesa', 'Loja', 'Dia vencimento', 'Valor médio', 'Meses com pagamento', 'DOC']);
-      for (const o of D.L) for (const l of D.lojas) { const p = o.por[l]; if (p) lin.push([o.depto, o.cod, o.nome, l, p.dia, v2(p.media), `${p.meses.size}/${D.meses.length}`, `DOC${o.cod}_${mmaa}${pvNum(l)}`]); }
-      const txt = '\uFEFF' + lin.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `provisoes_${prox}${D.depto !== 'Todos' ? '_' + D.depto : ''}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      const cabec = ['Loja', 'Código', 'Despesa', 'Documento', 'Vencimento', 'Valor (R$)', 'Recorrência', 'Lançamento'];
+      const linha = (o) => { const ln = [o.loja, Number(o.cod), o.nome, o.doc, o.venc.split('-').reverse().join('/'), o.valor, o.rec,
+          o.fixo ? `Fixo: gerar ${o.parcelas} parcelas (${o.rec.toLowerCase()})` : 'LANÇAR MÊS A MÊS e atualizar com o valor real']; ln._st = o.fixo ? [0, 0, 0, 0, 0, 2, 0, 0] : [3, 3, 3, 3, 3, 4, 3, 3]; return ln; };
+      const titulo = (t) => { const l = [t]; l._st = [5]; return l; }, cab = () => { const l = [...cabec]; l._st = cabec.map(() => 1); return l; };
+      const abas = ['Financeiro', 'Comercial', 'RH'].map((dp) => ({ nome: dp, cab: 3, filtro: true, larg: [8, 9, 34, 20, 12, 12, 12, 46],
+        linhas: [titulo(`Provisões ${dp} · lançamentos a partir de ${mesNome(D.prox)} · em amarelo: lançar mês a mês com o valor real`), [], cab(), ...D.L.filter((o) => o.depto === dp).map(linha)] }));
+      const res = { nome: 'Resumo por loja', cab: 3, filtro: false, larg: [12, 9, 34, 12, ...PV_LOJAS.flatMap(() => [7, 11]), 12],
+        linhas: [titulo(`Provisões · média dos últimos 6 pagamentos, arredondada para cima · ${mesNome(D.meses[0])} a ${mesNome(D.meses[D.meses.length - 1])}`), [],
+          (() => { const l = ['Departamento', 'Código', 'Despesa', 'Recorrência', ...PV_LOJAS.flatMap((lj) => [`${lj} dia`, `${lj} R$`])]; l._st = l.map(() => 1); return l; })()] };
+      const chaves = [...new Set(D.L.map((o) => o.depto + '|' + o.cod))];
+      for (const k of chaves) { const R = D.L.filter((o) => o.depto + '|' + o.cod === k), o0 = R[0];
+        const l = [o0.depto, Number(o0.cod), o0.nome, [...new Set(R.map((o) => o.rec))].join('/'), ...PV_LOJAS.flatMap((lj) => { const o = R.find((x) => x.loja === lj); return o ? [Number(o.venc.slice(8)), o.valor] : ['', '']; })];
+        l._st = l.map((v, i) => (i >= 4 && i % 2 === 1 ? 2 : 0)); res.linhas.push(l); }
+      const blob = pvXlsx([res, ...abas]), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `provisoes_${D.prox}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     };
   }
 
@@ -9928,7 +9973,6 @@
   ao('#gs-grupo', (v) => ({ gs_grupo: v }));
   ao('#mt-ref', (v) => ({ mt_ref: v }));
   ao('#ger-mes', (v) => ({ ger_mes: v }));
-  ao('#pv-depto', (v) => ({ pv_depto: v })); ao('#pv-base', (v) => ({ pv_base: v })); ao('#pv-so', (v) => ({ pv_so: v }));
   ao('#ts-mes', (v) => { TS.sel = null; TS.rasc = null; return { ts_mes: v }; });
   ao('#ts-loja', (v) => { TS.sel = null; TS.rasc = null; return { ts_loja: v }; });
   $$('#tesouraria [data-tsv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tsv === 'troco' && !b.closest('.ts-visao')) TS.trocoSel = null; dash.setParams({ ts_v: b.dataset.tsv }); }));
