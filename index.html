@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261217230718';</script>
+<script>window.BIN_BUILD = '20261218083138';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -458,7 +458,7 @@
   .bd-kpi .sub { font-size: var(--cds-font-size-caption); color: var(--rail-muted); grid-column: 1; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .bd-rail .up { color: var(--rail-ok) !important; } .bd-rail .down { color: var(--rail-bad) !important; } .bd-rail .mid { color: var(--rail-warn) !important; }
   /* Cartões */
-  .cf-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 1rem; }
+  .cf-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 40rem), 1fr)); gap: 1rem; }
   .cf-un { border: 1px solid var(--color-border-line); border-radius: 8px; padding: .8rem .9rem; min-width: 0; }
   .cf-un h4 { margin: 0 0 .6rem; font-size: 1rem; } .cf-un h5 { margin: .8rem 0 .2rem; font-size: .82rem; }
   .cf-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; }
@@ -471,7 +471,10 @@
   .cf-tab th { text-align: right; font-size: .64rem; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); padding: .3rem .35rem; border-bottom: 2px solid var(--color-border-line); }
   .cf-tab td { text-align: right; padding: .3rem .35rem; border-bottom: 1px solid var(--color-border-line); } .cf-tab .l { text-align: left; } .cf-tab td.bad { color: #A62A2E; font-weight: 700; }
   .cf-tab tr.tot td { font-weight: 700; border-top: 2px solid var(--color-border-line); } .cf-tab tr.cf-apurar td { color: #A62A2E; font-style: italic; } .cf-tab tr.cf-anexo td { color: var(--color-fg-muted); }
-  .cf-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; }
+  .cf-scroll { overflow-x: auto; max-width: 100%; } .cf-scroll > .cf-tab { max-width: 58rem; }
+  .cf-tab td.l { white-space: normal; } .cf-tab td.neg { color: #A62A2E; } .cf-tab tr.cf-grupo td { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); padding-top: .6rem; border-bottom: 1px solid var(--color-border-line); }
+  .cf-fix td:nth-child(2) { color: var(--color-fg-muted); width: 6.5rem; } .cf-fix td:last-child { width: 8rem; }
+  .cf-pags { margin-top: .8rem; } .cf-pags summary { cursor: pointer; font-size: .85rem; padding: .35rem 0; }
   .ts-cal { border-collapse: separate; border-spacing: 2px; font-size: .72rem; }
   .ts-cal th { padding: 2px 1px; font-weight: 600; color: var(--color-fg-muted); text-align: center; min-width: 1.35rem; } .ts-cal td { padding: 0; text-align: center; } .ts-cal td.l { padding-right: .4rem; white-space: nowrap; }
   .ts-c { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 4px; border: 1px solid var(--color-border-line); background: transparent; padding: 0; vertical-align: middle; }
@@ -9383,17 +9386,20 @@
         <div><span>Quitado na última apuração</span><b>${b(x.tLiq)}</b><small>${x.abaLq ? mesNome(x.abaLq) : '—'} · ${x.pags.length} pagamentos (${b(x.tPag)})</small></div>
         <div><span>Transferências no acerto</span><b>${dt(x.ateAcerto)}</b><small>compras apuradas até · ERP lido até ${dt(x.ultErp)}</small></div></div>
       <div class="cf-sit ${pend.length ? 'pend' : 'ok'}">${pend.length ? '<b>Pendente para fechar o acerto:</b> ' + pend.map(e).join('; ') + '.' : '<b>Em dia:</b> transferências apuradas até o último relatório do ERP.'}</div>
-      <table class="cf-tab"><thead><tr><th class="l">Em aberto</th><th class="l">Compra</th><th class="l">Vencimento</th><th>Valor + 5%</th><th class="l">Situação</th></tr></thead><tbody>
+      <h5>Em aberto <span class="per">| última aba da planilha</span></h5>
+      <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">Referência</th><th class="l">Compra</th><th class="l">Vencimento</th><th>Valor + 5%</th><th class="l">Situação</th></tr></thead><tbody>
         ${x.aberto.map((r) => `<tr><td class="l">${e(r.referencia)}</td><td class="l">${e(r.compra)}</td><td class="l">${e(r.vencimento)}</td><td>${b(r.v5)}</td><td class="l ${r.venc ? 'bad' : ''}">${r.fim ? (r.venc ? `vencido há ${r.dias} dias` : `vence em ${-r.dias} dias`) : '—'}</td></tr>`).join('') || '<tr><td class="l" colspan="5">Nada em aberto.</td></tr>'}
         ${x.apurar.map((r) => `<tr class="cf-apurar"><td class="l">${e(r.referencia)}</td><td class="l">${e(r.compra)}</td><td class="l">${e(r.vencimento)}</td><td>a apurar</td><td class="l">falta o valor</td></tr>`).join('')}
-        <tr class="tot"><td class="l" colspan="3">Total em aberto</td><td>${b(x.tAberto)}</td><td></td></tr></tbody></table>
-      <div class="cf-duas"><div><h5>Pagamentos da última apuração${x.abaLq ? ' (' + mesNome(x.abaLq) + ')' : ''}</h5><table class="cf-tab"><thead><tr><th class="l">Data</th><th class="l">Forma</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
-          ${x.pags.map((p) => `<tr><td class="l">${dt(p.data)}</td><td class="l">${e(p.forma)}</td><td class="l">${e(p.loja)}</td><td>${b(n(p.valor))}</td></tr>`).join('') || '<tr><td class="l" colspan="4">Sem pagamentos registrados na planilha.</td></tr>'}
-          <tr class="tot"><td class="l" colspan="3">Total pago</td><td>${b(x.tPag)}</td></tr></tbody></table></div>
-        <div><h5>Fatores fixos do mês (${x.ult ? mesNome(x.ult) : '—'})</h5><table class="cf-tab"><thead><tr><th class="l">Item</th><th class="l">Tipo</th><th>Valor</th></tr></thead><tbody>
-          ${x.fixos.filter((f) => f.lado !== 'anexo').map((f) => `<tr><td class="l">${e(f.item)}</td><td class="l">${f.lado === 'credito' ? 'crédito da unidade' : 'débito da unidade'}</td><td>${b(n(f.valor))}</td></tr>`).join('')}
-          ${x.fixos.filter((f) => f.lado === 'anexo').map((f) => `<tr class="cf-anexo"><td class="l">↳ ${e(f.item)}</td><td class="l">fornecedor pago · ${e(f.loja)}</td><td>${b(n(f.valor))}</td></tr>`).join('')}
-          <tr class="tot"><td class="l" colspan="2">Total geral do mês (vira o fechamento seguinte)</td><td>${x.mr.total_geral !== '' && x.mr.total_geral != null ? b(n(x.mr.total_geral)) : '—'}</td></tr></tbody></table></div></div></div>`;
+        <tr class="tot"><td class="l" colspan="3">Total em aberto</td><td>${b(x.tAberto)}</td><td></td></tr></tbody></table></div>
+      <h5>Fatores fixos do mês <span class="per">| ${x.ult ? mesNome(x.ult) : '—'} · só os itens com valor</span></h5>
+      <div class="cf-scroll"><table class="cf-tab cf-fix"><thead><tr><th class="l">Item</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
+        ${[['credito', 'Créditos da unidade'], ['debito', 'Débitos da unidade'], ['anexo', 'Fornecedores pagos entre as lojas (anexo)']].map(([lado, tit]) => { const L = x.fixos.filter((f) => f.lado === lado); if (!L.length) return '';
+          return `<tr class="cf-grupo"><td class="l" colspan="3">${tit}</td></tr>` + L.map((f) => `<tr${lado === 'anexo' ? ' class="cf-anexo"' : ''}><td class="l">${e(f.item)}</td><td class="l">${e(f.loja || '—')}</td><td class="${n(f.valor) < 0 ? 'neg' : ''}">${b(n(f.valor))}</td></tr>`).join(''); }).join('') || '<tr><td class="l" colspan="3">Nenhum fator fixo com valor na aba.</td></tr>'}
+        <tr class="tot"><td class="l" colspan="2">Total geral do mês (vira o fechamento seguinte)</td><td>${x.mr.total_geral !== '' && x.mr.total_geral != null ? b(n(x.mr.total_geral)) : '—'}</td></tr></tbody></table></div>
+      <details class="cf-pags"${paraPdf ? ' open' : ''}><summary><b>Pagamentos da última apuração</b> <span class="per">| ${x.abaLq ? mesNome(x.abaLq) : '—'} · ${x.pags.length} ${x.pags.length === 1 ? 'pagamento' : 'pagamentos'} · ${b(x.tPag)}${Math.abs(x.tPag - x.tLiq) > 0.05 ? ` · <span class="bad">diferente do quitado (${b(x.tLiq)})</span>` : ' · bate com o quitado'}</span></summary>
+        <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">Data</th><th class="l">Forma</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
+          ${x.pags.map((p) => `<tr><td class="l">${dt(p.data)}</td><td class="l">${e(p.forma)}</td><td class="l">${e(p.loja)}</td><td class="${n(p.valor) < 0 ? 'neg' : ''}">${b(n(p.valor))}</td></tr>`).join('') || '<tr><td class="l" colspan="4">Sem pagamentos registrados na planilha.</td></tr>'}
+          <tr class="tot"><td class="l" colspan="3">Total pago</td><td>${b(x.tPag)}</td></tr></tbody></table></div></details></div>`;
   }
   function renderConfronto() {
     const box = $('#act-conf'); if (!box) return;
@@ -9408,7 +9414,7 @@
       .cf-kpis{display:flex;gap:10px;flex-wrap:wrap}.cf-kpis div{flex:1 1 150px;border:1px solid #eee;border-radius:6px;padding:6px 8px}.cf-kpis span{display:block;font-size:10px;color:#777;text-transform:uppercase}.cf-kpis b{font-size:16px}.cf-kpis small{display:block;font-size:10px;color:#666}
       .cf-sit{margin:8px 0;padding:6px 8px;border-radius:6px;font-size:11.5px}.cf-sit.pend{background:#FDECEC;border-left:4px solid #A62A2E}.cf-sit.ok{background:#EAF5EC;border-left:4px solid #2c7a3f}
       table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}th{background:#f1ece2;text-align:right;padding:4px}td{border-bottom:1px solid #eee;padding:4px;text-align:right}.l{text-align:left}.tot td{font-weight:700;border-top:2px solid #ccc}.bad{color:#A62A2E;font-weight:700}.cf-apurar td{color:#A62A2E;font-style:italic}.cf-anexo td{color:#555}
-      .cf-duas{display:flex;gap:12px;flex-wrap:wrap}.cf-duas>div{flex:1 1 300px}h5{margin:8px 0 2px;font-size:12px}@media print{@page{size:A4;margin:9mm}header,.cf-sit,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+      .cf-grupo td{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#777;padding-top:8px}.neg{color:#A62A2E}details summary{list-style:none;font-size:12px;margin:8px 0 2px}h5{margin:8px 0 2px;font-size:12px}@media print{@page{size:A4;margin:9mm}header,.cf-sit,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Confronto da semana · acertos entre unidades</title><style>${css}</style></head><body>
       <header>${logo ? `<img src="${logo}" alt="BIN">` : ''}<div><h1>Confronto da semana · acertos entre unidades</h1><p>BIN (L2, L5, L9) e F S (L8) com a L3 · ${new Date().toLocaleDateString('pt-BR')}</p></div></header>
       <main>${D.map((x) => confHtmlUnidade(x, true)).join('')}<p style="font-size:10px;color:#777">Fonte: planilhas de acerto da pasta 18 e relatório 12 (transferências) do ERP. Sem nomes de pessoas.</p></main></body></html>`;
