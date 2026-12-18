@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218174907';</script>
+<script>window.BIN_BUILD = '20261218181126';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9614,7 +9614,7 @@
     const por = new Map();
     for (const r of dd('despesas_cod')) {
       if (idx(r.mes) < 0 || !PV_LOJAS.includes(r.loja) || !lojaLiberada(r.loja)) continue;
-      const c = cad.get(r.codigo); if (!c || PV_FOLHA.test(c.despesa)) continue;
+      const c = cad.get(r.codigo); if (!c || PV_FOLHA.test(c.despesa) || (c.provisao || "").startsWith("fora")) continue;   // fora: folha, despesas por dia e pontuais
       const k = r.loja + '|' + r.codigo; let o = por.get(k); if (!o) { o = { loja: r.loja, cod: r.codigo, nome: c.despesa, depto: c.departamento, pg: [] }; por.set(k, o); }
       o.pg.push({ m: r.mes, i: idx(r.mes), v: n(r.valor), dia: Number(r.dia_venc) || null });
     }
