@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218113327';</script>
+<script>window.BIN_BUILD = '20261218125433';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -502,6 +502,8 @@
   .ts-ck { margin: .6rem 0; padding: .5rem .7rem; border: 1px solid var(--color-border-line); border-radius: 8px; } .ck-g { margin: .35rem 0 .5rem; } .ck-g > b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); margin-bottom: .2rem; }
   .ck-it { display: grid; grid-template-columns: 1fr; padding: .2rem 0; font-size: .85rem; } .ck-it small { color: var(--color-fg-muted); font-size: .75rem; padding-left: 1.5rem; } .ck-it.opc { opacity: .8; } .ck-l { display: flex; align-items: center; } .ck-it label { display: flex; gap: .45rem; align-items: center; font-weight: 600; }
   .ck-i { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%; font-size: .72rem; font-weight: 800; margin-right: .35rem; } .ck-i.ok { background: #2c7a3f; color: #fff; } .ck-i.no { border: 1.5px solid #A62A2E; color: #A62A2E; } .ck-i.av { background: #C9A227; color: #191919; } .ck-i.na { color: var(--color-fg-muted); }
+  .ts-parc { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin: .25rem 0; } .ts-parc input { max-width: 10rem; }
+  .ts-trform { border: 1px dashed var(--color-border-line); border-radius: 8px; padding: .5rem .7rem; margin: .4rem 0 .8rem; }
   .ts-c.atraso { background: #A62A2E; border-color: #A62A2E; }
   .ts-leg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; font-size: .74rem; color: var(--color-fg-muted); margin-bottom: .5rem; } .ts-leg .ts-c { width: .9rem; height: .9rem; margin-right: .25rem; }
   .ts-sub { font-size: .9rem; margin: .9rem 0 .4rem; } .ts-linha { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0; }
@@ -9035,7 +9037,7 @@
   // Usa o login do painel com a aba "tesouraria". Só dinheiro nesta fase (outras formas de pagamento ficam para o ano).
   // Envio do caixa pela loja, registrado no checklist (lojas/{loja do checklist}/caixas/{AAAA-MM-DD}): enviado sim/não, fotos, troco
   const TS_CK = { L2: 'xOItpsgAK97qRz37Hy3q', L3: 'LCfF1fSSZ9i8yKkcoTgV', L4: '1mpMF1ULWD5Xk5yNh04U', L5: 'TpuONODMc1CT9I7SNZFN', 'L7/L10': 'RhzLUvcoOdM2ngNFoqPp', L8: 'kwn9M4zNloz8ELRQcn4o', L9: 'MvosHFRNEvrAfPF2FUWQ' };
-  const TS = { envios: {}, docs: {}, mesCarregado: null, todosTroco: null, cfg: null, estado: '', ocupado: false, sel: null, msg: '', rasc: null };
+  const TS = { trocoMan: [], envios: {}, docs: {}, mesCarregado: null, todosTroco: null, cfg: null, estado: '', ocupado: false, sel: null, msg: '', rasc: null };
   // Dias úteis (segunda a sábado, sem feriados nacionais): usados para marcar domingo/feriado sem movimento no calendário.
   // Regra atual (18/12/2026): o caixa fica atrasado quando não foi conferido e tem mais de atraso_dias dias corridos (padrão 2) da data de hoje.
   const TS_CFG0 = { atraso_dias: 2, tolerancia: 10, foto_obrigatoria: true, troco_dias: 7, inicio: '2026-12-17' };
@@ -9068,6 +9070,7 @@
             const q = await fs.getDocs(fs.query(fs.collection(db, 'lojas', id, 'caixas'), fs.where('data', '>=', mes + '-01'), fs.where('data', '<=', mes + '-31')));
             for (const d of q.docs) TS.envios[l + '|' + d.id] = d.data(); } catch (e) { console.warn('envios', l, e && e.code); } })); }
         if (forcar || !TS.todosTroco) { const s = await fs.getDocs(fs.query(fs.collection(db, 'painel_tesouraria'), fs.where('tem_troco', '==', true))); TS.todosTroco = s.docs.map((d) => d.data()); }
+        if (forcar || !TS.trocoManOk) { try { const s3 = await fs.getDocs(fs.collection(db, 'painel_troco')); TS.trocoMan = s3.docs.map((x) => ({ id: x.id, ...x.data() })); TS.trocoManOk = true; } catch (e) { console.warn('painel_troco', e && e.code); } }
         if (!TS.cfg) { const c = await fs.getDoc(fs.doc(db, 'painel_tesouraria_cfg', 'metas')); TS.cfg = c.exists() ? c.data() : {}; }
         TS.estado = 'ok';
       }
@@ -9079,6 +9082,8 @@
     const c = tsCfg(), d = TS.docs[tsId(loja, data)], hoje = iso(new Date()), temErp = !!(TS.erp && TS.erp.dia.has(loja + '|' + data));
     const rec = tsRecebido(loja, data, d), conta = data >= c.inicio;
     if (d && d.status === 'conferido') return 'ok';                         // conferido: dentro ou fora do prazo não importa
+    const cob = !d && tsCobre(loja, data);                                   // dia de um fechamento em conjunto
+    if (cob) return cob.status === 'conferido' ? 'ok' : conta && tsDiasEntre(data, hoje) > tsAtrasoDias() ? 'atraso' : 'rasc';
     if (data > hoje) return 'fut';
     const ev = tsEnvio(loja, data);
     if (!d && !temErp && !ev && !tsUtil(data)) return 'dom';                // domingo ou feriado sem movimento
@@ -9093,6 +9098,7 @@
   function tsTrocoMov() {
     const c = tsCfg(), hoje = iso(new Date()), mov = [], filas = new Map();
     for (const d of TS.todosTroco || []) (d.saidas || []).forEach((x) => { if (x.tipo === 'Troco para outra loja' && x.loja_destino && Number(x.valor)) mov.push({ de: d.loja, para: x.loja_destino, v: Number(x.valor), data: d.data, devolvido: 0, devData: null }); });
+    for (const t of TS.trocoMan || []) if (t.de && t.para && t.de !== t.para && Number(t.valor) && t.data) mov.push({ de: t.de, para: t.para, v: Number(t.valor), data: t.data, devolvido: 0, devData: null, man: true, forma: t.forma || '' });
     mov.sort((a, b) => a.data.localeCompare(b.data));
     for (const m of mov) {
       const fila = filas.get(m.para + '>' + m.de) || []; let r = m.v;
@@ -9110,27 +9116,42 @@
   }
   function tsTrocoRender(lojasV) {
     const c = tsCfg(), e = acEsc, b = (v) => brl2.format(v);
-    const pares = tsTroco().filter((t) => lojasV.includes(t.credor) || lojasV.includes(t.dev));
+    const pares = tsTroco().filter((t) => tsNoFiltro(t.credor, lojasV) || tsNoFiltro(t.dev, lojasV));
     const tp = $('#ts-tab-troco');
-    tp.innerHTML = '<thead><tr><th class="l">Emprestou</th><th class="l">Deve devolver</th><th>Saldo</th><th class="l">Desde</th><th>Dias</th><th class="l">Situação</th></tr></thead><tbody>' + (pares.map((t) => `<tr class="ts-par${TS.trocoSel === t.credor + '>' + t.dev ? ' sel' : ''}" data-par="${e(t.credor + '>' + t.dev)}" tabindex="0" title="Ver os movimentos entre ${e(t.credor)} e ${e(t.dev)}"><td class="l">${e(nomeLoja(t.credor))}</td><td class="l">${e(nomeLoja(t.dev))}</td><td>${b(t.saldo)}</td><td class="l">${dBR(t.desde)}</td><td class="${t.atrasado ? 'bad' : ''}">${t.dias}</td><td class="l ${t.atrasado ? 'bad' : ''}">${t.atrasado ? `atrasado (mais de ${c.troco_dias} dias)` : 'no prazo'}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum troco em aberto entre as lojas.</td></tr>') + '</tbody>';
+    tp.innerHTML = '<thead><tr><th class="l">Emprestou</th><th class="l">Deve devolver</th><th>Saldo</th><th class="l">Desde</th><th>Dias</th><th class="l">Situação</th></tr></thead><tbody>' + (pares.map((t) => `<tr class="ts-par${TS.trocoSel === t.credor + '>' + t.dev ? ' sel' : ''}" data-par="${e(t.credor + '>' + t.dev)}" tabindex="0" title="Ver os movimentos entre ${e(t.credor)} e ${e(t.dev)}"><td class="l">${e(tsParte(t.credor))}</td><td class="l">${e(tsParte(t.dev))}</td><td>${b(t.saldo)}</td><td class="l">${dBR(t.desde)}</td><td class="${t.atrasado ? 'bad' : ''}">${t.dias}</td><td class="l ${t.atrasado ? 'bad' : ''}">${t.atrasado ? `atrasado (mais de ${c.troco_dias} dias)` : 'no prazo'}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum troco em aberto entre as lojas.</td></tr>') + '</tbody>';
     const abrirPar = (k) => { TS.trocoSel = TS.trocoSel === k ? null : k; if (P().ts_v !== 'troco') dash.setParams({ ts_v: 'troco' }); else renderTesouraria(); };
     tp.querySelectorAll('[data-par]').forEach((r) => { r.addEventListener('click', () => abrirPar(r.dataset.par)); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') abrirPar(r.dataset.par); }); });
     const box = $('#ts-troco-mov'); if (!box || P().ts_v !== 'troco') return;
-    let M = tsTrocoMov().filter((m) => lojasV.includes(m.de) || lojasV.includes(m.para));
+    let M = tsTrocoMov().filter((m) => tsNoFiltro(m.de, lojasV) || tsNoFiltro(m.para, lojasV));
     if (TS.trocoSel) { const [x, y] = TS.trocoSel.split('>'); M = M.filter((m) => (m.de === x && m.para === y) || (m.de === y && m.para === x)); }
     const filtro = TS.trocoFiltro || 'aberto';
     const N = { aberto: M.filter((m) => m.st === 'aberto').length, devolvido: M.filter((m) => m.st === 'devolvido').length, todos: M.length };
     if (filtro !== 'todos') M = M.filter((m) => m.st === filtro || (filtro === 'devolvido' && m.st === 'devolucao'));
     M = M.slice().sort((a, b2) => b2.data.localeCompare(a.data));
     const sit = (m) => m.st === 'devolucao' ? 'devolução de troco recebido antes' : m.st === 'devolvido' ? `devolvido em ${dBR(m.devData)}` : `em aberto há ${m.dias} ${m.dias === 1 ? 'dia' : 'dias'}${m.devolvido > 0.005 ? ` · já voltaram ${b(m.devolvido)} (falta ${b(m.resta)})` : ''}`;
-    box.innerHTML = `<h3>Troco entre lojas, movimento a movimento <span class="per">| ${TS.trocoSel ? `entre ${e(nomeLoja(TS.trocoSel.split('>')[0]))} e ${e(nomeLoja(TS.trocoSel.split('>')[1]))}` : 'todas as lojas do filtro'} · toque num par de lojas acima para filtrar</span></h3>
+    const hj = iso(new Date()), partes = [['ESC', 'Escritório (fundo de troco)'], ...TS_LOJAS().map((l) => [l, nomeLoja(l)])], op = (v) => partes.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${e(t)}</option>`).join('');
+    const planMes = (dash.data('caixa_saldo').data || []).some((r) => r.mes === hj.slice(0, 7));
+    const formTr = `<div class="ts-trform"><h4 class="ts-sub">Registrar movimento de troco <span class="per">| envio ou devolução, de qualquer origem: fundo de troco do escritório, caixa de uma loja ou outra</span></h4>
+      <div class="ac-campos"><label>Data<input type="date" name="tr_data" value="${hj}" max="${hj}"></label><label>Saiu de<select name="tr_de">${op('ESC')}</select></label><label>Foi para<select name="tr_para">${op('')}</select></label>
+        <label>Valor (R$)<input name="tr_valor" inputmode="decimal"></label><label>Em<select name="tr_forma"><option>moedas</option><option>notas</option><option>moedas e notas</option></select></label>
+        <label>Já lançado na planilha de fechamento?<select name="tr_plan"><option value="1"${planMes ? ' selected' : ''}>Sim (não mexe no fundo do escritório)</option><option value="0"${planMes ? '' : ' selected'}>Não</option></select></label>
+        <label>Observação (sem nomes)<input name="tr_obs" maxlength="120"></label></div>
+      <div class="ac-acoes"><button type="button" class="bd-btn-atu" data-trg="1">Registrar</button></div><p class="ac-msg" id="tr-msg">${e(TS.trMsg || '')}</p></div>`;
+    box.innerHTML = `<h3>Troco entre lojas, movimento a movimento <span class="per">| ${TS.trocoSel ? `entre ${e(tsParte(TS.trocoSel.split('>')[0]))} e ${e(tsParte(TS.trocoSel.split('>')[1]))}` : 'todas as lojas do filtro'} · toque num par de lojas acima para filtrar</span></h3>${formTr}
       <div class="ts-chips">${[['aberto', 'Em aberto'], ['devolvido', 'Devolvidos'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="ac-mini" data-tf="${k}" aria-pressed="${filtro === k}">${t} (${N[k]})</button>`).join('')}${TS.trocoSel ? '<button type="button" class="ac-mini" data-tf="limpar">Todas as lojas</button>' : ''}</div>
       <div class="bd-tablewrap"><table class="bd-cards" id="ts-tab-trmov"><thead><tr><th class="l">Data</th><th class="l">Saiu de</th><th class="l">Foi para</th><th>Valor</th><th class="l">Situação</th><th class="l"></th></tr></thead><tbody>
-        ${M.map((m) => `<tr><td class="l">${dBR(m.data)}/${m.data.slice(2, 4)}</td><td class="l">${e(nomeLoja(m.de))}</td><td class="l">${e(nomeLoja(m.para))}</td><td>${b(m.v)}</td><td class="l ${m.atrasado ? 'bad' : ''}">${sit(m)}</td><td class="l"><button type="button" class="ac-mini" data-tsab="${e(m.de + '|' + m.data)}">Abrir o dia</button></td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum movimento neste filtro.</td></tr>'}</tbody></table></div>
+        ${M.map((m) => `<tr><td class="l">${dBR(m.data)}/${m.data.slice(2, 4)}</td><td class="l">${e(tsParte(m.de))}</td><td class="l">${e(tsParte(m.para))}</td><td>${b(m.v)}</td><td class="l ${m.atrasado ? 'bad' : ''}">${sit(m)}</td><td class="l">${m.man ? `registro manual${m.forma ? ' · ' + e(m.forma) : ''}` : `<button type="button" class="ac-mini" data-tsab="${e(m.de + '|' + m.data)}">Abrir o dia</button>`}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum movimento neste filtro.</td></tr>'}</tbody></table></div>
       <p class="bd-note">Vem dos fechamentos da tesouraria (saída "Troco para outra loja" com a loja que recebeu). A devolução é registrada no fechamento da loja que devolve, como troco para a loja que tinha emprestado. Troco das planilhas antigas não diz quem mandou nem quem recebeu e fica no Resumo.</p>`;
     const lb = [...box.querySelectorAll('thead th')].map((th) => th.textContent.trim()); box.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (lb[i]) td.dataset.label = lb[i]; }));
     box.querySelectorAll('[data-tf]').forEach((bt) => bt.addEventListener('click', () => { if (bt.dataset.tf === 'limpar') TS.trocoSel = null; else TS.trocoFiltro = bt.dataset.tf; renderTesouraria(); }));
     box.querySelectorAll('[data-tsab]').forEach((bt) => bt.addEventListener('click', () => { const [l, d] = bt.dataset.tsab.split('|'); TS.sel = { loja: l, data: d }; TS.rasc = null; TS.msg = ''; dash.setParams({ ts_v: 'fech', ts_loja: l, ts_mes: d.slice(0, 7) }); }));
+    const bg = box.querySelector('[data-trg]'); if (bg) bg.onclick = async () => {
+      const g = (k) => box.querySelector(`[name=${k}]`).value, reg = { data: g('tr_data'), de: g('tr_de'), para: g('tr_para'), valor: tsNum(g('tr_valor')), forma: g('tr_forma'), na_planilha: g('tr_plan') === '1', obs: g('tr_obs').trim() };
+      if (!reg.data || !reg.de || !reg.para || reg.de === reg.para || !(reg.valor > 0)) { TS.trMsg = 'Informe a data, de onde saiu, para onde foi (diferentes) e o valor.'; return renderTesouraria(); }
+      try { const m = await acFb(), u = m.auth.currentUser; await m.fs.addDoc(m.fs.collection(m.db, 'painel_troco'), { ...reg, por: acIdDe(u), em: m.fs.serverTimestamp() });
+        const s3 = await m.fs.getDocs(m.fs.collection(m.db, 'painel_troco')); TS.trocoMan = s3.docs.map((x) => ({ id: x.id, ...x.data() })); TS.trMsg = `Registrado: ${tsParte(reg.de)} → ${tsParte(reg.para)}, ${brl2.format(reg.valor)}.`; }
+      catch (er) { TS.trMsg = 'Não registrou: ' + (er && er.code === 'permission-denied' ? 'este login não tem permissão.' : (er && er.message) || er); }
+      renderTesouraria(); };
   }
   // Saldo de caixa: tesouraria do escritório (planilha FECHAMENTO: linha "Inicial" + SALDO C/ MOEDA da última linha) e fundo de troco das
   // lojas (cadastrado pela administração em "Metas de conferência"; o ERP não registra o troco inicial). Total = escritório + lojas.
@@ -9149,6 +9170,7 @@
       for (const x of M) { const v = n(x.moedas) || 0, troco = /TROCO/.test(x.origem || '');
         if (v < 0) sai += -v; else if (v > 0 && (troco || !app.has(x.loja + '|' + x.data))) ent += v; }
       for (const v of app.values()) ent += v;
+      if (r.mes >= TS_FUNDO_DESDE) for (const t of TS.trocoMan || []) if (!t.na_planilha && (t.data || '').startsWith(r.mes) && Number(t.valor)) { if (t.de === 'ESC') sai += Number(t.valor); if (t.para === 'ESC') ent += Number(t.valor); }
       const ant = out[out.length - 1], regra = r.mes >= TS_FUNDO_DESDE && ant;
       const ini = regra ? ant.fim : n(r.inicial_total), notas = d3.sum(M, (x) => (n(x.dinheiro) || 0) - (n(x.saida) || 0));
       const fim = regra ? ini + ent - sai : n(r.final_total);
@@ -9195,7 +9217,7 @@
   function tsEmCaixa(mes, lojas, planilha) {
     const n = (v) => (v === '' || v == null ? 0 : Number(v));
     let v = d3.sum(planilha, (r) => n(r.dinheiro) - n(r.saida));
-    if (TS.estado === 'ok' && TS.mesCarregado === mes) for (const d of Object.values(TS.docs)) if (lojas.includes(d.loja) && d.contado != null) v += Math.max(0, Number(d.contado) - d3.sum(d.saidas || [], (x) => Number(x.valor) || 0));
+    if (TS.estado === 'ok' && TS.mesCarregado === mes) for (const d of Object.values(TS.docs)) if (lojas.includes(d.loja) && tsTemValor(d)) v += Math.max(0, tsTotal(d) - d3.sum(d.saidas || [], (x) => Number(x.valor) || 0));
     return Math.max(0, v);
   }
   // Relatórios do caixa do ERP e extratos de Pix (pasta 18 \ Controle Financeiro Caixa \ Caixas), por loja e dia
@@ -9236,13 +9258,13 @@
     const prox = linhas.slice().reverse().find((o) => o.s === 'atraso' || o.s === 'rec' || o.s === 'rasc' || o.s === 'env');
     ac.innerHTML = (prox ? `<button type="button" class="bd-btn-atu" id="ts-prox">Abrir o próximo a conferir: ${dBR(prox.d)}</button>` : '<span class="bd-note">Nenhum dia pendente nesta loja no mês.</span>') + ' <button type="button" class="bd-btn-atu sec" id="ts-todas">Ver todas as lojas</button>';
     const pixTxt = (o) => o.pix != null && o.bco != null ? (Math.abs(o.bco - o.pix) <= 1 ? 'confere' : `<span class="bad">${brl2.format(o.bco - o.pix)}</span>`) : o.pix ? 'sem extrato' : '—';
-    tab.innerHTML = '<thead><tr><th class="l">Dia</th><th class="l">Situação</th><th class="l">Recebido</th><th>Venda em dinheiro (ERP)</th><th>Sangrias/saídas (ERP)</th><th>Pelo sistema (app)</th><th>Contado (app)</th><th>Diferença</th><th>Pix chave: banco − ERP</th><th>Anexos</th><th class="l"></th></tr></thead><tbody>' +
+    tab.innerHTML = '<thead><tr><th class="l">Dia</th><th class="l">Situação</th><th class="l">Recebido</th><th>Venda em dinheiro (ERP)</th><th>Sangrias/saídas (ERP)</th><th>Pelo sistema (app)</th><th>Dinheiro recebido (app)</th><th>Diferença</th><th>Pix chave: banco − ERP</th><th>Anexos</th><th class="l"></th></tr></thead><tbody>' +
       (linhas.map((o) => { const dif = o.doc && o.doc.diferenca != null ? Number(o.doc.diferenca) : null, dw = new Date(o.d + 'T12:00:00Z').getUTCDay();
-        return `<tr class="${TS.sel && TS.sel.loja === l && TS.sel.data === o.d ? 'sel' : ''}"><td class="l">${dBR(o.d)} ${TS_SEM[dw]}</td><td class="l"><span class="ts-st ${o.s}">${o.s === 'atraso' ? tsAtrasoTxt(l, o.d) : TS_ST[o.s]}</span></td><td class="l">${(() => { const r = tsRecebido(l, o.d, o.doc); return r ? dBR(r) : '—'; })()}</td>
-          <td>${o.e ? brl2.format(o.e.din) : '—'}</td><td>${o.e && o.e.sang ? brl2.format(o.e.sang) + ` (${o.e.qs})` : '—'}</td><td>${o.doc && o.doc.sistema != null ? brl2.format(o.doc.sistema) : '—'}</td><td>${o.doc && o.doc.contado != null ? brl2.format(o.doc.contado) : '—'}</td>
+        return `<tr class="${TS.sel && TS.sel.loja === l && TS.sel.data === o.d ? 'sel' : ''}"><td class="l">${dBR(o.d)} ${TS_SEM[dw]}</td><td class="l"><span class="ts-st ${o.s}">${(() => { const cb = tsCobre(l, o.d); return cb ? `em conjunto com ${dBR(cb.data)}${cb.status === 'conferido' ? ' · conferido' : ''}` : o.s === 'atraso' ? tsAtrasoTxt(l, o.d) : o.doc && o.doc.contado == null && tsParciais(o.doc) ? 'parcial: sangria recebida' : TS_ST[o.s]; })()}</span></td><td class="l">${(() => { const r = tsRecebido(l, o.d, o.doc); return r ? dBR(r) : '—'; })()}</td>
+          <td>${o.e ? brl2.format(o.e.din) : '—'}</td><td>${o.e && o.e.sang ? brl2.format(o.e.sang) + ` (${o.e.qs})` : '—'}</td><td>${o.doc && o.doc.sistema != null ? brl2.format(o.doc.sistema) : '—'}</td><td>${tsTemValor(o.doc) ? brl2.format(tsTotal(o.doc)) : '—'}</td>
           <td class="${dif != null && Math.abs(dif) > tsCfg().tolerancia ? 'bad' : ''}">${dif == null || Math.abs(dif) < 0.005 ? '—' : brl2.format(dif)}</td><td>${pixTxt(o)}</td><td>${o.doc && o.doc.anexos && o.doc.anexos.length ? o.doc.anexos.length : '—'}</td>
           <td class="l"><button type="button" class="ac-mini" data-tsd="${o.d}">${o.s === 'ok' ? 'Ver' : o.doc ? 'Continuar' : 'Preencher'}</button></td></tr>`; }).join('') || '<tr><td class="l" colspan="11">Nenhum dia com relatório do caixa ou fechamento neste mês.</td></tr>') + '</tbody>'; rotular();
-    const abrir = (d) => { TS.sel = { loja: l, data: d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const abrir = (d) => { const cb = tsCobre(l, d); TS.sel = { loja: l, data: cb ? cb.data : d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     tab.querySelectorAll('[data-tsd]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.tsd)));
     const bp = $('#ts-prox'); if (bp) bp.onclick = () => abrir(prox.d);
     $('#ts-todas').onclick = () => { TS.sel = null; TS.rasc = null; dash.setParams({ ts_loja: 'Todas' }); };
@@ -9315,7 +9337,7 @@
     cal.innerHTML = '<thead><tr><th class="l">Loja</th>' + dias.map((d) => `<th class="${tsUtil(d) ? '' : 'ts-nutil'}">${Number(d.slice(8))}<small>${ini[new Date(d + 'T12:00:00Z').getUTCDay()]}</small></th>`).join('') + '</tr></thead><tbody>' + lojasV.map((l) => '<tr><td class="l nm">' + acEsc(l) + '</td>' + dias.map((d) => { const s = tsSituacao(l, d), sel = TS.sel && TS.sel.loja === l && TS.sel.data === d ? ' sel' : '';
       if (s === 'fut' || s === 'dom') return `<td class="${tsUtil(d) ? '' : 'ts-nutil'}"><span class="ts-c ${s}" title="${dBR(d)} · ${s === 'dom' ? 'domingo ou feriado' : 'futuro'}"></span></td>`;
       return `<td class="${tsUtil(d) ? '' : 'ts-nutil'}"><button type="button" class="ts-c ${s}${sel}" data-l="${acEsc(l)}" data-d="${d}" title="${acEsc(nomeLoja(l))} · ${dBR(d)} · ${s === 'atraso' ? tsAtrasoTxt(l, d) : TS_ST[s]}"></button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
-    cal.querySelectorAll('button.ts-c').forEach((b) => b.addEventListener('click', () => { TS.sel = { loja: b.dataset.l, data: b.dataset.d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    cal.querySelectorAll('button.ts-c').forEach((b) => b.addEventListener('click', () => { const cb = tsCobre(b.dataset.l, b.dataset.d); TS.sel = { loja: b.dataset.l, data: cb ? cb.data : b.dataset.d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     // Metas
     const set = (k, t) => $$(`#tesouraria [data-ts="${k}"]`).forEach((e) => { e.textContent = t; });
     let devidos = 0, conf = 0, atras = 0, naoRec = 0;
@@ -9327,7 +9349,7 @@
     const foraTol = docsM.filter((d) => Math.abs(Number(d.diferenca) || 0) > c.tolerancia);
     const semJust = foraTol.filter((d) => !(d.justificativa || '').trim());
     set('dif', String(foraTol.length)); set('dif_sub', `acima de ${brl2.format(c.tolerancia)} · ${semJust.length} sem justificativa`);
-    const tr = tsTroco().filter((t) => lojasV.includes(t.credor) || lojasV.includes(t.dev));
+    const tr = tsTroco().filter((t) => tsNoFiltro(t.credor, lojasV) || tsNoFiltro(t.dev, lojasV));
     set('troco', money(d3.sum(tr, (t) => t.saldo))); set('troco_sub', `${tr.filter((t) => t.atrasado).length} acima de ${c.troco_dias} dias`);
     $('#ts-headline').textContent = atras ? `${atras} ${atras === 1 ? 'caixa atrasado' : 'caixas atrasados'} em ${mesNome(mes)}` : devidos ? `${mesNome(mes)}: ${conf} de ${devidos} caixas conferidos, nenhum atrasado` : `${mesNome(mes)}: nenhum caixa a conferir ainda`;
     $('#ts-comp').textContent = `Metas: o caixa fica atrasado quando passa de ${tsAtrasoDias()} dias da data de hoje sem conferência; diferença acima de ${brl2.format(c.tolerancia)} só fecha com justificativa${c.foto_obrigatoria ? '; foto da folha ou comprovante obrigatória' : ''}; troco devolvido em até ${c.troco_dias} dias. A planilha do mês continua sendo lida em paralelo no resumo.`;
@@ -9336,63 +9358,99 @@
     fillTable($('#ts-tab-pessoa'), [...pes.values()].sort((a, b) => b.n - a.n), [{ cls: 'l nm', fmt: (o) => o.k }, { fmt: (o) => String(o.n) }]);
     tsDias(mes, dias, lojasV, lojaSel); tsForm(); tsCfgRender();
   }
+  // Fechamento em conjunto (um envelope para vários dias: de → data), sangrias recebidas antes do fechamento (parciais) e despesas
+  // pagas no caixa da loja. Recebido = sangrias recebidas + dinheiro do fechamento; esperado = venda em dinheiro no sistema (soma dos
+  // dias) − despesas pagas na loja; diferença = recebido − esperado: sobra ou falta (deste ou de outro dia), sem mudar o total do sistema.
+  function tsErpPeriodo(loja, de, ate) {
+    let o = null, pxE = null, pxB = null; const dias = [], falta = [];
+    if (!TS.erp) return { e: null, pxE, pxB, dias: [ate], falta };
+    for (let x = de && de < ate ? de : ate; x <= ate; x = addD(x, 1)) { dias.push(x); const r = TS.erp.dia.get(loja + '|' + x);
+      if (r) { o = o || { din: 0, sang: 0, qs: 0, tot: 0, caixas: 0, abertos: 0, salvo: null }; o.din += r.din; o.sang += r.sang; o.qs += r.qs; o.tot += r.tot; o.caixas += r.caixas; o.abertos += r.abertos; if (r.salvo && (!o.salvo || r.salvo > o.salvo)) o.salvo = r.salvo; }
+      else if (tsUtil(x)) falta.push(x);
+      const p = TS.erp.pix.get(loja + '|' + x), q = TS.erp.bco.get(loja + '|' + x); if (p != null) pxE = (pxE || 0) + p; if (q != null) pxB = (pxB || 0) + q; }
+    return { e: o, pxE, pxB, dias, falta };
+  }
+  const tsParciais = (d) => d3.sum((d && d.parciais) || [], (p) => Number(p.valor) || 0);
+  const tsTemValor = (d) => !!d && (d.contado != null || tsParciais(d) > 0);
+  const tsTotal = (d) => (d && d.contado != null ? Number(d.contado) : 0) + tsParciais(d);
+  const tsDif = (d) => (d && d.sistema != null && tsTemValor(d) ? tsTotal(d) - (Number(d.sistema) - (Number(d.despesas_loja) || 0)) : null);
+  function tsIdx() {
+    if (TS._idxDe === TS.docs) return TS._idx; const m = new Map();
+    for (const d of Object.values(TS.docs)) if (d.de && d.de < d.data) for (let x = d.de; x < d.data; x = addD(x, 1)) m.set(d.loja + '|' + x, d);
+    TS._idx = m; TS._idxDe = TS.docs; return m;
+  }
+  const tsCobre = (loja, data) => (TS.docs[tsId(loja, data)] ? null : tsIdx().get(loja + '|' + data) || null);
+  const tsParte = (p) => (p === 'ESC' ? 'Escritório (fundo de troco)' : nomeLoja(p));
+  const tsNoFiltro = (p, lojasV) => lojasV.includes(p) || (p === 'ESC' && lojasV.includes('L3'));
   // Roteiro da conferência do caixa de uma loja/dia. "auto" = confere sozinho pelos campos e pelo relatório do ERP; "marcar" = a
   // tesouraria confirma. obrig = precisa estar ok para o caixa ser marcado como conferido; os demais são confrontos informativos.
   function tsChecklist(loja, data, d) {
-    const c = tsCfg(), e = TS.erp && TS.erp.dia.get(loja + '|' + data), pxE = TS.erp && TS.erp.pix.get(loja + '|' + data), pxB = TS.erp && TS.erp.bco.get(loja + '|' + data);
-    const ck = d.checklist || {}, b = (v) => brl2.format(v), dif = d.contado != null && d.sistema != null ? Number(d.contado) - Number(d.sistema) : null;
+    const c = tsCfg(), per = tsErpPeriodo(loja, d.de || data, data), e = per.e, pxE = per.pxE, pxB = per.pxB;
+    const ck = d.checklist || {}, b = (v) => brl2.format(v), dif = tsDif(d), total = tsTotal(d), P = tsParciais(d);
     const somaSai = d3.sum(d.saidas, (x) => Number(x.valor) || 0), temDep = d.saidas.some((x) => x.tipo === 'Depósito' && Number(x.valor));
     const troco = d.saidas.filter((x) => x.tipo === 'Troco para outra loja' && Number(x.valor));
     const L = [
       ['1. Recebimento', 'rec', 'auto', true, !!d.recebido_em, d.recebido_em ? `recebido em ${dBR(d.recebido_em)}` : 'informe a data em que o caixa chegou'],
+      ['1. Recebimento', 'conjunto', 'auto', false, d.de ? per.falta.length === 0 : null, d.de ? `em conjunto de ${dBR(per.dias[0])} a ${dBR(data)} (${per.dias.length} dias)${per.falta.length ? ' · sem relatório do ERP: ' + per.falta.map(dBR).join(', ') : ''}` : 'só este dia'],
       ['1. Recebimento', 'envelope', 'marcar', true, !!ck.envelope, 'envelope ou malote lacrado, com loja, data e caixa identificados'],
       ['1. Recebimento', 'foto', 'auto', !!c.foto_obrigatoria, d.anexos.length > 0, d.anexos.length ? `${d.anexos.length} ${d.anexos.length === 1 ? 'anexo' : 'anexos'}` : 'foto da folha de fechamento da loja e do envelope'],
-      ['2. Contagem', 'contado', 'auto', true, d.contado != null, d.contado != null ? `notas: ${b(Number(d.contado))}` : 'contar as notas e lançar o valor'],
+      ['2. Contagem', 'contado', 'auto', true, d.contado != null, d.contado != null ? `fechamento: ${b(Number(d.contado))}${P ? ` + sangrias recebidas ${b(P)} = ${b(total)}` : ''}` : P ? `só sangrias recebidas (${b(P)}): falta o dinheiro do fechamento` : 'contar as notas do fechamento e lançar o valor'],
       ['2. Contagem', 'moedas', 'auto', true, d.moedas != null, d.moedas != null ? `moedas: ${b(Number(d.moedas))} (entram no fundo de troco do escritório)` : 'contar as moedas (0 se não houver)'],
       ['2. Contagem', 'folha', 'marcar', true, !!ck.folha, 'a contagem bate com o total escrito na folha da loja'],
-      ['3. Confronto com o ERP', 'sistema', 'auto', true, d.sistema != null && (!e || Math.abs(Number(d.sistema) - e.din) < 0.01), e ? `venda em dinheiro no relatório do caixa: ${b(e.din)}${d.sistema != null && Math.abs(Number(d.sistema) - e.din) >= 0.01 ? ` (lançado ${b(Number(d.sistema))})` : ''}` : (d.sistema != null ? 'relatório do caixa ainda não salvo na pasta Caixas: valor informado à mão' : 'informe o dinheiro pelo sistema')],
+      ['3. Confronto com o ERP', 'sistema', 'auto', true, d.sistema != null && (!e || Math.abs(Number(d.sistema) - e.din) < 0.01), e ? `venda em dinheiro no relatório do caixa${per.dias.length > 1 ? ` (soma de ${per.dias.length} dias)` : ''}: ${b(e.din)}${d.sistema != null && Math.abs(Number(d.sistema) - e.din) >= 0.01 ? ` (lançado ${b(Number(d.sistema))})` : ''}` : (d.sistema != null ? 'relatório do caixa ainda não salvo na pasta Caixas: valor informado à mão' : 'informe o dinheiro pelo sistema')],
       ['3. Confronto com o ERP', 'abertos', 'auto', !!e, e ? e.abertos === 0 : null, e ? (e.abertos ? `${e.abertos} ${e.abertos === 1 ? 'caixa' : 'caixas'} sem fechamento no ERP` : `${e.caixas} ${e.caixas === 1 ? 'caixa fechado' : 'caixas fechados'} no ERP`) : 'sem relatório do ERP'],
       ['3. Confronto com o ERP', 'sangrias', 'marcar', !!(e && e.sang > 0), e && e.sang > 0 ? !!ck.sangrias : null, e && e.sang > 0 ? `${e.qs} ${e.qs === 1 ? 'sangria/saída' : 'sangrias/saídas'} no ERP (${b(e.sang)}): conferir os comprovantes` : 'sem sangrias no ERP'],
-      ['3. Confronto com o ERP', 'dif', 'auto', true, dif != null && (Math.abs(dif) <= c.tolerancia || !!d.justificativa), dif == null ? 'falta contado ou sistema' : Math.abs(dif) < 0.005 ? 'sem diferença' : `diferença ${b(dif)}${Math.abs(dif) > c.tolerancia ? (d.justificativa ? ' · justificada' : ` · acima de ${b(c.tolerancia)}: justificar`) : ' · dentro da tolerância'}`],
+      ['3. Confronto com o ERP', 'dif', 'auto', true, dif != null && (Math.abs(dif) <= c.tolerancia || !!d.justificativa), dif == null ? 'falta contado ou sistema' : Math.abs(dif) < 0.005 ? 'sem diferença' : `${dif > 0 ? 'sobra' : 'falta'} de ${b(Math.abs(dif))}${d.dif_ref ? ` (refere-se a ${dBR(d.dif_ref)})` : ''}${Math.abs(dif) > c.tolerancia ? (d.justificativa ? ' · justificada' : ` · acima de ${b(c.tolerancia)}: justificar`) : ' · dentro da tolerância'}`],
       ['3. Confronto com o ERP', 'pix', 'auto', false, pxE != null && pxB != null ? Math.abs(pxB - pxE) <= 1 : null, pxE != null && pxB != null ? `Pix chave: ERP ${b(pxE)} x banco ${b(pxB)}${Math.abs(pxB - pxE) > 1 ? ` · diferença ${b(pxB - pxE)}` : ''}` : 'Pix chave: sem os dois lados (informativo)'],
-      ['4. Destino do dinheiro', 'saidas', 'auto', true, d.contado != null && somaSai <= Number(d.contado) + 0.005, d.contado == null ? 'falta o contado' : somaSai > Number(d.contado) + 0.005 ? `saídas (${b(somaSai)}) maiores que o contado` : Number(d.contado) - somaSai > 0.005 ? `${b(somaSai)} com destino · ${b(Number(d.contado) - somaSai)} fica em caixa (não depositado)` : 'todo o dinheiro com destino'],
+      ['4. Destino do dinheiro', 'saidas', 'auto', true, tsTemValor(d) && somaSai <= total + 0.005, !tsTemValor(d) ? 'falta o dinheiro recebido' : somaSai > total + 0.005 ? `saídas (${b(somaSai)}) maiores que o recebido (${b(total)})` : total - somaSai > 0.005 ? `${b(somaSai)} com destino · ${b(total - somaSai)} fica em caixa (não depositado)` : 'todo o dinheiro com destino'],
       ['4. Destino do dinheiro', 'deposito', 'marcar', temDep, temDep ? !!ck.deposito : null, temDep ? 'comprovante do depósito anexado' : 'sem depósito'],
       ['4. Destino do dinheiro', 'troco', 'auto', troco.length > 0, troco.length ? troco.every((x) => x.loja_destino) : null, troco.length ? `troco para ${troco.map((x) => x.loja_destino || '?').join(', ')}` : 'sem troco para outra loja'],
     ];
     return L.map(([grupo, id, tipo, obrig, ok, det]) => ({ grupo, id, tipo, obrig, ok, det }));
   }
-  const TS_CK_TXT = { rec: 'Caixa recebido da loja', envelope: 'Envelope conferido', foto: 'Foto/comprovante anexado', contado: 'Notas contadas', moedas: 'Moedas contadas', folha: 'Contagem = folha da loja',
-    sistema: 'Dinheiro pelo sistema = relatório do caixa (ERP)', abertos: 'Caixas fechados no ERP', sangrias: 'Sangrias conferidas com os comprovantes', dif: 'Diferença dentro da tolerância ou justificada',
+  const TS_CK_TXT = { conjunto: 'Dias do fechamento', rec: 'Caixa recebido da loja', envelope: 'Envelope conferido', foto: 'Foto/comprovante anexado', contado: 'Dinheiro do fechamento contado', moedas: 'Moedas contadas', folha: 'Contagem = folha da loja',
+    sistema: 'Venda em dinheiro no sistema = relatório do caixa (ERP)', abertos: 'Caixas fechados no ERP', sangrias: 'Sangrias conferidas com os comprovantes', dif: 'Sobra ou falta dentro da tolerância ou justificada',
     pix: 'Pix chave: ERP x banco', saidas: 'Destino de todo o dinheiro lançado', deposito: 'Comprovante de depósito', troco: 'Troco com a loja que recebeu' };
   // Formulário de uma loja/dia
   function tsForm() {
     const box = $('#ts-form');
     if (!TS.sel) { box.hidden = true; return; }
     const { loja, data } = TS.sel, c = tsCfg(), d0 = TS.docs[tsId(loja, data)] || {};
-    const d = TS.rasc || (TS.rasc = JSON.parse(JSON.stringify({ sistema: d0.sistema ?? null, contado: d0.contado ?? null, moedas: d0.moedas ?? null, saidas: d0.saidas || [], justificativa: d0.justificativa || '', obs: d0.obs || '', anexos: d0.anexos || [], recebido_em: d0.recebido_em || tsRecebido(loja, data, null) || '', checklist: d0.checklist || {} })));
+    const d = TS.rasc || (TS.rasc = JSON.parse(JSON.stringify({ sistema: d0.sistema ?? null, contado: d0.contado ?? null, moedas: d0.moedas ?? null, saidas: d0.saidas || [], justificativa: d0.justificativa || '', obs: d0.obs || '', anexos: d0.anexos || [], recebido_em: d0.recebido_em || tsRecebido(loja, data, null) || '', checklist: d0.checklist || {},
+      de: d0.de || '', parciais: d0.parciais || [], despesas_loja: d0.despesas_loja ?? null, dif_ref: d0.dif_ref || '' })));
+    if (!d.parciais) d.parciais = [];
     if (!d.checklist) d.checklist = {};
-    const e = TS.erp && TS.erp.dia.get(loja + '|' + data), pxE = TS.erp && TS.erp.pix.get(loja + '|' + data), pxB = TS.erp && TS.erp.bco.get(loja + '|' + data);
-    if (d.sistema == null && e && !TS.rasc._erp) { d.sistema = Math.round(e.din * 100) / 100; TS.rasc._erp = true; }   // sugestão: venda em dinheiro do relatório do caixa
-    const dif = d.contado != null && d.sistema != null ? Number(d.contado) - Number(d.sistema) : null;
+    const per = tsErpPeriodo(loja, d.de || data, data), e = per.e, pxE = per.pxE, pxB = per.pxB;
+    // sugestão: venda em dinheiro do relatório do caixa (soma dos dias no fechamento em conjunto); some se a tesouraria digitar outro valor
+    if (e) { const sug = Math.round(e.din * 100) / 100; if (d.sistema == null || (d._sug != null && Math.abs(Number(d.sistema) - d._sug) < 0.005)) d.sistema = sug; d._sug = sug; }
+    const dif = tsDif(d), total = tsTotal(d), P = tsParciais(d);
+    // dias anteriores com relatório do caixa e sem fechamento: sugestão de fechamento em conjunto
+    let junt = null; if (!d.de) for (let x = addD(data, -1), k = 0; k < 7; x = addD(x, -1), k++) { if (TS.docs[tsId(loja, x)] || tsCobre(loja, x)) break; if (TS.erp && TS.erp.dia.has(loja + '|' + x)) junt = x; else if (tsUtil(x)) break; }
     const limiteF = addD(data, tsAtrasoDias());
     const ev = tsEnvio(loja, data);
     const envBox = ev ? `<div class="ts-erp"><b>Envio da loja (checklist):</b> ${ev.enviado ? 'caixa enviado' : `<b class="bad">caixa não enviado</b>${ev.motivo ? ' · ' + acEsc(ev.motivo) : ''}`}${ev.enviado_em && ev.enviado_em.toDate ? ' em ' + dBR(iso(ev.enviado_em.toDate())) + ' ' + ev.enviado_em.toDate().toTimeString().slice(0, 5) : ''}
         ${(ev.fotos || []).length ? ' · fotos: ' + ev.fotos.map((a, i) => `<a href="#" data-ts="verenv" data-i="${i}">${i + 1}</a>`).join(' ') : ' · sem foto'}
         ${(ev.troco || []).filter((t) => Number(t.valor)).length ? '<br><b>Troco informado pela loja:</b> ' + ev.troco.filter((t) => Number(t.valor)).map((t) => `${t.sentido === 'recebido' ? 'recebeu de' : 'enviou para'} ${acEsc(t.loja || '?')} ${brl2.format(Number(t.valor))}`).join(' · ') : ''}
         ${ev.obs ? '<br>' + acEsc(ev.obs) : ''}${ev.recebido_em ? `<br>Recebido pela tesouraria em ${dBR(ev.recebido_em)}` : ''}</div>` : '';
-    const erpBox = envBox + `<div class="ts-erp"><b>Prazo:</b> conferir até <b>${dBR(limiteF)}</b> (${tsAtrasoDias()} dias depois do caixa)${d.recebido_em ? ` · recebido em ${dBR(d.recebido_em)}` : ''}${e && e.salvo ? ` · relatório do ERP salvo em ${dBR(e.salvo)}` : ''}<br>${e ? `<b>Relatório do caixa no ERP:</b> venda em dinheiro ${brl2.format(e.din)} · sangrias/saídas ${brl2.format(e.sang)}${e.qs ? ` (${e.qs})` : ''} · ${e.caixas} ${e.caixas === 1 ? 'caixa' : 'caixas'}${e.abertos ? ` · <b class="bad">${e.abertos} sem fechamento no ERP</b>` : ''} · total vendido ${brl2.format(e.tot)}` : 'Relatório do caixa deste dia ainda não salvo na pasta Caixas.'}${pxE != null || pxB != null ? `<br><b>Pix chave CNPJ:</b> ERP ${pxE != null ? brl2.format(pxE) : '—'} · banco ${pxB != null ? brl2.format(pxB) : 'sem extrato'}${pxE != null && pxB != null ? (Math.abs(pxB - pxE) <= 1 ? ' · confere' : ` · <b class="bad">diferença ${brl2.format(pxB - pxE)}</b>`) : ''}` : ''}</div>`;
+    const erpBox = envBox + `<div class="ts-erp"><b>Prazo:</b> conferir até <b>${dBR(limiteF)}</b> (${tsAtrasoDias()} dias depois do caixa)${d.recebido_em ? ` · recebido em ${dBR(d.recebido_em)}` : ''}${e && e.salvo ? ` · relatório do ERP salvo em ${dBR(e.salvo)}` : ''}<br>${e ? `<b>Relatório do caixa no ERP${per.dias.length > 1 ? ` (${dBR(per.dias[0])} a ${dBR(data)})` : ''}:</b> venda em dinheiro ${brl2.format(e.din)} · sangrias/saídas ${brl2.format(e.sang)}${e.qs ? ` (${e.qs})` : ''} · ${e.caixas} ${e.caixas === 1 ? 'caixa' : 'caixas'}${e.abertos ? ` · <b class="bad">${e.abertos} sem fechamento no ERP</b>` : ''} · total vendido ${brl2.format(e.tot)}` : 'Relatório do caixa deste dia ainda não salvo na pasta Caixas.'}${pxE != null || pxB != null ? `<br><b>Pix chave CNPJ:</b> ERP ${pxE != null ? brl2.format(pxE) : '—'} · banco ${pxB != null ? brl2.format(pxB) : 'sem extrato'}${pxE != null && pxB != null ? (Math.abs(pxB - pxE) <= 1 ? ' · confere' : ` · <b class="bad">diferença ${brl2.format(pxB - pxE)}</b>`) : ''}` : ''}</div>`;
     const somaSai = d3.sum(d.saidas, (s) => Number(s.valor) || 0);
     const conferido = d0.status === 'conferido';
     const opLojas = (v) => TS_LOJAS().concat(UNIDADES.filter((l) => !TS_LOJAS().includes(l) && l !== 'L6')).filter((l) => l !== loja).map((l) => `<option value="${l}"${l === v ? ' selected' : ''}>${l}</option>`).join('');
     box.innerHTML = `<h3>${acEsc(nomeLoja(loja))} · ${dBR(data)}/${data.slice(0, 4)} <span class="per">| ${conferido ? `conferido${d0.conferido_sigla ? ' por ' + acEsc(d0.conferido_sigla) : ''}` : d0.status ? 'em preenchimento' : 'novo fechamento'}${d0.origem === 'planilha' ? ' · pré-preenchido da planilha de dezembro: confira os valores e anexe a foto' : ''}${d0.planilha_finalizado ? ' (já finalizado na planilha)' : ''}</span></h3>
       ${erpBox}
       <div class="ac-campos">
-        <label>Dinheiro pelo sistema (R$)${e && d.sistema != null && Math.abs(Number(d.sistema) - e.din) < 0.005 ? ' · do ERP' : ''}<input name="sistema" inputmode="decimal" value="${tsFmt(d.sistema)}"></label>
-        <label>Dinheiro contado (R$)<input name="contado" inputmode="decimal" value="${tsFmt(d.contado)}"></label>
+        <label>Fechamento em conjunto desde (opcional)<input type="date" name="de" value="${acEsc(d.de || '')}" max="${addD(data, -1)}">${junt ? `<button type="button" class="ac-mini" data-ts="juntar" data-de="${junt}">Juntar desde ${dBR(junt)}</button>` : ''}</label>
+        <label>Venda em dinheiro no sistema (R$)${e && d.sistema != null && Math.abs(Number(d.sistema) - e.din) < 0.005 ? ` · do ERP${per.dias.length > 1 ? `, soma de ${per.dias.length} dias` : ''}` : ''}<input name="sistema" inputmode="decimal" value="${tsFmt(d.sistema)}"></label>
+        <label>Despesas pagas no caixa da loja (R$)<input name="despesas_loja" inputmode="decimal" value="${tsFmt(d.despesas_loja)}" placeholder="sangrias com comprovante"></label>
+        <label>Dinheiro do fechamento (envelope, R$)<input name="contado" inputmode="decimal" value="${tsFmt(d.contado)}"></label>
         <label>Moedas / troco no caixa (R$)<input name="moedas" inputmode="decimal" value="${tsFmt(d.moedas)}"></label>
         <label>Caixa recebido na tesouraria em<input type="date" name="recebido_em" value="${acEsc(d.recebido_em || '')}" max="${iso(new Date())}">${d.recebido_em ? '' : '<button type="button" class="ac-mini" data-ts="recebihoje">Recebido hoje</button>'}</label>
-        <label>Diferença (contado − sistema)<input value="${dif == null ? '' : tsFmt(dif)}" disabled class="${dif != null && Math.abs(dif) > c.tolerancia ? 'ts-ruim' : ''}"></label>
+        <label>${dif == null ? 'Sobra ou falta' : dif > 0.005 ? 'Sobra' : dif < -0.005 ? 'Falta' : 'Sem diferença'} (recebido − esperado)<input value="${dif == null ? '' : tsFmt(dif)}" disabled class="${dif != null && Math.abs(dif) > c.tolerancia ? 'ts-ruim' : ''}"></label>
       </div>
+      <p class="bd-note">Recebido ${brl2.format(total)} = sangrias recebidas ${brl2.format(P)} + fechamento ${brl2.format(Number(d.contado) || 0)} · esperado ${d.sistema != null ? brl2.format(Number(d.sistema) - (Number(d.despesas_loja) || 0)) : '—'} (venda em dinheiro − despesas pagas na loja). A diferença é sobra ou falta deste fechamento (ou de outro dia, se informado) e não muda o total do sistema.</p>
+      <h4 class="ts-sub">Sangrias recebidas antes do fechamento <span class="per">| caixa do dia ainda em andamento: lance cada sangria que chegou; ela entra no recebido quando o fechamento completo for lançado</span></h4>
+      <div id="ts-parciais">${d.parciais.map((p, i) => `<div class="ts-parc" data-p="${i}"><input name="p_valor" inputmode="decimal" placeholder="Valor" value="${tsFmt(p.valor)}"><input type="date" name="p_data" value="${acEsc(p.recebido_em || '')}" max="${iso(new Date())}"><button type="button" class="ac-mini" data-ts="tirarparc" data-i="${i}">Tirar</button></div>`).join('') || '<span class="bd-note">Nenhuma sangria recebida antes do fechamento.</span>'}</div>
+      <div class="ac-acoes"><button type="button" class="ac-mini" data-ts="maisparc">+ Sangria recebida</button></div>
       <h4 class="ts-sub">Saídas do dinheiro <span class="per">| total ${brl2.format(somaSai)}</span></h4>
       <div id="ts-saidas">${d.saidas.map((s, i) => `<div class="ts-linha" data-i="${i}">
           <select name="tipo">${TS_TIPOS.map((t) => `<option${t === s.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>
@@ -9400,6 +9458,7 @@
           ${s.tipo === 'Troco para outra loja' ? `<select name="loja_destino"><option value="">Loja que recebeu</option>${opLojas(s.loja_destino)}</select>` : ''}
           <button type="button" class="ac-mini" data-ts="tirar" data-i="${i}">Tirar</button></div>`).join('')}</div>
       <div class="ac-acoes"><button type="button" class="ac-mini" data-ts="mais">+ Saída</button></div>
+      ${dif != null && Math.abs(dif) > 0.005 ? `<label class="ts-just">A sobra ou falta se refere a outro dia? (opcional)<input type="date" name="dif_ref" value="${acEsc(d.dif_ref || '')}" max="${iso(new Date())}"></label>` : ''}
       ${dif != null && Math.abs(dif) > c.tolerancia ? `<label class="ts-just">Justificativa da diferença (obrigatória acima de ${brl2.format(c.tolerancia)})<textarea name="justificativa" rows="2" maxlength="300">${acEsc(d.justificativa)}</textarea></label>` : ''}
       <label class="ts-just">Observação (sem nomes de pessoas)<textarea name="obs" rows="2" maxlength="300">${acEsc(d.obs)}</textarea></label>
       <h4 class="ts-sub">Fotos e arquivos <span class="per">| folha de fechamento, comprovante de depósito, extrato${c.foto_obrigatoria ? ' · pelo menos 1 para conferir' : ''}</span></h4>
@@ -9413,12 +9472,18 @@
       <div class="ac-acoes"><button type="button" class="bd-btn-atu sec" data-ts="salvar">Salvar</button><button type="button" class="bd-btn-atu" data-ts="conferir">${conferido ? 'Salvar e manter conferido' : 'Marcar como conferido'}</button><button type="button" class="bd-btn-atu sec" data-ts="fechar">Fechar</button></div>`;
     box.hidden = false;
     const ler = () => { const f = box; d.sistema = tsNum(f.querySelector('[name=sistema]').value); d.contado = tsNum(f.querySelector('[name=contado]').value); d.moedas = tsNum(f.querySelector('[name=moedas]').value); d.recebido_em = f.querySelector('[name=recebido_em]').value || '';
+      d.de = f.querySelector('[name=de]').value || ''; if (d.de && d.de >= data) d.de = ''; d.despesas_loja = tsNum(f.querySelector('[name=despesas_loja]').value);
+      f.querySelectorAll('.ts-parc').forEach((ln) => { const p = d.parciais[Number(ln.dataset.p)]; p.valor = tsNum(ln.querySelector('[name=p_valor]').value); p.recebido_em = ln.querySelector('[name=p_data]').value || ''; });
+      const dr = f.querySelector('[name=dif_ref]'); d.dif_ref = dr ? dr.value || '' : '';
       f.querySelectorAll('.ts-linha').forEach((ln) => { const s = d.saidas[Number(ln.dataset.i)]; s.tipo = ln.querySelector('[name=tipo]').value; s.valor = tsNum(ln.querySelector('[name=valor]').value); const ld = ln.querySelector('[name=loja_destino]'); s.loja_destino = ld ? ld.value : (s.tipo === 'Troco para outra loja' ? s.loja_destino || '' : ''); });
       const j = f.querySelector('[name=justificativa]'); if (j) d.justificativa = j.value.trim(); d.obs = f.querySelector('[name=obs]').value.trim();
       f.querySelectorAll('[data-ck]').forEach((cb) => { d.checklist[cb.dataset.ck] = cb.checked; }); };
     box.querySelectorAll('input:not([type=file]), select').forEach((el) => el.addEventListener('change', () => { ler(); tsForm(); }));
     box.querySelectorAll('[data-ts]').forEach((b) => b.addEventListener('click', async (ev) => {
       const a = b.dataset.ts, i = Number(b.dataset.i); ev.preventDefault(); ler();
+      if (a === 'maisparc') { d.parciais.push({ valor: null, recebido_em: iso(new Date()) }); return tsForm(); }
+      if (a === 'tirarparc') { d.parciais.splice(i, 1); return tsForm(); }
+      if (a === 'juntar') { d.de = b.dataset.de; return tsForm(); }
       if (a === 'recebihoje') { d.recebido_em = iso(new Date()); return tsForm(); }
       if (a === 'verenv') { try { const m = await acFb(), f0 = (tsEnvio(loja, data).fotos || [])[i]; window.open(await m.st.getDownloadURL(m.st.ref(m.storage, f0.caminho)), '_blank'); } catch (e) { TS.msg = 'Não abriu a foto: ' + (e.message || e); tsForm(); } return; }
       if (a === 'mais') { d.saidas.push({ tipo: 'Depósito', valor: null, loja_destino: '' }); return tsForm(); }
@@ -9447,7 +9512,7 @@
   }
   async function tsGravar(conferir) {
     const { loja, data } = TS.sel, d = TS.rasc, c = tsCfg();
-    const dif = d.contado != null && d.sistema != null ? Math.round((Number(d.contado) - Number(d.sistema)) * 100) / 100 : null;
+    const dif0 = tsDif(d), dif = dif0 == null ? null : Math.round(dif0 * 100) / 100;
     if (conferir) {
       const falta = tsChecklist(loja, data, d).filter((i) => i.obrig && !i.ok).map((i) => TS_CK_TXT[i.id].toLowerCase());
       if (falta.length) { TS.msg = 'Para conferir falta: ' + falta.join(', ') + '.'; return tsForm(); }
@@ -9456,7 +9521,8 @@
       const m = await acFb(), u = m.auth.currentUser, { fs, db } = m, d0 = TS.docs[tsId(loja, data)] || {};
       const reg = { loja, data, mes: data.slice(0, 7), sistema: d.sistema, contado: d.contado, moedas: d.moedas, diferenca: dif,
         saidas: d.saidas.filter((s) => Number(s.valor)).map((s) => ({ tipo: s.tipo, valor: Number(s.valor), loja_destino: s.tipo === 'Troco para outra loja' ? s.loja_destino || '' : '' })),
-        recebido_em: d.recebido_em || '', checklist: d.checklist || {}, tem_troco: d.saidas.some((s) => s.tipo === 'Troco para outra loja' && Number(s.valor)), justificativa: d.justificativa || '', obs: d.obs || '', anexos: d.anexos,
+        recebido_em: d.recebido_em || '', checklist: d.checklist || {}, de: d.de || '', despesas_loja: d.despesas_loja ?? null, dif_ref: d.dif_ref || '',
+        parciais: (d.parciais || []).filter((p) => Number(p.valor)).map((p) => ({ valor: Number(p.valor), recebido_em: p.recebido_em || '' })), tem_troco: d.saidas.some((s) => s.tipo === 'Troco para outra loja' && Number(s.valor)), justificativa: d.justificativa || '', obs: d.obs || '', anexos: d.anexos,
         status: conferir || d0.status === 'conferido' ? 'conferido' : 'rascunho', atualizado_por: acIdDe(u), atualizado_em: fs.serverTimestamp() };
       if (conferir && d0.status !== 'conferido') Object.assign(reg, { conferido_por: acIdDe(u), conferido_sigla: tsSigla(u), conferido_em: fs.serverTimestamp(), conferido_em_dia: iso(new Date()) });
       await fs.setDoc(fs.doc(db, 'painel_tesouraria', tsId(loja, data)), reg, { merge: true });
