@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218181126';</script>
+<script>window.BIN_BUILD = '20261218185453';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9615,8 +9615,10 @@
     for (const r of dd('despesas_cod')) {
       if (idx(r.mes) < 0 || !PV_LOJAS.includes(r.loja) || !lojaLiberada(r.loja)) continue;
       const c = cad.get(r.codigo); if (!c || PV_FOLHA.test(c.despesa) || (c.provisao || "").startsWith("fora")) continue;   // fora: folha, despesas por dia e pontuais
-      const k = r.loja + '|' + r.codigo; let o = por.get(k); if (!o) { o = { loja: r.loja, cod: r.codigo, nome: c.despesa, depto: c.departamento, pg: [] }; por.set(k, o); }
-      o.pg.push({ m: r.mes, i: idx(r.mes), v: n(r.valor), dia: Number(r.dia_venc) || null });
+      // uma linha por conta (luz da loja e da casa, dois contratos de internet...): cada uma com valor, recorrência e vencimento próprios
+      const conta = r.conta || '', k = r.loja + '|' + r.codigo + '|' + conta; let o = por.get(k);
+      if (!o) { o = { loja: r.loja, cod: r.codigo, conta, nome: c.despesa + (conta ? ` (${/^CONTA \d/.test(conta) ? conta.toLowerCase() : conta.toLowerCase()})` : ''), depto: c.departamento, pg: [] }; por.set(k, o); }
+      o.pg.push({ m: r.mes, i: idx(r.mes), v: n(r.valor), dia: Number(r.dia_venc) || null, diaUlt: Number(r.dia_ultimo) || Number(r.dia_venc) || null });
     }
     const prox = addMes(MES_CORRENTE, 1), L = [];
     for (const o of por.values()) {
@@ -9627,11 +9629,10 @@
       else if (g === 2 && nPg >= 4) per = 2; else if (g === 3 && nPg >= 3) per = 3; else if (g === 6 && nPg >= 2) per = 6;
       if (!per || ult < 11 - per) continue;   // sem recorrência ou parou de ser pago
       const ult6 = pg.slice(-6).map((p) => p.v), media = d3.mean(ult6), vari = media ? (d3.max(ult6) - d3.min(ult6)) / media : 1;
-      const cont = {}; for (const p of pg.slice(-6)) if (p.dia) cont[p.dia] = (cont[p.dia] || 0) + 1;
-      const dia = Number(Object.keys(cont).sort((a, b) => cont[b] - cont[a] || b - a)[0]) || 10;
+      const dia = pg[nPg - 1].diaUlt || pg[nPg - 1].dia || 10;   // os vencimentos mudam: vale o do último pagamento desta conta
       let venc = addMes(meses[ult], per); while (venc < prox) venc = addMes(venc, per);   // próximo vencimento a partir do mês que vem
       const fim = Number(fimMes(venc).slice(8)), dv = `${venc}-${String(Math.min(dia, fim)).padStart(2, '0')}`;
-      L.push({ ...o, per, rec: PV_REC[per], valor: Math.ceil(media), fixo: nPg >= 3 && vari <= 0.02, parcelas: 12 / per, venc: dv, doc: `DOC${o.cod}_${venc.slice(5, 7)}${venc.slice(2, 4)}${pvNum(o.loja)}`, nPg });
+      L.push({ ...o, per, rec: PV_REC[per], valor: Math.ceil(media), fixo: nPg >= 3 && vari <= 0.02, parcelas: 12 / per, venc: dv, doc: `DOC${o.cod}_${venc.slice(5, 7)}${venc.slice(2, 4)}${pvNum(o.loja)}${o.conta ? o.conta.replace(/^CONTA (\d)/, 'C$1') : ''}`, nPg });
     }
     L.sort((a, b) => a.depto.localeCompare(b.depto) || PV_LOJAS.indexOf(a.loja) - PV_LOJAS.indexOf(b.loja) || a.venc.localeCompare(b.venc) || a.nome.localeCompare(b.nome));
     return { L, meses, prox };
@@ -9685,8 +9686,8 @@
       const res = { nome: 'Resumo por loja', cab: 3, filtro: false, larg: [12, 9, 34, 12, ...PV_LOJAS.flatMap(() => [7, 11]), 12],
         linhas: [titulo(`Provisões · média dos últimos 6 pagamentos, arredondada para cima · ${mesNome(D.meses[0])} a ${mesNome(D.meses[D.meses.length - 1])}`), [],
           (() => { const l = ['Departamento', 'Código', 'Despesa', 'Recorrência', ...PV_LOJAS.flatMap((lj) => [`${lj} dia`, `${lj} R$`])]; l._st = l.map(() => 1); return l; })()] };
-      const chaves = [...new Set(D.L.map((o) => o.depto + '|' + o.cod))];
-      for (const k of chaves) { const R = D.L.filter((o) => o.depto + '|' + o.cod === k), o0 = R[0];
+      const chaves = [...new Set(D.L.map((o) => o.depto + '|' + o.cod + '|' + o.conta))];
+      for (const k of chaves) { const R = D.L.filter((o) => o.depto + '|' + o.cod + '|' + o.conta === k), o0 = R[0];
         const l = [o0.depto, Number(o0.cod), o0.nome, [...new Set(R.map((o) => o.rec))].join('/'), ...PV_LOJAS.flatMap((lj) => { const o = R.find((x) => x.loja === lj); return o ? [Number(o.venc.slice(8)), o.valor] : ['', '']; })];
         l._st = l.map((v, i) => (i >= 4 && i % 2 === 1 ? 2 : 0)); res.linhas.push(l); }
       const blob = pvXlsx([res, ...abas]), a = document.createElement('a');
