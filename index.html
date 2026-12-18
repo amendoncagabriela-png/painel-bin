@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218112720';</script>
+<script>window.BIN_BUILD = '20261218112909';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3017,7 +3017,7 @@
         </div>
         <div class="bd-card ts-so-fech">
           <h3>Calendário de conferência <span class="per">| toque num dia para preencher ou conferir</span></h3>
-          <div class="ts-leg"><span class="ts-c ok"></span>conferido <span class="ts-c rasc"></span>em preenchimento <span class="ts-c rec"></span>recebido, a conferir <span class="ts-c env"></span>enviado pela loja <span class="ts-c sem"></span>aguardando o caixa (até 2 dias úteis) <span class="ts-c atraso"></span>atrasado <span class="ts-c dom"></span>domingo ou feriado</div>
+          <div class="ts-leg"><span class="ts-c ok"></span>conferido <span class="ts-c rasc"></span>em preenchimento <span class="ts-c rec"></span>recebido, a conferir <span class="ts-c env"></span>enviado pela loja <span class="ts-c sem"></span>aguardando o caixa <span class="ts-c atraso"></span>atrasado <span class="ts-c dom"></span>domingo ou feriado</div>
           <div class="bd-tablewrap"><table class="ts-cal" id="ts-cal"></table></div>
         </div>
         <div class="bd-card ts-so-fech" id="ts-form" hidden></div>
@@ -3032,7 +3032,7 @@
           <div class="bd-tablewrap"><table id="ts-tab-pessoa" class="bd-cards"><thead><tr><th class="l">Conferente</th><th>Caixas conferidos</th></tr></thead><tbody></tbody></table></div>
         </div>
         <details class="bd-card ts-so-fech" id="ts-cfg-card">
-          <summary>Metas de conferência e fundos de troco <span class="per">| envio da loja, prazo da tesouraria, tolerância, foto, troco e o fundo de troco de cada loja (só a administração altera)</span></summary>
+          <summary>Metas de conferência e fundos de troco <span class="per">| dias para atraso, tolerância, foto, troco e o fundo de troco de cada loja (só a administração altera)</span></summary>
           <div id="ts-cfg"></div>
         </details>
       </div>
@@ -9033,10 +9033,10 @@
   // Envio do caixa pela loja, registrado no checklist (lojas/{loja do checklist}/caixas/{AAAA-MM-DD}): enviado sim/não, fotos, troco
   const TS_CK = { L2: 'xOItpsgAK97qRz37Hy3q', L3: 'LCfF1fSSZ9i8yKkcoTgV', L4: '1mpMF1ULWD5Xk5yNh04U', L5: 'TpuONODMc1CT9I7SNZFN', 'L7/L10': 'RhzLUvcoOdM2ngNFoqPp', L8: 'kwn9M4zNloz8ELRQcn4o', L9: 'MvosHFRNEvrAfPF2FUWQ' };
   const TS = { envios: {}, docs: {}, mesCarregado: null, todosTroco: null, cfg: null, estado: '', ocupado: false, sel: null, msg: '', rasc: null };
-  // Prazo em dois tempos (dias úteis = segunda a sábado, sem feriados nacionais): a loja fecha o caixa no ERP no dia seguinte e o
-  // envia até envio_dias úteis depois do dia (D+2); a tesouraria confere até prazo_dias úteis depois de receber. "No prazo" mede a
-  // tesouraria (a partir do recebimento); o atraso da loja aparece à parte ("caixa da loja atrasado").
-  const TS_CFG0 = { prazo_dias: 1, envio_dias: 2, tolerancia: 10, foto_obrigatoria: true, troco_dias: 7, inicio: '2026-12-17' };
+  // Dias úteis (segunda a sábado, sem feriados nacionais): usados para marcar domingo/feriado sem movimento no calendário.
+  // Regra atual (18/12/2026): o caixa fica atrasado quando não foi conferido e tem mais de atraso_dias dias corridos (padrão 2) da data de hoje.
+  const TS_CFG0 = { atraso_dias: 2, tolerancia: 10, foto_obrigatoria: true, troco_dias: 7, inicio: '2026-12-17' };
+  const tsAtrasoDias = () => { const c = tsCfg(); return c.atraso_dias != null ? Number(c.atraso_dias) : 2; };
   const TS_FERIADOS = new Set(['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25']);
   const tsUtil = (d) => new Date(d + 'T12:00:00Z').getUTCDay() !== 0 && !TS_FERIADOS.has(d.slice(5));
   const tsMaisUteis = (d, k) => { let x = d; for (let i = 0; i < k;) { x = addD(x, 1); if (tsUtil(x)) i++; } return x; };
@@ -9074,17 +9074,16 @@
   // Situação de uma loja/dia para o calendário e as metas
   function tsSituacao(loja, data) {
     const c = tsCfg(), d = TS.docs[tsId(loja, data)], hoje = iso(new Date()), temErp = !!(TS.erp && TS.erp.dia.has(loja + '|' + data));
-    const envio = tsMaisUteis(data, c.envio_dias), rec = tsRecebido(loja, data, d), limite = tsMaisUteis(rec || envio, c.prazo_dias), conta = data >= c.inicio;
+    const rec = tsRecebido(loja, data, d), conta = data >= c.inicio;
     if (d && d.status === 'conferido') return 'ok';                         // conferido: dentro ou fora do prazo não importa
     if (data > hoje) return 'fut';
     const ev = tsEnvio(loja, data);
     if (!d && !temErp && !ev && !tsUtil(data)) return 'dom';                // domingo ou feriado sem movimento
-    if (conta && !d && !rec && hoje > envio) return 'atraso';               // mais de 2 dias (úteis): não recebido nem iniciado
-    if (conta && (d || rec) && hoje > limite) return 'atraso';              // recebido ou iniciado e não conferido no prazo
+    if (conta && tsDiasEntre(data, hoje) > tsAtrasoDias()) return 'atraso';   // mais de 2 dias corridos e não conferido
     if (d) return 'rasc';
     if (rec) return 'rec';                                                  // recebido (informado, marcado no checklist ou relatório do ERP salvo)
     if (ev && ev.enviado) return 'env';                                     // a loja marcou no checklist: a caminho da tesouraria
-    return 'sem';                                                           // ainda dentro dos 2 dias
+    return 'sem';                                                           // aguardando o caixa
   }
   // Troco entre lojas: cada saída "Troco para outra loja" é um movimento de A para B. Um movimento de B para A devolve primeiro o troco
   // mais antigo que A mandou para B; o que sobra vira troco novo de B para A. Situação: em aberto (com o que já voltou), devolvido ou devolução.
@@ -9319,7 +9318,7 @@
     let devidos = 0, conf = 0, atras = 0, naoRec = 0;
     for (const l of lojasV) for (const d of dias) { if (d < c.inicio) continue; const s = tsSituacao(l, d); if (s === 'fut' || s === 'dom' || s === 'sem') continue; devidos++; if (s === 'ok') conf++; if (s === 'atraso') { atras++; if (tsAtrasoTxt(l, d) === 'atrasado: não recebido') naoRec++; } }
     set('prazo', devidos ? pct0(conf / devidos) : '—'); set('prazo_sub', `${conf} de ${devidos} caixas conferidos no mês`);
-    set('atraso', String(atras)); set('atraso_sub', `${naoRec} não recebidos nem iniciados há mais de ${c.envio_dias} dias úteis · ${atras - naoRec} recebidos e sem conferência depois de ${c.prazo_dias} ${c.prazo_dias === 1 ? 'dia útil' : 'dias úteis'}`);
+    set('atraso', String(atras)); set('atraso_sub', `mais de ${tsAtrasoDias()} dias sem conferência · ${naoRec} não recebidos · ${atras - naoRec} recebidos ou iniciados`);
     const emCx = tsEmCaixa(mes, lojasV, []); { const k = $('#tesouraria [data-ts="caixa"]'); if (k) { k.closest('.bd-kpi').hidden = emCx < 0.5; set('caixa', money(emCx)); } }
     const docsM = Object.values(TS.docs).filter((d) => lojasV.includes(d.loja));
     const foraTol = docsM.filter((d) => Math.abs(Number(d.diferenca) || 0) > c.tolerancia);
@@ -9328,7 +9327,7 @@
     const tr = tsTroco().filter((t) => lojasV.includes(t.credor) || lojasV.includes(t.dev));
     set('troco', money(d3.sum(tr, (t) => t.saldo))); set('troco_sub', `${tr.filter((t) => t.atrasado).length} acima de ${c.troco_dias} dias`);
     $('#ts-headline').textContent = atras ? `${atras} ${atras === 1 ? 'caixa atrasado' : 'caixas atrasados'} em ${mesNome(mes)}` : devidos ? `${mesNome(mes)}: ${conf} de ${devidos} caixas conferidos, nenhum atrasado` : `${mesNome(mes)}: nenhum caixa a conferir ainda`;
-    $('#ts-comp').textContent = `Metas: a loja envia o caixa até D+${c.envio_dias} (dias úteis; o caixa é fechado no ERP no dia seguinte); a tesouraria confere até ${c.prazo_dias} ${c.prazo_dias === 1 ? 'dia útil' : 'dias úteis'} depois de receber; diferença acima de ${brl2.format(c.tolerancia)} só fecha com justificativa${c.foto_obrigatoria ? '; foto da folha ou comprovante obrigatória' : ''}; troco devolvido em até ${c.troco_dias} dias. A planilha do mês continua sendo lida em paralelo no resumo.`;
+    $('#ts-comp').textContent = `Metas: o caixa fica atrasado quando passa de ${tsAtrasoDias()} dias da data de hoje sem conferência; diferença acima de ${brl2.format(c.tolerancia)} só fecha com justificativa${c.foto_obrigatoria ? '; foto da folha ou comprovante obrigatória' : ''}; troco devolvido em até ${c.troco_dias} dias. A planilha do mês continua sendo lida em paralelo no resumo.`;
     tsTrocoRender(lojasV); tsSaldoRender('#ts-saldo', lojasV);
     const pes = new Map(); for (const d of docsM) if (d.status === 'conferido') { const k = d.conferido_sigla || '?', o = pes.get(k) || { k, n: 0 }; o.n++; pes.set(k, o); }
     fillTable($('#ts-tab-pessoa'), [...pes.values()].sort((a, b) => b.n - a.n), [{ cls: 'l nm', fmt: (o) => o.k }, { fmt: (o) => String(o.n) }]);
@@ -9343,13 +9342,13 @@
     const e = TS.erp && TS.erp.dia.get(loja + '|' + data), pxE = TS.erp && TS.erp.pix.get(loja + '|' + data), pxB = TS.erp && TS.erp.bco.get(loja + '|' + data);
     if (d.sistema == null && e && !TS.rasc._erp) { d.sistema = Math.round(e.din * 100) / 100; TS.rasc._erp = true; }   // sugestão: venda em dinheiro do relatório do caixa
     const dif = d.contado != null && d.sistema != null ? Number(d.contado) - Number(d.sistema) : null;
-    const limiteF = tsMaisUteis(d.recebido_em || tsMaisUteis(data, c.envio_dias), c.prazo_dias);
+    const limiteF = addD(data, tsAtrasoDias());
     const ev = tsEnvio(loja, data);
     const envBox = ev ? `<div class="ts-erp"><b>Envio da loja (checklist):</b> ${ev.enviado ? 'caixa enviado' : `<b class="bad">caixa não enviado</b>${ev.motivo ? ' · ' + acEsc(ev.motivo) : ''}`}${ev.enviado_em && ev.enviado_em.toDate ? ' em ' + dBR(iso(ev.enviado_em.toDate())) + ' ' + ev.enviado_em.toDate().toTimeString().slice(0, 5) : ''}
         ${(ev.fotos || []).length ? ' · fotos: ' + ev.fotos.map((a, i) => `<a href="#" data-ts="verenv" data-i="${i}">${i + 1}</a>`).join(' ') : ' · sem foto'}
         ${(ev.troco || []).filter((t) => Number(t.valor)).length ? '<br><b>Troco informado pela loja:</b> ' + ev.troco.filter((t) => Number(t.valor)).map((t) => `${t.sentido === 'recebido' ? 'recebeu de' : 'enviou para'} ${acEsc(t.loja || '?')} ${brl2.format(Number(t.valor))}`).join(' · ') : ''}
         ${ev.obs ? '<br>' + acEsc(ev.obs) : ''}${ev.recebido_em ? `<br>Recebido pela tesouraria em ${dBR(ev.recebido_em)}` : ''}</div>` : '';
-    const erpBox = envBox + `<div class="ts-erp"><b>Prazo:</b> ${d.recebido_em ? `recebido em ${dBR(d.recebido_em)}` : `envio da loja até ${dBR(tsMaisUteis(data, c.envio_dias))}`} · conferir até <b>${dBR(limiteF)}</b>${e && e.salvo ? ` · relatório do ERP salvo em ${dBR(e.salvo)}` : ''}<br>${e ? `<b>Relatório do caixa no ERP:</b> venda em dinheiro ${brl2.format(e.din)} · sangrias/saídas ${brl2.format(e.sang)}${e.qs ? ` (${e.qs})` : ''} · ${e.caixas} ${e.caixas === 1 ? 'caixa' : 'caixas'}${e.abertos ? ` · <b class="bad">${e.abertos} sem fechamento no ERP</b>` : ''} · total vendido ${brl2.format(e.tot)}` : 'Relatório do caixa deste dia ainda não salvo na pasta Caixas.'}${pxE != null || pxB != null ? `<br><b>Pix chave CNPJ:</b> ERP ${pxE != null ? brl2.format(pxE) : '—'} · banco ${pxB != null ? brl2.format(pxB) : 'sem extrato'}${pxE != null && pxB != null ? (Math.abs(pxB - pxE) <= 1 ? ' · confere' : ` · <b class="bad">diferença ${brl2.format(pxB - pxE)}</b>`) : ''}` : ''}</div>`;
+    const erpBox = envBox + `<div class="ts-erp"><b>Prazo:</b> conferir até <b>${dBR(limiteF)}</b> (${tsAtrasoDias()} dias depois do caixa)${d.recebido_em ? ` · recebido em ${dBR(d.recebido_em)}` : ''}${e && e.salvo ? ` · relatório do ERP salvo em ${dBR(e.salvo)}` : ''}<br>${e ? `<b>Relatório do caixa no ERP:</b> venda em dinheiro ${brl2.format(e.din)} · sangrias/saídas ${brl2.format(e.sang)}${e.qs ? ` (${e.qs})` : ''} · ${e.caixas} ${e.caixas === 1 ? 'caixa' : 'caixas'}${e.abertos ? ` · <b class="bad">${e.abertos} sem fechamento no ERP</b>` : ''} · total vendido ${brl2.format(e.tot)}` : 'Relatório do caixa deste dia ainda não salvo na pasta Caixas.'}${pxE != null || pxB != null ? `<br><b>Pix chave CNPJ:</b> ERP ${pxE != null ? brl2.format(pxE) : '—'} · banco ${pxB != null ? brl2.format(pxB) : 'sem extrato'}${pxE != null && pxB != null ? (Math.abs(pxB - pxE) <= 1 ? ' · confere' : ` · <b class="bad">diferença ${brl2.format(pxB - pxE)}</b>`) : ''}` : ''}</div>`;
     const somaSai = d3.sum(d.saidas, (s) => Number(s.valor) || 0);
     const conferido = d0.status === 'conferido';
     const opLojas = (v) => TS_LOJAS().concat(UNIDADES.filter((l) => !TS_LOJAS().includes(l) && l !== 'L6')).filter((l) => l !== loja).map((l) => `<option value="${l}"${l === v ? ' selected' : ''}>${l}</option>`).join('');
@@ -9441,8 +9440,7 @@
   function tsCfgRender() {
     const c = tsCfg(), adm = typeof AC !== 'undefined' && AC.admin === true, box = $('#ts-cfg');
     box.innerHTML = `<div class="ac-campos">
-      <label>Envio do caixa pela loja (dias úteis após o dia)<input name="envio_dias" inputmode="numeric" value="${c.envio_dias}" ${adm ? '' : 'disabled'}></label>
-      <label>Prazo para conferir (dias úteis após receber)<input name="prazo_dias" inputmode="numeric" value="${c.prazo_dias}" ${adm ? '' : 'disabled'}></label>
+      <label>Atrasado depois de (dias corridos do caixa)<input name="atraso_dias" inputmode="numeric" value="${tsAtrasoDias()}" ${adm ? '' : 'disabled'}></label>
       <label>Tolerância de diferença (R$)<input name="tolerancia" inputmode="decimal" value="${tsFmt(c.tolerancia)}" ${adm ? '' : 'disabled'}></label>
       <label>Dias para devolver o troco<input name="troco_dias" inputmode="numeric" value="${c.troco_dias}" ${adm ? '' : 'disabled'}></label>
       <label>Início do controle no app<input type="date" name="inicio" value="${c.inicio}" ${adm ? '' : 'disabled'}></label>
@@ -9450,7 +9448,7 @@
       <label>Foto ou comprovante obrigatório<select name="foto_obrigatoria" ${adm ? '' : 'disabled'}><option value="1"${c.foto_obrigatoria ? ' selected' : ''}>Sim</option><option value="0"${c.foto_obrigatoria ? '' : ' selected'}>Não</option></select></label>
     </div>${adm ? '<div class="ac-acoes"><button type="button" class="bd-btn-atu" id="ts-cfg-salvar">Salvar metas</button></div>' : '<p class="bd-note">Só a administração do painel altera as metas.</p>'}`;
     const b = $('#ts-cfg-salvar'); if (b) b.onclick = async () => {
-      const g = (n) => box.querySelector(`[name=${n}]`).value, nv = { envio_dias: Math.max(0, Math.round(tsNum(g('envio_dias')) ?? 2)), prazo_dias: Math.max(0, Math.round(tsNum(g('prazo_dias')) || 0)), tolerancia: Math.max(0, tsNum(g('tolerancia')) || 0), troco_dias: Math.max(1, Math.round(tsNum(g('troco_dias')) || 7)), foto_obrigatoria: g('foto_obrigatoria') === '1', inicio: g('inicio') || TS_CFG0.inicio,
+      const g = (n) => box.querySelector(`[name=${n}]`).value, nv = { atraso_dias: Math.max(0, Math.round(tsNum(g('atraso_dias')) ?? 2)), tolerancia: Math.max(0, tsNum(g('tolerancia')) || 0), troco_dias: Math.max(1, Math.round(tsNum(g('troco_dias')) || 7)), foto_obrigatoria: g('foto_obrigatoria') === '1', inicio: g('inicio') || TS_CFG0.inicio,
         fundos: Object.fromEntries(TS_LOJAS().map((l) => [l, tsNum(g('fundo_' + tsSlug(l)))]).filter(([, v]) => v != null)) };
       try { const m = await acFb(); await m.fs.setDoc(m.fs.doc(m.db, 'painel_tesouraria_cfg', 'metas'), nv); TS.cfg = nv; renderTesouraria(); } catch (e) { alert('Não salvou as metas: ' + (e.message || e)); }
     };
