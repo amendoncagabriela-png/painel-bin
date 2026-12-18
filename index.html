@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218104356';</script>
+<script>window.BIN_BUILD = '20261218110032';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -480,7 +480,10 @@
   .ts-c { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 4px; border: 1px solid var(--color-border-line); background: transparent; padding: 0; vertical-align: middle; }
   button.ts-c { cursor: pointer; } button.ts-c:disabled { cursor: default; opacity: .35; } button.ts-c.sel { outline: 2px solid var(--bin-gold); outline-offset: 1px; }
   .ts-c.ok { background: #2c7a3f; border-color: #2c7a3f; } .ts-c.tarde { background: #C9A227; border-color: #C9A227; } .ts-c.rasc { background: transparent; border: 2px solid #C9A227; }
-  .ts-c.erp { background: transparent; border: 2px dashed #8a8a8a; }
+  .ts-c.erp, .ts-c.rec { background: transparent; border: 2px dashed #8a8a8a; } .ts-st.rec { border: 1.5px dashed #8a8a8a; }
+  #ts-v-fech[data-modo="troco"] .ts-so-fech { display: none !important; } #ts-v-fech:not([data-modo="troco"]) .ts-so-troco { display: none !important; }
+  .ts-par { cursor: pointer; } .ts-par:hover td, .ts-par.sel td { background: color-mix(in srgb, var(--bin-gold) 16%, transparent); }
+  .ts-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: .2rem 0 .5rem; } .ts-chips button[aria-pressed="true"] { background: var(--bin-gold); color: #191919; border-color: var(--bin-gold); font-weight: 700; }
   .ts-visao { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: 8px; overflow: hidden; align-self: flex-end; }
   .ts-visao button { border: 0; background: transparent; color: inherit; padding: .45rem .8rem; font: inherit; font-size: .85rem; cursor: pointer; }
   .ts-visao button[aria-pressed="true"] { background: var(--bin-gold); color: #191919; font-weight: 700; }
@@ -492,6 +495,9 @@
   .ts-cal th small { display: block; font-size: .6rem; font-weight: 500; } .ts-cal th.ts-nutil, .ts-cal td.ts-nutil { opacity: .55; }
   .ts-c.env { background: transparent; border: 2px dashed #3B6FD8; } .ts-st.env { border: 1.5px dashed #3B6FD8; }
   .ts-st.loja { border: 1.5px dashed #A62A2E; } .ts-st.sem { background: rgba(127,127,127,.18); }
+  .sx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+  .sx-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .5rem .65rem; } .sx-kpis > div.sx-pri { border: 2px solid var(--bin-gold); }
+  .sx-kpis span { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); } .sx-kpis b { font-size: 1.25rem; font-variant-numeric: tabular-nums; } .sx-kpis small { display: block; font-size: .72rem; color: var(--color-fg-muted); }
   .ts-c.atraso { background: #A62A2E; border-color: #A62A2E; }
   .ts-leg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; font-size: .74rem; color: var(--color-fg-muted); margin-bottom: .5rem; } .ts-leg .ts-c { width: .9rem; height: .9rem; margin-right: .25rem; }
   .ts-sub { font-size: .9rem; margin: .9rem 0 .4rem; } .ts-linha { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0; }
@@ -2917,7 +2923,7 @@
     <div class="bd-ctl">
       <label class="bd-f"><span>Mês</span><select id="ts-mes" aria-label="Mês"></select></label>
       <label class="bd-f"><span>Loja</span><select id="ts-loja" aria-label="Loja"></select></label>
-      <div class="ts-visao" role="group" aria-label="Visão"><button type="button" data-tsv="resumo" aria-pressed="true">Resumo</button><button type="button" data-tsv="fech" aria-pressed="false">Fechamento (preencher e conferir)</button></div>
+      <div class="ts-visao" role="group" aria-label="Visão"><button type="button" data-tsv="resumo" aria-pressed="true">Resumo</button><button type="button" data-tsv="fech" aria-pressed="false">Fechamento (preencher e conferir)</button><button type="button" data-tsv="troco" aria-pressed="false">Troco entre lojas</button></div>
     </div>
     <div id="ts-v-resumo">
     <div class="bd-hero">
@@ -2928,12 +2934,16 @@
     <div class="bd-layout">
       <aside class="bd-rail" aria-label="Indicadores do caixa">
         <div class="bd-goldline"></div>
-        <div class="bd-kpi"><span class="lbl">Dinheiro no mês</span><span class="ico"><svg><use href="#i-cash"/></svg></span><span class="val" data-cx="din">—</span><span class="sub" data-cx="din_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Dinheiro em caixa (não depositado)</span><span class="ico"><svg><use href="#i-cash"/></svg></span><span class="val" data-cx="din">—</span><span class="sub" data-cx="din_sub">—</span></div>
         <div class="bd-kpi"><span class="lbl">Diferença de caixa</span><span class="ico"><svg><use href="#i-flag"/></svg></span><span class="val" data-cx="dif">—</span><span class="sub" data-cx="dif_sub">—</span></div>
         <div class="bd-kpi"><span class="lbl">Sem conferência</span><span class="ico"><svg><use href="#i-doc"/></svg></span><span class="val" data-cx="conf">—</span><span class="sub" data-cx="conf_sub">dias com movimento e sem a finalização</span></div>
         <div class="bd-kpi"><span class="lbl">Troco entre lojas</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-cx="troco">—</span><span class="sub" data-cx="troco_sub">—</span></div>
       </aside>
       <div class="bd-main">
+        <div class="bd-card" id="cx-saldo-card">
+          <h3>Saldo de caixa <span class="per">| caixa da tesouraria no escritório (Pimentas) e fundo de troco de cada loja</span></h3>
+          <div id="cx-saldo"></div>
+        </div>
         <div class="bd-card">
           <h3>Dinheiro: ERP x planilha do fechamento <span class="per">| venda em dinheiro nos relatórios do caixa salvos na pasta Caixas contra o que a planilha registrou</span></h3>
           <div class="bd-tablewrap"><table id="cx-tab-erp" class="bd-cards"><thead><tr><th class="l">Loja</th><th>Dias com relatório</th><th>Venda em dinheiro (ERP)</th><th>Sangrias e saídas (ERP)</th><th>Lançado na planilha</th><th>Ainda fora da planilha</th><th class="l">Último relatório</th><th class="l">Último lançamento</th></tr></thead><tbody></tbody></table></div>
@@ -2959,7 +2969,8 @@
           <div class="bd-tablewrap"><table id="cx-tab-dif" class="bd-cards"><thead><tr id="cx-dif-cab"><th class="l">Loja</th></tr></thead><tbody></tbody></table></div>
         </div>
         <div class="bd-card">
-          <h3>Troco entre lojas <span class="per">| saídas de troco/moedas para outra loja no mês</span></h3>
+          <h3>Troco entre lojas <span class="per">| saídas de troco/moedas para outra loja no mês (planilha)</span></h3>
+          <div class="ac-acoes"><button type="button" class="bd-btn-atu sec" data-tsv="troco" hidden>Ver para qual loja foi cada troco e se voltou</button></div>
           <div class="bd-tablewrap"><table id="cx-tab-troco" class="bd-cards"><thead><tr><th class="l">Data</th><th class="l">Loja que registrou</th><th class="l">Lojas citadas</th><th>Valor</th></tr></thead><tbody></tbody></table></div>
           <p class="bd-note">Hoje a planilha não diz quem mandou, quem recebeu nem quando o troco voltou: as lojas aparecem juntas no texto do destino (ex.: "L3 / L8"). Por isso o saldo de troco a devolver por loja ainda não pode ser calculado; veja a proposta abaixo.</p>
         </div>
@@ -2987,33 +2998,40 @@
     <div class="bd-layout" id="ts-corpo">
       <aside class="bd-rail" aria-label="Metas de conferência">
         <div class="bd-goldline"></div>
-        <div class="bd-kpi"><span class="lbl">Conferidos no prazo</span><span class="ico"><svg><use href="#i-pace"/></svg></span><span class="val" data-ts="prazo">—</span><span class="sub" data-ts="prazo_sub">—</span></div>
+        <div class="bd-kpi"><span class="lbl">Conferidos</span><span class="ico"><svg><use href="#i-pace"/></svg></span><span class="val" data-ts="prazo">—</span><span class="sub" data-ts="prazo_sub">—</span></div>
         <div class="bd-kpi"><span class="lbl">Atrasados</span><span class="ico"><svg><use href="#i-flag"/></svg></span><span class="val" data-ts="atraso">—</span><span class="sub" data-ts="atraso_sub">loja e dia sem conferência</span></div>
         <div class="bd-kpi"><span class="lbl">Diferença fora da tolerância</span><span class="ico"><svg><use href="#i-coin"/></svg></span><span class="val" data-ts="dif">—</span><span class="sub" data-ts="dif_sub">—</span></div>
+        <div class="bd-kpi" hidden><span class="lbl">Dinheiro em caixa (não depositado)</span><span class="ico"><svg><use href="#i-cash"/></svg></span><span class="val" data-ts="caixa">—</span><span class="sub">contado e ainda sem depósito ou outro destino</span></div>
         <div class="bd-kpi"><span class="lbl">Troco a devolver</span><span class="ico"><svg><use href="#i-cash"/></svg></span><span class="val" data-ts="troco">—</span><span class="sub" data-ts="troco_sub">—</span></div>
       </aside>
       <div class="bd-main">
-        <div class="bd-card" id="ts-dias-card">
+        <div class="bd-card ts-so-fech" id="ts-saldo-card">
+          <h3>Saldo de caixa <span class="per">| caixa da tesouraria no escritório (Pimentas) e fundo de troco de cada loja</span></h3>
+          <div id="ts-saldo"></div>
+        </div>
+        <div class="bd-card ts-so-fech" id="ts-dias-card">
           <h3 id="ts-dias-tit">Lojas <span class="per">| situação do mês por loja</span></h3>
           <div class="ac-acoes" id="ts-dias-acoes"></div>
           <div class="bd-tablewrap"><table id="ts-dias" class="bd-cards"></table></div>
         </div>
-        <div class="bd-card">
+        <div class="bd-card ts-so-fech">
           <h3>Calendário de conferência <span class="per">| toque num dia para preencher ou conferir</span></h3>
-          <div class="ts-leg"><span class="ts-c ok"></span>conferido no prazo <span class="ts-c tarde"></span>conferido fora do prazo <span class="ts-c rasc"></span>em preenchimento <span class="ts-c erp"></span>caixa recebido, a conferir <span class="ts-c atraso"></span>conferência atrasada <span class="ts-c env"></span>enviado pela loja (checklist) <span class="ts-c sem"></span>aguardando o caixa da loja <span class="ts-c loja"></span>caixa da loja atrasado <span class="ts-c dom"></span>domingo ou feriado</div>
+          <div class="ts-leg"><span class="ts-c ok"></span>conferido <span class="ts-c rasc"></span>em preenchimento <span class="ts-c rec"></span>recebido, a conferir <span class="ts-c env"></span>enviado pela loja <span class="ts-c sem"></span>aguardando o caixa (até 2 dias úteis) <span class="ts-c atraso"></span>atrasado <span class="ts-c dom"></span>domingo ou feriado</div>
           <div class="bd-tablewrap"><table class="ts-cal" id="ts-cal"></table></div>
         </div>
-        <div class="bd-card" id="ts-form" hidden></div>
+        <div class="bd-card ts-so-fech" id="ts-form" hidden></div>
         <div class="bd-card">
-          <h3>Troco entre lojas <span class="per">| enviado menos devolvido, por par de lojas</span></h3>
+          <h3>Troco entre lojas <span class="per">| saldo em aberto por par de lojas · toque numa linha para ver os movimentos</span></h3>
+          <div class="ac-acoes ts-so-fech"><button type="button" class="bd-btn-atu sec" data-tsv="troco">Ver para qual loja foi cada troco e se voltou</button></div>
           <div class="bd-tablewrap"><table id="ts-tab-troco" class="bd-cards"><thead><tr><th class="l">Emprestou</th><th class="l">Deve devolver</th><th>Saldo</th><th class="l">Desde</th><th>Dias</th><th class="l">Situação</th></tr></thead><tbody></tbody></table></div>
         </div>
-        <div class="bd-card">
+        <div class="bd-card ts-so-troco" id="ts-troco-mov"></div>
+        <div class="bd-card ts-so-fech">
           <h3>Conferência por pessoa <span class="per">| iniciais de quem conferiu (no mês)</span></h3>
-          <div class="bd-tablewrap"><table id="ts-tab-pessoa" class="bd-cards"><thead><tr><th class="l">Conferente</th><th>Dias conferidos</th><th>No prazo</th><th>% no prazo</th></tr></thead><tbody></tbody></table></div>
+          <div class="bd-tablewrap"><table id="ts-tab-pessoa" class="bd-cards"><thead><tr><th class="l">Conferente</th><th>Caixas conferidos</th></tr></thead><tbody></tbody></table></div>
         </div>
-        <details class="bd-card" id="ts-cfg-card">
-          <summary>Metas de conferência <span class="per">| envio da loja, prazo da tesouraria, tolerância, foto e troco (só a administração altera)</span></summary>
+        <details class="bd-card ts-so-fech" id="ts-cfg-card">
+          <summary>Metas de conferência e fundos de troco <span class="per">| envio da loja, prazo da tesouraria, tolerância, foto, troco e o fundo de troco de cada loja (só a administração altera)</span></summary>
           <div id="ts-cfg"></div>
         </details>
       </div>
@@ -9056,26 +9074,101 @@
   function tsSituacao(loja, data) {
     const c = tsCfg(), d = TS.docs[tsId(loja, data)], hoje = iso(new Date()), temErp = !!(TS.erp && TS.erp.dia.has(loja + '|' + data));
     const envio = tsMaisUteis(data, c.envio_dias), rec = tsRecebido(loja, data, d), limite = tsMaisUteis(rec || envio, c.prazo_dias), conta = data >= c.inicio;
-    if (d && d.status === 'conferido') return (d.conferido_em_dia || data) <= limite ? 'ok' : 'tarde';
+    if (d && d.status === 'conferido') return 'ok';                         // conferido: dentro ou fora do prazo não importa
     if (data > hoje) return 'fut';
-    if (!d && !temErp && !tsUtil(data)) return 'dom';                       // domingo ou feriado sem movimento
-    if (conta && hoje > limite && (d || temErp || rec)) return 'atraso';   // chegou e não foi conferido a tempo
-    if (d) return 'rasc';
-    if (temErp) return 'erp';
     const ev = tsEnvio(loja, data);
+    if (!d && !temErp && !ev && !tsUtil(data)) return 'dom';                // domingo ou feriado sem movimento
+    if (conta && !d && !rec && hoje > envio) return 'atraso';               // mais de 2 dias (úteis): não recebido nem iniciado
+    if (conta && (d || rec) && hoje > limite) return 'atraso';              // recebido ou iniciado e não conferido no prazo
+    if (d) return 'rasc';
+    if (rec) return 'rec';                                                  // recebido (informado, marcado no checklist ou relatório do ERP salvo)
     if (ev && ev.enviado) return 'env';                                     // a loja marcou no checklist: a caminho da tesouraria
-    if (ev && ev.enviado === false) return 'loja';
-    return conta && hoje > envio ? 'loja' : 'sem';                          // caixa ainda não chegou
+    return 'sem';                                                           // ainda dentro dos 2 dias
   }
-  function tsTroco() {   // saldo por par: enviado de A para B menos devolvido de B para A
-    const mov = []; for (const d of TS.todosTroco || []) for (const s of d.saidas || []) if (s.tipo === 'Troco para outra loja' && s.loja_destino && Number(s.valor)) mov.push({ de: d.loja, para: s.loja_destino, v: Number(s.valor), data: d.data });
+  // Troco entre lojas: cada saída "Troco para outra loja" é um movimento de A para B. Um movimento de B para A devolve primeiro o troco
+  // mais antigo que A mandou para B; o que sobra vira troco novo de B para A. Situação: em aberto (com o que já voltou), devolvido ou devolução.
+  function tsTrocoMov() {
+    const c = tsCfg(), hoje = iso(new Date()), mov = [], filas = new Map();
+    for (const d of TS.todosTroco || []) (d.saidas || []).forEach((x) => { if (x.tipo === 'Troco para outra loja' && x.loja_destino && Number(x.valor)) mov.push({ de: d.loja, para: x.loja_destino, v: Number(x.valor), data: d.data, devolvido: 0, devData: null }); });
     mov.sort((a, b) => a.data.localeCompare(b.data));
-    const par = new Map();
-    for (const x of mov) { const [a, b] = [x.de, x.para].sort(), k = a + '|' + b, o = par.get(k) || { a, b, saldo: 0, desde: null };   // saldo > 0: a emprestou para b
-      const antes = o.saldo; o.saldo += x.de === a ? x.v : -x.v; if (Math.abs(antes) < 0.005 && Math.abs(o.saldo) >= 0.005) o.desde = x.data; if (Math.abs(o.saldo) < 0.005) o.desde = null; par.set(k, o); }
-    const hoje = iso(new Date()), c = tsCfg();
-    return [...par.values()].filter((o) => Math.abs(o.saldo) >= 0.005).map((o) => { const credor = o.saldo > 0 ? o.a : o.b, dev = o.saldo > 0 ? o.b : o.a, dias = o.desde ? tsDiasEntre(o.desde, hoje) : 0;
-      return { credor, dev, saldo: Math.abs(o.saldo), desde: o.desde, dias, atrasado: dias > c.troco_dias }; }).sort((x, y) => y.saldo - x.saldo);
+    for (const m of mov) {
+      const fila = filas.get(m.para + '>' + m.de) || []; let r = m.v;
+      while (r > 0.005 && fila.length) { const o = fila[0], u = Math.min(r, o.aberto - o.devolvido); o.devolvido += u; o.devData = m.data; r -= u; if (o.aberto - o.devolvido < 0.005) fila.shift(); }
+      m.volta = m.v - r; m.aberto = r;
+      if (r > 0.005) { const k = m.de + '>' + m.para; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(m); }
+    }
+    for (const m of mov) { m.resta = Math.max(0, m.aberto - m.devolvido); m.st = m.aberto < 0.005 ? 'devolucao' : m.resta < 0.005 ? 'devolvido' : 'aberto'; m.dias = tsDiasEntre(m.data, hoje); m.atrasado = m.st === 'aberto' && m.dias > c.troco_dias; }
+    return mov;
+  }
+  function tsTroco() {   // saldo em aberto por par (quem emprestou, quem deve devolver)
+    const c = tsCfg(), hoje = iso(new Date()), par = new Map();
+    for (const m of tsTrocoMov()) { if (m.st !== 'aberto') continue; const k = m.de + '>' + m.para, o = par.get(k) || { credor: m.de, dev: m.para, saldo: 0, desde: m.data }; o.saldo += m.resta; if (m.data < o.desde) o.desde = m.data; par.set(k, o); }
+    return [...par.values()].map((o) => { const dias = tsDiasEntre(o.desde, hoje); return { ...o, dias, atrasado: dias > c.troco_dias }; }).sort((a, b) => b.saldo - a.saldo);
+  }
+  function tsTrocoRender(lojasV) {
+    const c = tsCfg(), e = acEsc, b = (v) => brl2.format(v);
+    const pares = tsTroco().filter((t) => lojasV.includes(t.credor) || lojasV.includes(t.dev));
+    const tp = $('#ts-tab-troco');
+    tp.innerHTML = '<thead><tr><th class="l">Emprestou</th><th class="l">Deve devolver</th><th>Saldo</th><th class="l">Desde</th><th>Dias</th><th class="l">Situação</th></tr></thead><tbody>' + (pares.map((t) => `<tr class="ts-par${TS.trocoSel === t.credor + '>' + t.dev ? ' sel' : ''}" data-par="${e(t.credor + '>' + t.dev)}" tabindex="0" title="Ver os movimentos entre ${e(t.credor)} e ${e(t.dev)}"><td class="l">${e(nomeLoja(t.credor))}</td><td class="l">${e(nomeLoja(t.dev))}</td><td>${b(t.saldo)}</td><td class="l">${dBR(t.desde)}</td><td class="${t.atrasado ? 'bad' : ''}">${t.dias}</td><td class="l ${t.atrasado ? 'bad' : ''}">${t.atrasado ? `atrasado (mais de ${c.troco_dias} dias)` : 'no prazo'}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum troco em aberto entre as lojas.</td></tr>') + '</tbody>';
+    const abrirPar = (k) => { TS.trocoSel = TS.trocoSel === k ? null : k; if (P().ts_v !== 'troco') dash.setParams({ ts_v: 'troco' }); else renderTesouraria(); };
+    tp.querySelectorAll('[data-par]').forEach((r) => { r.addEventListener('click', () => abrirPar(r.dataset.par)); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') abrirPar(r.dataset.par); }); });
+    const box = $('#ts-troco-mov'); if (!box || P().ts_v !== 'troco') return;
+    let M = tsTrocoMov().filter((m) => lojasV.includes(m.de) || lojasV.includes(m.para));
+    if (TS.trocoSel) { const [x, y] = TS.trocoSel.split('>'); M = M.filter((m) => (m.de === x && m.para === y) || (m.de === y && m.para === x)); }
+    const filtro = TS.trocoFiltro || 'aberto';
+    const N = { aberto: M.filter((m) => m.st === 'aberto').length, devolvido: M.filter((m) => m.st === 'devolvido').length, todos: M.length };
+    if (filtro !== 'todos') M = M.filter((m) => m.st === filtro || (filtro === 'devolvido' && m.st === 'devolucao'));
+    M = M.slice().sort((a, b2) => b2.data.localeCompare(a.data));
+    const sit = (m) => m.st === 'devolucao' ? 'devolução de troco recebido antes' : m.st === 'devolvido' ? `devolvido em ${dBR(m.devData)}` : `em aberto há ${m.dias} ${m.dias === 1 ? 'dia' : 'dias'}${m.devolvido > 0.005 ? ` · já voltaram ${b(m.devolvido)} (falta ${b(m.resta)})` : ''}`;
+    box.innerHTML = `<h3>Troco entre lojas, movimento a movimento <span class="per">| ${TS.trocoSel ? `entre ${e(nomeLoja(TS.trocoSel.split('>')[0]))} e ${e(nomeLoja(TS.trocoSel.split('>')[1]))}` : 'todas as lojas do filtro'} · toque num par de lojas acima para filtrar</span></h3>
+      <div class="ts-chips">${[['aberto', 'Em aberto'], ['devolvido', 'Devolvidos'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="ac-mini" data-tf="${k}" aria-pressed="${filtro === k}">${t} (${N[k]})</button>`).join('')}${TS.trocoSel ? '<button type="button" class="ac-mini" data-tf="limpar">Todas as lojas</button>' : ''}</div>
+      <div class="bd-tablewrap"><table class="bd-cards" id="ts-tab-trmov"><thead><tr><th class="l">Data</th><th class="l">Saiu de</th><th class="l">Foi para</th><th>Valor</th><th class="l">Situação</th><th class="l"></th></tr></thead><tbody>
+        ${M.map((m) => `<tr><td class="l">${dBR(m.data)}/${m.data.slice(2, 4)}</td><td class="l">${e(nomeLoja(m.de))}</td><td class="l">${e(nomeLoja(m.para))}</td><td>${b(m.v)}</td><td class="l ${m.atrasado ? 'bad' : ''}">${sit(m)}</td><td class="l"><button type="button" class="ac-mini" data-tsab="${e(m.de + '|' + m.data)}">Abrir o dia</button></td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum movimento neste filtro.</td></tr>'}</tbody></table></div>
+      <p class="bd-note">Vem dos fechamentos da tesouraria (saída "Troco para outra loja" com a loja que recebeu). A devolução é registrada no fechamento da loja que devolve, como troco para a loja que tinha emprestado. Troco das planilhas antigas não diz quem mandou nem quem recebeu e fica no Resumo.</p>`;
+    const lb = [...box.querySelectorAll('thead th')].map((th) => th.textContent.trim()); box.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (lb[i]) td.dataset.label = lb[i]; }));
+    box.querySelectorAll('[data-tf]').forEach((bt) => bt.addEventListener('click', () => { if (bt.dataset.tf === 'limpar') TS.trocoSel = null; else TS.trocoFiltro = bt.dataset.tf; renderTesouraria(); }));
+    box.querySelectorAll('[data-tsab]').forEach((bt) => bt.addEventListener('click', () => { const [l, d] = bt.dataset.tsab.split('|'); TS.sel = { loja: l, data: d }; TS.rasc = null; TS.msg = ''; dash.setParams({ ts_v: 'fech', ts_loja: l, ts_mes: d.slice(0, 7) }); }));
+  }
+  // Saldo de caixa: tesouraria do escritório (planilha FECHAMENTO: linha "Inicial" + SALDO C/ MOEDA da última linha) e fundo de troco das
+  // lojas (cadastrado pela administração em "Metas de conferência"; o ERP não registra o troco inicial). Total = escritório + lojas.
+  function tsSaldoHtml(lojasV) {
+    const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; }, n = (v) => (v === '' || v == null ? null : Number(v)), b = (v) => brl2.format(v);
+    const S = dd('caixa_saldo').slice().sort((a, c) => a.mes.localeCompare(c.mes)), ult = S[S.length - 1];
+    const fundos = (TS.cfg && TS.cfg.fundos) || {}, lojas = TS_LOJAS().filter((l) => lojasV.includes(l));
+    const temFundo = lojas.some((l) => n(fundos[l]) != null), totF = d3.sum(lojas, (l) => n(fundos[l]) || 0);
+    const esc = ult ? n(ult.final_total) || 0 : null, notas = ult ? n(ult.final_notas) || 0 : 0;
+    const comEsc = lojasV.includes('L3');   // o caixa da tesouraria fica no escritório da matriz (Pimentas)
+    const kp = [];
+    if (comEsc) kp.push(`<div class="sx-pri"><span>Caixa da tesouraria (escritório Pimentas)</span><b>${esc == null ? '—' : b(esc)}</b><small>${ult ? `planilha de ${mesNome(ult.mes)} lançada até ${dBR(ult.ultimo_lancamento)} · notas ${b(notas)} · moedas ${b(esc - notas)}` : 'planilha de fechamento ainda não lida'}</small></div>`);
+    kp.push(`<div><span>Fundo de troco ${lojas.length === 1 ? 'da loja' : 'nas lojas'}</span><b>${temFundo ? b(totF) : '—'}</b><small>${temFundo ? `${lojas.filter((l) => n(fundos[l]) != null).length} de ${lojas.length} ${lojas.length === 1 ? 'loja cadastrada' : 'lojas cadastradas'}` : 'valor não cadastrado: a administração informa em "Metas de conferência"'}</small></div>`);
+    if (comEsc || lojas.length > 1) kp.push(`<div><span>Total em caixa e troco</span><b>${b((comEsc ? esc || 0 : 0) + totF)}</b><small>${comEsc ? 'escritório + ' : ''}fundo de troco das lojas</small></div>`);
+    const ind = (comEsc ? [`<tr><td class="l nm">Tesouraria · escritório (Pimentas)</td><td>${esc == null ? '—' : b(esc)}</td><td class="l">saldo da planilha${ult ? ' em ' + dBR(ult.ultimo_lancamento) : ''}</td></tr>`] : [])
+      .concat(lojas.map((l) => `<tr><td class="l nm">${acEsc(nomeLoja(l))}</td><td>${n(fundos[l]) != null ? b(n(fundos[l])) : '—'}</td><td class="l">fundo de troco${n(fundos[l]) != null ? '' : ' não cadastrado'}</td></tr>`));
+    if (ind.length > 1) ind.push(`<tr class="tot"><td class="l">Total</td><td>${b((comEsc ? esc || 0 : 0) + totF)}</td><td></td></tr>`);
+    let hist = '';
+    if (comEsc && S.length) {
+      hist = `<h4 class="ts-sub">Caixa da tesouraria mês a mês <span class="per">| planilha de fechamento: saldo inicial + entrou − saiu = saldo final</span></h4><div class="bd-tablewrap"><table class="bd-cards sx-hist"><thead><tr><th class="l">Mês</th><th>Saldo inicial</th><th>Entrou</th><th>Saiu</th><th>Saldo final</th><th>Moedas para as lojas</th><th class="l">Confere com o mês anterior</th></tr></thead><tbody>` +
+        S.slice().reverse().map((r) => { const i = S.indexOf(r), ant = i > 0 ? S[i - 1] : null, dif = ant && n(r.inicial_total) != null ? n(r.inicial_total) - (n(ant.final_total) || 0) : null;
+          return `<tr><td class="l">${mesNome(r.mes)}</td><td>${n(r.inicial_total) != null ? b(n(r.inicial_total)) : '—'}</td><td>${money(n(r.entradas) || 0)}</td><td>${money(n(r.saidas) || 0)}</td><td><b>${n(r.final_total) != null ? b(n(r.final_total)) : '—'}</b></td><td>${n(r.moedas_enviadas) ? b(n(r.moedas_enviadas)) : '—'}</td><td class="l ${dif != null && Math.abs(dif) > 0.009 ? 'bad' : ''}">${ant ? (Math.abs(dif) > 0.009 ? `não: começou com ${b(dif)} de diferença` : 'sim') : '—'}</td></tr>`; }).join('') + '</tbody></table></div>';
+    }
+    return `<div class="sx-kpis">${kp.join('')}</div><div class="bd-tablewrap"><table class="bd-cards sx-ind"><thead><tr><th class="l">Onde</th><th>Saldo</th><th class="l">Origem</th></tr></thead><tbody>${ind.join('')}</tbody></table></div>${hist}`;
+  }
+  function tsSaldoRender(id, lojasV) {
+    const box = $(id); if (!box) return; box.innerHTML = tsSaldoHtml(lojasV);
+    box.querySelectorAll('table').forEach((t) => { const lb = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (lb[i]) td.dataset.label = lb[i]; })); });
+  }
+  // metas e fundos de troco também no resumo (lidos com o login, sem os fechamentos)
+  async function tsCfgCarregar() {
+    if (TS.cfg || TS._cfgLendo) return; TS._cfgLendo = true;
+    try { const m = await acFb(); await m.auth.authStateReady(); if (m.auth.currentUser) { const c = await m.fs.getDoc(m.fs.doc(m.db, 'painel_tesouraria_cfg', 'metas')); TS.cfg = c.exists() ? c.data() : {}; if (aba === 'tesouraria') renderTesouraria(); } } catch (e) { /* sem a aba Tesouraria: fundos não aparecem */ }
+    TS._cfgLendo = false;
+  }
+  // Dinheiro em caixa (recolhido e ainda sem depósito ou outro destino): planilha (dinheiro − saídas) + fechamentos do app (contado − saídas)
+  function tsEmCaixa(mes, lojas, planilha) {
+    const n = (v) => (v === '' || v == null ? 0 : Number(v));
+    let v = d3.sum(planilha, (r) => n(r.dinheiro) - n(r.saida));
+    if (TS.estado === 'ok' && TS.mesCarregado === mes) for (const d of Object.values(TS.docs)) if (lojas.includes(d.loja) && d.contado != null) v += Math.max(0, Number(d.contado) - d3.sum(d.saidas || [], (x) => Number(x.valor) || 0));
+    return Math.max(0, v);
   }
   // Relatórios do caixa do ERP e extratos de Pix (pasta 18 \ Controle Financeiro Caixa \ Caixas), por loja e dia
   function tsErpDados() {
@@ -9086,7 +9179,9 @@
     return { dia, pix, bco, formas: dd('caixa_erp'), arquivos: dd('caixa_arquivos'), ok: dd('caixa_erp_dia').length > 0 };
   }
   const TS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-  const TS_ST = { ok: 'conferido no prazo', tarde: 'conferido fora do prazo', rasc: 'em preenchimento', atraso: 'conferência atrasada', erp: 'a conferir', env: 'enviado pela loja', loja: 'caixa da loja atrasado', sem: 'aguardando o caixa', dom: 'domingo/feriado', fut: '—' };
+  const TS_ST = { ok: 'conferido', rasc: 'em preenchimento', rec: 'recebido, a conferir', env: 'enviado pela loja', sem: 'aguardando o caixa', atraso: 'atrasado', dom: 'domingo/feriado', fut: '—' };
+  // texto do atraso: não chegou x chegou e falta conferir
+  const tsAtrasoTxt = (loja, data) => { const d = TS.docs[tsId(loja, data)]; return d || tsRecebido(loja, data, d) ? 'atrasado: falta conferir' : 'atrasado: não recebido'; };
   // Lista de lojas (todas) ou dia a dia (uma loja) no fechamento
   function tsDias(mes, dias, lojasV, lojaSel) {
     const hoje = iso(new Date()), E = TS.erp, tab = $('#ts-dias'), ac = $('#ts-dias-acoes');
@@ -9094,15 +9189,14 @@
     const passados = dias.filter((d) => d <= hoje);
     if (lojaSel === 'Todas') {
       $('#ts-dias-tit').innerHTML = 'Lojas <span class="per">| situação do mês por loja · abra uma loja para preencher dia a dia</span>';
-      const linhas = lojasV.map((l) => { const o = { l, erp: 0, din: 0, rasc: 0, conf: 0, atraso: 0, dif: 0, prox: null };
-        for (const d of passados) { const s = tsSituacao(l, d), e = E.dia.get(l + '|' + d), doc = TS.docs[tsId(l, d)];
-          if (e) { o.erp++; o.din += e.din; }
-          if (s === 'ok' || s === 'tarde') o.conf++; else if (s === 'rasc') o.rasc++; else if (s === 'atraso') o.atraso++;
+      const linhas = lojasV.map((l) => { const o = { l, rec: 0, rasc: 0, conf: 0, atraso: 0, dif: 0, prox: null };
+        for (const d of passados) { const s = tsSituacao(l, d), doc = TS.docs[tsId(l, d)];
+          if (s === 'ok') o.conf++; else if (s === 'rasc') o.rasc++; else if (s === 'rec' || s === 'env') o.rec++; else if (s === 'atraso') o.atraso++;
           if (doc && doc.diferenca != null) o.dif += Number(doc.diferenca) || 0;
-          if (!o.prox && (s === 'atraso' || s === 'erp' || s === 'rasc')) o.prox = d; }
+          if (!o.prox && (s === 'atraso' || s === 'rec' || s === 'rasc' || s === 'env')) o.prox = d; }
         return o; });
-      tab.innerHTML = '<thead><tr><th class="l">Loja</th><th>Dias com relatório do ERP</th><th>Venda em dinheiro (ERP)</th><th>Conferidos</th><th>Em preenchimento</th><th>Atrasados</th><th>Diferença no app</th><th class="l">Primeiro pendente</th><th class="l"></th></tr></thead><tbody>' +
-        linhas.map((o) => `<tr><td class="l nm">${acEsc(nomeLoja(o.l))}</td><td>${o.erp || '—'}</td><td>${o.din ? money(o.din) : '—'}</td><td>${o.conf || '—'}</td><td>${o.rasc || '—'}</td><td class="${o.atraso ? 'bad' : ''}">${o.atraso || '—'}</td><td class="${o.dif < -0.009 ? 'bad' : ''}">${Math.abs(o.dif) < 0.01 ? '—' : brl2.format(o.dif)}</td><td class="l">${o.prox ? dBR(o.prox) : '—'}</td><td class="l"><button type="button" class="ac-mini" data-tsl="${acEsc(o.l)}">Abrir a loja</button></td></tr>`).join('') + '</tbody>'; rotular();
+      tab.innerHTML = '<thead><tr><th class="l">Loja</th><th>Conferidos</th><th>A conferir</th><th>Em preenchimento</th><th>Atrasados</th><th>Diferença no app</th><th class="l">Primeiro pendente</th><th class="l"></th></tr></thead><tbody>' +
+        linhas.map((o) => `<tr><td class="l nm">${acEsc(nomeLoja(o.l))}</td><td>${o.conf || '—'}</td><td>${o.rec || '—'}</td><td>${o.rasc || '—'}</td><td class="${o.atraso ? 'bad' : ''}">${o.atraso || '—'}</td><td class="${o.dif < -0.009 ? 'bad' : ''}">${Math.abs(o.dif) < 0.01 ? '—' : brl2.format(o.dif)}</td><td class="l">${o.prox ? dBR(o.prox) : '—'}</td><td class="l"><button type="button" class="ac-mini" data-tsl="${acEsc(o.l)}">Abrir a loja</button></td></tr>`).join('') + '</tbody>'; rotular();
       tab.querySelectorAll('[data-tsl]').forEach((b) => b.addEventListener('click', () => { TS.sel = null; TS.rasc = null; dash.setParams({ ts_loja: b.dataset.tsl }); }));
       ac.innerHTML = E.ok ? '' : '<span class="bd-note">Relatórios do caixa do ERP ainda não lidos: rode a atualização com a pasta Caixas salva.</span>';
       return;
@@ -9110,16 +9204,16 @@
     const l = lojaSel;
     $('#ts-dias-tit').innerHTML = `${acEsc(nomeLoja(l))} dia a dia <span class="per">| ${mesNome(mes)} · abra o dia para preencher ou conferir</span>`;
     const linhas = passados.slice().reverse().map((d) => ({ d, s: tsSituacao(l, d), e: E.dia.get(l + '|' + d), doc: TS.docs[tsId(l, d)], pix: E.pix.get(l + '|' + d), bco: E.bco.get(l + '|' + d) }))
-      .filter((o) => o.e || o.doc || o.s === 'atraso' || o.s === 'loja' || o.s === 'env');
-    const prox = linhas.slice().reverse().find((o) => o.s === 'atraso' || o.s === 'erp' || o.s === 'rasc' || o.s === 'loja' || o.s === 'env');
+      .filter((o) => o.e || o.doc || o.s === 'atraso' || o.s === 'env' || o.s === 'rec');
+    const prox = linhas.slice().reverse().find((o) => o.s === 'atraso' || o.s === 'rec' || o.s === 'rasc' || o.s === 'env');
     ac.innerHTML = (prox ? `<button type="button" class="bd-btn-atu" id="ts-prox">Abrir o próximo a conferir: ${dBR(prox.d)}</button>` : '<span class="bd-note">Nenhum dia pendente nesta loja no mês.</span>') + ' <button type="button" class="bd-btn-atu sec" id="ts-todas">Ver todas as lojas</button>';
     const pixTxt = (o) => o.pix != null && o.bco != null ? (Math.abs(o.bco - o.pix) <= 1 ? 'confere' : `<span class="bad">${brl2.format(o.bco - o.pix)}</span>`) : o.pix ? 'sem extrato' : '—';
     tab.innerHTML = '<thead><tr><th class="l">Dia</th><th class="l">Situação</th><th class="l">Recebido</th><th>Venda em dinheiro (ERP)</th><th>Sangrias/saídas (ERP)</th><th>Pelo sistema (app)</th><th>Contado (app)</th><th>Diferença</th><th>Pix chave: banco − ERP</th><th>Anexos</th><th class="l"></th></tr></thead><tbody>' +
       (linhas.map((o) => { const dif = o.doc && o.doc.diferenca != null ? Number(o.doc.diferenca) : null, dw = new Date(o.d + 'T12:00:00Z').getUTCDay();
-        return `<tr class="${TS.sel && TS.sel.loja === l && TS.sel.data === o.d ? 'sel' : ''}"><td class="l">${dBR(o.d)} ${TS_SEM[dw]}</td><td class="l"><span class="ts-st ${o.s}">${TS_ST[o.s]}</span></td><td class="l">${(() => { const r = tsRecebido(l, o.d, o.doc); return r ? dBR(r) : '—'; })()}</td>
+        return `<tr class="${TS.sel && TS.sel.loja === l && TS.sel.data === o.d ? 'sel' : ''}"><td class="l">${dBR(o.d)} ${TS_SEM[dw]}</td><td class="l"><span class="ts-st ${o.s}">${o.s === 'atraso' ? tsAtrasoTxt(l, o.d) : TS_ST[o.s]}</span></td><td class="l">${(() => { const r = tsRecebido(l, o.d, o.doc); return r ? dBR(r) : '—'; })()}</td>
           <td>${o.e ? brl2.format(o.e.din) : '—'}</td><td>${o.e && o.e.sang ? brl2.format(o.e.sang) + ` (${o.e.qs})` : '—'}</td><td>${o.doc && o.doc.sistema != null ? brl2.format(o.doc.sistema) : '—'}</td><td>${o.doc && o.doc.contado != null ? brl2.format(o.doc.contado) : '—'}</td>
           <td class="${dif != null && Math.abs(dif) > tsCfg().tolerancia ? 'bad' : ''}">${dif == null || Math.abs(dif) < 0.005 ? '—' : brl2.format(dif)}</td><td>${pixTxt(o)}</td><td>${o.doc && o.doc.anexos && o.doc.anexos.length ? o.doc.anexos.length : '—'}</td>
-          <td class="l"><button type="button" class="ac-mini" data-tsd="${o.d}">${o.s === 'ok' || o.s === 'tarde' ? 'Ver' : o.doc ? 'Continuar' : 'Preencher'}</button></td></tr>`; }).join('') || '<tr><td class="l" colspan="11">Nenhum dia com relatório do caixa ou fechamento neste mês.</td></tr>') + '</tbody>'; rotular();
+          <td class="l"><button type="button" class="ac-mini" data-tsd="${o.d}">${o.s === 'ok' ? 'Ver' : o.doc ? 'Continuar' : 'Preencher'}</button></td></tr>`; }).join('') || '<tr><td class="l" colspan="11">Nenhum dia com relatório do caixa ou fechamento neste mês.</td></tr>') + '</tbody>'; rotular();
     const abrir = (d) => { TS.sel = { loja: l, data: d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     tab.querySelectorAll('[data-tsd]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.tsd)));
     const bp = $('#ts-prox'); if (bp) bp.onclick = () => abrir(prox.d);
@@ -9169,10 +9263,11 @@
     const lojaSel = $('#ts-loja').value || loja, lojasV = lojaSel === 'Todas' ? lojas : [lojaSel];
     const quem = `${mesNome(mes)} · ${lojaSel === 'Todas' ? 'Todas as lojas' : nomeLoja(lojaSel)}`; $('#ts-quem').textContent = quem; $('#cx-quem').textContent = quem;
     // Visão: Resumo (diretoria; planilha + ERP + Pix) ou Fechamento (preencher e conferir; precisa da aba Tesouraria liberada no login)
-    const podeFech = abaLiberada('tesouraria'), vis = podeFech && prm.ts_v === 'fech' ? 'fech' : 'resumo';
-    $$('#tesouraria [data-tsv]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tsv === vis)); b.hidden = b.dataset.tsv === 'fech' && !podeFech; });
-    $('#ts-v-resumo').hidden = vis !== 'resumo'; $('#ts-v-fech').hidden = vis !== 'fech';
-    if (vis === 'resumo') { renderCaixa(mes, lojaSel); return; }
+    const podeFech = abaLiberada('tesouraria'), vis = podeFech && (prm.ts_v === 'fech' || prm.ts_v === 'troco') ? prm.ts_v : 'resumo';
+    $$('#tesouraria .ts-visao [data-tsv]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tsv === vis)); b.hidden = b.dataset.tsv !== 'resumo' && !podeFech; });
+    $$('#tesouraria [data-tsv="troco"]:not(.ts-visao *)').forEach((b) => { b.hidden = !podeFech; });
+    $('#ts-v-resumo').hidden = vis !== 'resumo'; $('#ts-v-fech').hidden = vis === 'resumo'; $('#ts-v-fech').dataset.modo = vis;
+    if (vis === 'resumo') { tsCfgCarregar(); tsSaldoRender('#cx-saldo', lojasV); renderCaixa(mes, lojaSel); return; }
     if (TS.estado !== 'ok' || TS.mesCarregado !== mes) { if (!TS.ocupado && TS.estado !== 'login' && TS.estado !== 'sem') tsCarregar(mes); }
     const lg = $('#ts-login'), corpo = $('#ts-corpo');
     if (TS.estado === 'login' || TS.estado === 'sem' || TS.estado === 'falha') {
@@ -9191,28 +9286,26 @@
     const ini = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
     cal.innerHTML = '<thead><tr><th class="l">Loja</th>' + dias.map((d) => `<th class="${tsUtil(d) ? '' : 'ts-nutil'}">${Number(d.slice(8))}<small>${ini[new Date(d + 'T12:00:00Z').getUTCDay()]}</small></th>`).join('') + '</tr></thead><tbody>' + lojasV.map((l) => '<tr><td class="l nm">' + acEsc(l) + '</td>' + dias.map((d) => { const s = tsSituacao(l, d), sel = TS.sel && TS.sel.loja === l && TS.sel.data === d ? ' sel' : '';
       if (s === 'fut' || s === 'dom') return `<td class="${tsUtil(d) ? '' : 'ts-nutil'}"><span class="ts-c ${s}" title="${dBR(d)} · ${s === 'dom' ? 'domingo ou feriado' : 'futuro'}"></span></td>`;
-      return `<td class="${tsUtil(d) ? '' : 'ts-nutil'}"><button type="button" class="ts-c ${s}${sel}" data-l="${acEsc(l)}" data-d="${d}" title="${acEsc(nomeLoja(l))} · ${dBR(d)} · ${TS_ST[s]}"></button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
+      return `<td class="${tsUtil(d) ? '' : 'ts-nutil'}"><button type="button" class="ts-c ${s}${sel}" data-l="${acEsc(l)}" data-d="${d}" title="${acEsc(nomeLoja(l))} · ${dBR(d)} · ${s === 'atraso' ? tsAtrasoTxt(l, d) : TS_ST[s]}"></button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
     cal.querySelectorAll('button.ts-c').forEach((b) => b.addEventListener('click', () => { TS.sel = { loja: b.dataset.l, data: b.dataset.d }; TS.rasc = null; TS.msg = ''; renderTesouraria(); $('#ts-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     // Metas
     const set = (k, t) => $$(`#tesouraria [data-ts="${k}"]`).forEach((e) => { e.textContent = t; });
-    let devidos = 0, noPrazo = 0, atras = 0, lojaAtr = 0;
-    for (const l of lojasV) for (const d of dias) { if (d < c.inicio) continue; const s = tsSituacao(l, d); if (s === 'ok' || s === 'tarde' || s === 'atraso') devidos++; if (s === 'ok') noPrazo++; if (s === 'atraso') atras++; if (s === 'loja') lojaAtr++; }
-    set('prazo', devidos ? pct0(noPrazo / devidos) : '—'); set('prazo_sub', `${noPrazo} de ${devidos} dias · meta: conferir até ${c.prazo_dias} ${c.prazo_dias === 1 ? 'dia útil' : 'dias úteis'} após receber o caixa`);
-    set('atraso', String(atras)); set('atraso_sub', `conferências fora do prazo · ${lojaAtr} ${lojaAtr === 1 ? 'caixa da loja ainda não chegou' : 'caixas das lojas ainda não chegaram'} (prazo D+${c.envio_dias})`);
+    let devidos = 0, conf = 0, atras = 0, naoRec = 0;
+    for (const l of lojasV) for (const d of dias) { if (d < c.inicio) continue; const s = tsSituacao(l, d); if (s === 'fut' || s === 'dom' || s === 'sem') continue; devidos++; if (s === 'ok') conf++; if (s === 'atraso') { atras++; if (tsAtrasoTxt(l, d) === 'atrasado: não recebido') naoRec++; } }
+    set('prazo', devidos ? pct0(conf / devidos) : '—'); set('prazo_sub', `${conf} de ${devidos} caixas conferidos no mês`);
+    set('atraso', String(atras)); set('atraso_sub', `${naoRec} não recebidos nem iniciados há mais de ${c.envio_dias} dias úteis · ${atras - naoRec} recebidos e sem conferência depois de ${c.prazo_dias} ${c.prazo_dias === 1 ? 'dia útil' : 'dias úteis'}`);
+    const emCx = tsEmCaixa(mes, lojasV, []); { const k = $('#tesouraria [data-ts="caixa"]'); if (k) { k.closest('.bd-kpi').hidden = emCx < 0.5; set('caixa', money(emCx)); } }
     const docsM = Object.values(TS.docs).filter((d) => lojasV.includes(d.loja));
     const foraTol = docsM.filter((d) => Math.abs(Number(d.diferenca) || 0) > c.tolerancia);
     const semJust = foraTol.filter((d) => !(d.justificativa || '').trim());
     set('dif', String(foraTol.length)); set('dif_sub', `acima de ${brl2.format(c.tolerancia)} · ${semJust.length} sem justificativa`);
     const tr = tsTroco().filter((t) => lojasV.includes(t.credor) || lojasV.includes(t.dev));
     set('troco', money(d3.sum(tr, (t) => t.saldo))); set('troco_sub', `${tr.filter((t) => t.atrasado).length} acima de ${c.troco_dias} dias`);
-    $('#ts-headline').textContent = atras ? `${atras} ${atras === 1 ? 'dia de loja sem conferência' : 'dias de loja sem conferência'} em ${mesNome(mes)}` : devidos ? `${mesNome(mes)} em dia: ${pct0(noPrazo / devidos)} conferido no prazo` : `${mesNome(mes)}: nenhum dia a conferir ainda`;
+    $('#ts-headline').textContent = atras ? `${atras} ${atras === 1 ? 'caixa atrasado' : 'caixas atrasados'} em ${mesNome(mes)}` : devidos ? `${mesNome(mes)}: ${conf} de ${devidos} caixas conferidos, nenhum atrasado` : `${mesNome(mes)}: nenhum caixa a conferir ainda`;
     $('#ts-comp').textContent = `Metas: a loja envia o caixa até D+${c.envio_dias} (dias úteis; o caixa é fechado no ERP no dia seguinte); a tesouraria confere até ${c.prazo_dias} ${c.prazo_dias === 1 ? 'dia útil' : 'dias úteis'} depois de receber; diferença acima de ${brl2.format(c.tolerancia)} só fecha com justificativa${c.foto_obrigatoria ? '; foto da folha ou comprovante obrigatória' : ''}; troco devolvido em até ${c.troco_dias} dias. A planilha do mês continua sendo lida em paralelo no resumo.`;
-    fillTable($('#ts-tab-troco'), tr, [
-      { cls: 'l', fmt: (t) => nomeLoja(t.credor) }, { cls: 'l', fmt: (t) => nomeLoja(t.dev) }, { fmt: (t) => brl2.format(t.saldo) }, { cls: 'l', fmt: (t) => t.desde ? dBR(t.desde) : '—' },
-      { cls: (t) => t.atrasado ? 'bad' : '', fmt: (t) => String(t.dias) }, { cls: (t) => t.atrasado ? 'l bad' : 'l', fmt: (t) => t.atrasado ? 'Atrasado' : 'No prazo' },
-    ]);
-    const pes = new Map(); for (const d of docsM) if (d.status === 'conferido') { const k = d.conferido_sigla || '?', o = pes.get(k) || { k, n: 0, ok: 0 }; o.n++; if (tsSituacao(d.loja, d.data) === 'ok') o.ok++; pes.set(k, o); }
-    fillTable($('#ts-tab-pessoa'), [...pes.values()].sort((a, b) => b.n - a.n), [{ cls: 'l nm', fmt: (o) => o.k }, { fmt: (o) => String(o.n) }, { fmt: (o) => String(o.ok) }, { fmt: (o) => pct0(o.ok / o.n) }]);
+    tsTrocoRender(lojasV); tsSaldoRender('#ts-saldo', lojasV);
+    const pes = new Map(); for (const d of docsM) if (d.status === 'conferido') { const k = d.conferido_sigla || '?', o = pes.get(k) || { k, n: 0 }; o.n++; pes.set(k, o); }
+    fillTable($('#ts-tab-pessoa'), [...pes.values()].sort((a, b) => b.n - a.n), [{ cls: 'l nm', fmt: (o) => o.k }, { fmt: (o) => String(o.n) }]);
     tsDias(mes, dias, lojasV, lojaSel); tsForm(); tsCfgRender();
   }
   // Formulário de uma loja/dia
@@ -9298,6 +9391,7 @@
       if (d.contado == null) falta.push('o dinheiro contado');
       if (d.sistema == null) falta.push('o dinheiro pelo sistema');
       if (dif != null && Math.abs(dif) > c.tolerancia && !d.justificativa) falta.push('a justificativa da diferença');
+      if (!d.recebido_em) falta.push('a data em que o caixa foi recebido');
       if (c.foto_obrigatoria && !d.anexos.length) falta.push('pelo menos uma foto ou comprovante');
       if (d.saidas.some((s) => s.tipo === 'Troco para outra loja' && !s.loja_destino)) falta.push('a loja que recebeu o troco');
       if (falta.length) { TS.msg = 'Para conferir falta: ' + falta.join(', ') + '.'; return tsForm(); }
@@ -9326,10 +9420,12 @@
       <label>Tolerância de diferença (R$)<input name="tolerancia" inputmode="decimal" value="${tsFmt(c.tolerancia)}" ${adm ? '' : 'disabled'}></label>
       <label>Dias para devolver o troco<input name="troco_dias" inputmode="numeric" value="${c.troco_dias}" ${adm ? '' : 'disabled'}></label>
       <label>Início do controle no app<input type="date" name="inicio" value="${c.inicio}" ${adm ? '' : 'disabled'}></label>
+      ${TS_LOJAS().map((l) => `<label>Fundo de troco · ${acEsc(nomeLoja(l))} (R$)<input name="fundo_${tsSlug(l)}" inputmode="decimal" value="${c.fundos && c.fundos[l] != null ? tsFmt(c.fundos[l]) : ''}" ${adm ? '' : 'disabled'}></label>`).join('')}
       <label>Foto ou comprovante obrigatório<select name="foto_obrigatoria" ${adm ? '' : 'disabled'}><option value="1"${c.foto_obrigatoria ? ' selected' : ''}>Sim</option><option value="0"${c.foto_obrigatoria ? '' : ' selected'}>Não</option></select></label>
     </div>${adm ? '<div class="ac-acoes"><button type="button" class="bd-btn-atu" id="ts-cfg-salvar">Salvar metas</button></div>' : '<p class="bd-note">Só a administração do painel altera as metas.</p>'}`;
     const b = $('#ts-cfg-salvar'); if (b) b.onclick = async () => {
-      const g = (n) => box.querySelector(`[name=${n}]`).value, nv = { envio_dias: Math.max(0, Math.round(tsNum(g('envio_dias')) ?? 2)), prazo_dias: Math.max(0, Math.round(tsNum(g('prazo_dias')) || 0)), tolerancia: Math.max(0, tsNum(g('tolerancia')) || 0), troco_dias: Math.max(1, Math.round(tsNum(g('troco_dias')) || 7)), foto_obrigatoria: g('foto_obrigatoria') === '1', inicio: g('inicio') || TS_CFG0.inicio };
+      const g = (n) => box.querySelector(`[name=${n}]`).value, nv = { envio_dias: Math.max(0, Math.round(tsNum(g('envio_dias')) ?? 2)), prazo_dias: Math.max(0, Math.round(tsNum(g('prazo_dias')) || 0)), tolerancia: Math.max(0, tsNum(g('tolerancia')) || 0), troco_dias: Math.max(1, Math.round(tsNum(g('troco_dias')) || 7)), foto_obrigatoria: g('foto_obrigatoria') === '1', inicio: g('inicio') || TS_CFG0.inicio,
+        fundos: Object.fromEntries(TS_LOJAS().map((l) => [l, tsNum(g('fundo_' + tsSlug(l)))]).filter(([, v]) => v != null)) };
       try { const m = await acFb(); await m.fs.setDoc(m.fs.doc(m.db, 'painel_tesouraria_cfg', 'metas'), nv); TS.cfg = nv; renderTesouraria(); } catch (e) { alert('Não salvou as metas: ' + (e.message || e)); }
     };
   }
@@ -9351,7 +9447,7 @@
     const diasDif = M.filter((r) => Math.abs(n(r.diferenca)) >= 0.01), semConf = M.filter((r) => r.conferido === 'nao');
     const troco = M.filter((r) => r.destino === 'Troco entre lojas');
     const ultDia = M.reduce((a, r) => (n(r.dinheiro) || n(r.saida)) && r.data > a ? r.data : a, '');
-    set('din', money(din)); set('din_sub', ultDia ? `lançado até ${dBR(ultDia)}` : 'sem lançamentos no mês');
+    { const emCx = tsEmCaixa(mes, lojaSel === 'Todas' ? lojasT : [lojaSel], M); $('#tesouraria [data-cx="din"]').closest('.bd-kpi').hidden = emCx < 0.5; set('din', money(emCx)); set('din_sub', `recolhido e ainda sem depósito ou outro destino${ultDia ? ` · planilha lançada até ${dBR(ultDia)}` : ''}`); }
     set('dif', (dif > 0 ? '+' : '') + brl2.format(dif)); set('dif_sub', `${diasDif.length} ${diasDif.length === 1 ? 'dia' : 'dias'} com diferença · ${din > 0 ? pct(Math.abs(dif) / din) + ' do dinheiro' : '—'}`);
     set('conf', String(semConf.length)); set('troco', money(d3.sum(troco, (r) => n(r.saida)))); set('troco_sub', `${troco.length} ${troco.length === 1 ? 'saída' : 'saídas'} de troco para outras lojas`);
     // Loja a loja
@@ -9360,7 +9456,7 @@
       diasDif: R.filter((r) => Math.abs(n(r.diferenca)) >= 0.01).length, semConf: R.filter((r) => r.conferido === 'nao').length };
       for (const c of CX_CAT) o[c] = d3.sum(R.filter((r) => r.destino === c), (r) => n(r.saida)); return o; });
     const piorDif = linhas.slice().sort((a, b) => Math.abs(b.dif) - Math.abs(a.dif))[0];
-    $('#cx-headline').textContent = Math.abs(dif) < 0.01 ? `${mesNome(mes)}: ${money(din)} em dinheiro e caixa sem diferença` + (semConf.length ? `, mas ${semConf.length} ${semConf.length === 1 ? 'dia' : 'dias'} sem conferência` : '')
+    $('#cx-headline').textContent = Math.abs(dif) < 0.01 ? `${mesNome(mes)}: caixa sem diferença` + (semConf.length ? `, mas ${semConf.length} ${semConf.length === 1 ? 'dia' : 'dias'} sem conferência` : '')
       : `${mesNome(mes)}: diferença de ${brl2.format(dif)} no caixa${piorDif && Math.abs(piorDif.dif) >= 0.01 && lojaSel === 'Todas' ? `, a maior em ${nomeLoja(piorDif.l)} (${brl2.format(piorDif.dif)})` : ''}`;
     $('#cx-comp').textContent = `Planilha de controle financeiro do caixa (pasta 18), só o dinheiro: ${M.length} lançamentos de loja e dia no mês. Saídas: ${CX_CAT.map((c) => `${c.toLowerCase()} ${money(d3.sum(linhas, (x) => x[c]))}`).join(' · ')}.`;
     const tot = { l: 'Total', din: d3.sum(linhas, (x) => x.din), dif: d3.sum(linhas, (x) => x.dif), diasDif: d3.sum(linhas, (x) => x.diasDif), semConf: d3.sum(linhas, (x) => x.semConf) }; for (const c of CX_CAT) tot[c] = d3.sum(linhas, (x) => x[c]);
@@ -9377,7 +9473,7 @@
     fillTable($('#cx-tab-troco'), troco.slice().sort((a, b) => a.data.localeCompare(b.data)), [
       { cls: 'l', fmt: (r) => dBR(r.data) }, { cls: 'l', fmt: (r) => nomeLoja(r.loja) }, { cls: 'l', fmt: (r) => r.lojas_destino || 'não identificadas' }, { fmt: (r) => n(r.saida) ? brl2.format(n(r.saida)) : '—' },
     ]);
-    if (rE.din) $('#cx-comp').textContent += ` Relatórios do caixa do ERP: ${money(rE.din)} vendidos em dinheiro no mês${rE.fora > 0.5 ? `, ${money(rE.fora)} ainda sem lançamento na planilha` : ''}${rE.pixDif ? `; ${rE.pixDif} ${rE.pixDif === 1 ? 'dia' : 'dias'} com Pix chave diferente do banco` : ''}.`;
+    if (rE.din) $('#cx-comp').textContent += ` Relatórios do caixa do ERP: ${rE.fora > 0.5 ? `${money(rE.fora)} de venda em dinheiro ainda sem lançamento na planilha` : 'planilha em dia com o ERP'}${rE.pixDif ? `; ${rE.pixDif} ${rE.pixDif === 1 ? 'dia' : 'dias'} com Pix chave diferente do banco` : ''}.`;
   }
 
   /* ---------- Acertos: confronto da semana (para a diretoria), no formato do confronto semanal das planilhas ---------- */
@@ -9661,7 +9757,7 @@
   ao('#ger-mes', (v) => ({ ger_mes: v }));
   ao('#ts-mes', (v) => { TS.sel = null; TS.rasc = null; return { ts_mes: v }; });
   ao('#ts-loja', (v) => { TS.sel = null; TS.rasc = null; return { ts_loja: v }; });
-  $$('#tesouraria [data-tsv]').forEach((b) => b.addEventListener('click', () => dash.setParams({ ts_v: b.dataset.tsv })));
+  $$('#tesouraria [data-tsv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tsv === 'troco' && !b.closest('.ts-visao')) TS.trocoSel = null; dash.setParams({ ts_v: b.dataset.tsv }); }));
   $('#act-pdf').addEventListener('click', () => exportarConfronto());
   dash.onData(render);
   const inicial = location.hash.slice(1);
