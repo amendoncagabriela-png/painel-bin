@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218110032';</script>
+<script>window.BIN_BUILD = '20261218111443';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -2941,7 +2941,7 @@
       </aside>
       <div class="bd-main">
         <div class="bd-card" id="cx-saldo-card">
-          <h3>Saldo de caixa <span class="per">| caixa da tesouraria no escritório (Pimentas) e fundo de troco de cada loja</span></h3>
+          <h3>Saldo de caixa <span class="per">| fundo de troco do escritório (Pimentas, alimentado pelas moedas dos fechamentos) e fundo de troco de cada loja</span></h3>
           <div id="cx-saldo"></div>
         </div>
         <div class="bd-card">
@@ -3006,7 +3006,7 @@
       </aside>
       <div class="bd-main">
         <div class="bd-card ts-so-fech" id="ts-saldo-card">
-          <h3>Saldo de caixa <span class="per">| caixa da tesouraria no escritório (Pimentas) e fundo de troco de cada loja</span></h3>
+          <h3>Saldo de caixa <span class="per">| fundo de troco do escritório (Pimentas, alimentado pelas moedas dos fechamentos) e fundo de troco de cada loja</span></h3>
           <div id="ts-saldo"></div>
         </div>
         <div class="bd-card ts-so-fech" id="ts-dias-card">
@@ -9131,26 +9131,51 @@
   }
   // Saldo de caixa: tesouraria do escritório (planilha FECHAMENTO: linha "Inicial" + SALDO C/ MOEDA da última linha) e fundo de troco das
   // lojas (cadastrado pela administração em "Metas de conferência"; o ERP não registra o troco inicial). Total = escritório + lojas.
+  // Fundo de troco do escritório (caixa da tesouraria na matriz): a partir de dez/2026 o saldo inicial é o final do mês anterior
+  // (novembro fechou em R$ 900,20) e o saldo anda pelas moedas: + moedas trazidas nos fechamentos dos caixas das lojas, − moedas
+  // enviadas às lojas como troco (linhas de TROCO). Quando o fechamento do dia foi feito ou corrigido no app, as moedas dele valem no
+  // lugar das linhas de caixa da planilha. Notas sem destino (dinheiro − saídas) aparecem à parte, como notas a depositar.
+  const TS_FUNDO_DESDE = '2026-12';
+  function tsFundoMeses() {
+    const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; }, n = (v) => (v === '' || v == null ? null : Number(v));
+    const S = dd('caixa_saldo').slice().sort((a, c) => a.mes.localeCompare(c.mes)), mov = dd('caixa_mov'), out = [];
+    for (const r of S) {
+      const M = mov.filter((x) => x.mes === r.mes), app = new Map();
+      if (TS.estado === 'ok' && TS.mesCarregado === r.mes) for (const d of Object.values(TS.docs)) if (d.moedas != null && d.atualizado_por && d.atualizado_por !== 'planilha') app.set(d.loja + '|' + d.data, Math.max(0, Number(d.moedas) || 0));
+      let ent = 0, sai = 0;
+      for (const x of M) { const v = n(x.moedas) || 0, troco = /TROCO/.test(x.origem || '');
+        if (v < 0) sai += -v; else if (v > 0 && (troco || !app.has(x.loja + '|' + x.data))) ent += v; }
+      for (const v of app.values()) ent += v;
+      const ant = out[out.length - 1], regra = r.mes >= TS_FUNDO_DESDE && ant;
+      const ini = regra ? ant.fim : n(r.inicial_total), notas = d3.sum(M, (x) => (n(x.dinheiro) || 0) - (n(x.saida) || 0));
+      const fim = regra ? ini + ent - sai : n(r.final_total);
+      out.push({ mes: r.mes, ini, ent, sai, fim, notas, ult: r.ultimo_lancamento, iniPlan: n(r.inicial_total), regra: !!regra, antFim: ant ? ant.fim : null, app: app.size });
+    }
+    return out;
+  }
   function tsSaldoHtml(lojasV) {
     const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; }, n = (v) => (v === '' || v == null ? null : Number(v)), b = (v) => brl2.format(v);
-    const S = dd('caixa_saldo').slice().sort((a, c) => a.mes.localeCompare(c.mes)), ult = S[S.length - 1];
+    const F = tsFundoMeses(), ult = F[F.length - 1];
     const fundos = (TS.cfg && TS.cfg.fundos) || {}, lojas = TS_LOJAS().filter((l) => lojasV.includes(l));
     const temFundo = lojas.some((l) => n(fundos[l]) != null), totF = d3.sum(lojas, (l) => n(fundos[l]) || 0);
-    const esc = ult ? n(ult.final_total) || 0 : null, notas = ult ? n(ult.final_notas) || 0 : 0;
+    const esc = ult ? ult.fim : null, notas = ult ? Math.max(0, ult.notas) : 0;
     const comEsc = lojasV.includes('L3');   // o caixa da tesouraria fica no escritório da matriz (Pimentas)
     const kp = [];
-    if (comEsc) kp.push(`<div class="sx-pri"><span>Caixa da tesouraria (escritório Pimentas)</span><b>${esc == null ? '—' : b(esc)}</b><small>${ult ? `planilha de ${mesNome(ult.mes)} lançada até ${dBR(ult.ultimo_lancamento)} · notas ${b(notas)} · moedas ${b(esc - notas)}` : 'planilha de fechamento ainda não lida'}</small></div>`);
+    if (comEsc) kp.push(`<div class="sx-pri"><span>Fundo de troco do escritório (Pimentas)</span><b>${esc == null ? '—' : b(esc)}</b><small>${ult ? `${mesNome(ult.mes)}: começou com ${b(ult.ini)}${ult.regra ? ` (final de ${mesNome(addMes(ult.mes, -1))})` : ''} · + ${b(ult.ent)} em moedas dos fechamentos · − ${b(ult.sai)} enviadas às lojas · lançado até ${dBR(ult.ult)}${notas > 0.005 ? ` · notas a depositar ${b(notas)}` : ''}` : 'planilha de fechamento ainda não lida'}</small></div>`);
     kp.push(`<div><span>Fundo de troco ${lojas.length === 1 ? 'da loja' : 'nas lojas'}</span><b>${temFundo ? b(totF) : '—'}</b><small>${temFundo ? `${lojas.filter((l) => n(fundos[l]) != null).length} de ${lojas.length} ${lojas.length === 1 ? 'loja cadastrada' : 'lojas cadastradas'}` : 'valor não cadastrado: a administração informa em "Metas de conferência"'}</small></div>`);
     if (comEsc || lojas.length > 1) kp.push(`<div><span>Total em caixa e troco</span><b>${b((comEsc ? esc || 0 : 0) + totF)}</b><small>${comEsc ? 'escritório + ' : ''}fundo de troco das lojas</small></div>`);
-    const ind = (comEsc ? [`<tr><td class="l nm">Tesouraria · escritório (Pimentas)</td><td>${esc == null ? '—' : b(esc)}</td><td class="l">saldo da planilha${ult ? ' em ' + dBR(ult.ultimo_lancamento) : ''}</td></tr>`] : [])
+    const ind = (comEsc ? [`<tr><td class="l nm">Tesouraria · escritório (Pimentas)</td><td>${esc == null ? '—' : b(esc)}</td><td class="l">fundo de troco (moedas)${ult ? ' em ' + dBR(ult.ult) : ''}</td></tr>`] : [])
       .concat(lojas.map((l) => `<tr><td class="l nm">${acEsc(nomeLoja(l))}</td><td>${n(fundos[l]) != null ? b(n(fundos[l])) : '—'}</td><td class="l">fundo de troco${n(fundos[l]) != null ? '' : ' não cadastrado'}</td></tr>`));
     if (ind.length > 1) ind.push(`<tr class="tot"><td class="l">Total</td><td>${b((comEsc ? esc || 0 : 0) + totF)}</td><td></td></tr>`);
     let hist = '';
-    if (comEsc && S.length) {
-      hist = `<h4 class="ts-sub">Caixa da tesouraria mês a mês <span class="per">| planilha de fechamento: saldo inicial + entrou − saiu = saldo final</span></h4><div class="bd-tablewrap"><table class="bd-cards sx-hist"><thead><tr><th class="l">Mês</th><th>Saldo inicial</th><th>Entrou</th><th>Saiu</th><th>Saldo final</th><th>Moedas para as lojas</th><th class="l">Confere com o mês anterior</th></tr></thead><tbody>` +
-        S.slice().reverse().map((r) => { const i = S.indexOf(r), ant = i > 0 ? S[i - 1] : null, dif = ant && n(r.inicial_total) != null ? n(r.inicial_total) - (n(ant.final_total) || 0) : null;
-          return `<tr><td class="l">${mesNome(r.mes)}</td><td>${n(r.inicial_total) != null ? b(n(r.inicial_total)) : '—'}</td><td>${money(n(r.entradas) || 0)}</td><td>${money(n(r.saidas) || 0)}</td><td><b>${n(r.final_total) != null ? b(n(r.final_total)) : '—'}</b></td><td>${n(r.moedas_enviadas) ? b(n(r.moedas_enviadas)) : '—'}</td><td class="l ${dif != null && Math.abs(dif) > 0.009 ? 'bad' : ''}">${ant ? (Math.abs(dif) > 0.009 ? `não: começou com ${b(dif)} de diferença` : 'sim') : '—'}</td></tr>`; }).join('') + '</tbody></table></div>';
+    if (comEsc && F.length) {
+      hist = `<h4 class="ts-sub">Fundo de troco do escritório mês a mês <span class="per">| a partir de ${mesNome(TS_FUNDO_DESDE)}: saldo inicial = final do mês anterior; + moedas dos fechamentos − moedas enviadas às lojas = saldo final</span></h4><div class="bd-tablewrap"><table class="bd-cards sx-hist"><thead><tr><th class="l">Mês</th><th>Saldo inicial</th><th>Moedas dos fechamentos</th><th>Moedas enviadas às lojas</th><th>Saldo final</th><th>Notas a depositar</th><th class="l">Observação</th></tr></thead><tbody>` +
+        F.slice().reverse().map((r) => { const difPlan = r.regra && r.iniPlan != null ? r.iniPlan - r.ini : r.antFim != null && r.ini != null ? r.ini - r.antFim : 0;
+          const obs = r.regra ? (Math.abs(difPlan) > 0.009 ? `a planilha começou com ${b(r.iniPlan)}; vale o final do mês anterior` : 'inicial = final do mês anterior') + (r.app ? ` · ${r.app} ${r.app === 1 ? 'fechamento' : 'fechamentos'} do app` : '')
+            : r.antFim != null && Math.abs(difPlan) > 0.009 ? `planilha: começou ${b(difPlan)} diferente do final do mês anterior` : 'planilha';
+          return `<tr><td class="l">${mesNome(r.mes)}</td><td>${r.ini != null ? b(r.ini) : '—'}</td><td>${r.ent ? b(r.ent) : '—'}</td><td>${r.sai ? b(r.sai) : '—'}</td><td><b>${r.fim != null ? b(r.fim) : '—'}</b></td><td class="${r.notas > 0.005 ? 'bad' : ''}">${Math.abs(r.notas) > 0.005 ? b(r.notas) : '—'}</td><td class="l ${!r.regra && r.antFim != null && Math.abs(difPlan) > 0.009 ? 'bad' : ''}">${obs}</td></tr>`; }).join('') + '</tbody></table></div>';
     }
+
     return `<div class="sx-kpis">${kp.join('')}</div><div class="bd-tablewrap"><table class="bd-cards sx-ind"><thead><tr><th class="l">Onde</th><th>Saldo</th><th class="l">Origem</th></tr></thead><tbody>${ind.join('')}</tbody></table></div>${hist}`;
   }
   function tsSaldoRender(id, lojasV) {
