@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218111443';</script>
+<script>window.BIN_BUILD = '20261218112720';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -495,6 +495,7 @@
   .ts-cal th small { display: block; font-size: .6rem; font-weight: 500; } .ts-cal th.ts-nutil, .ts-cal td.ts-nutil { opacity: .55; }
   .ts-c.env { background: transparent; border: 2px dashed #3B6FD8; } .ts-st.env { border: 1.5px dashed #3B6FD8; }
   .ts-st.loja { border: 1.5px dashed #A62A2E; } .ts-st.sem { background: rgba(127,127,127,.18); }
+  .sx-det { margin-top: .6rem; } .sx-det summary { cursor: pointer; font-size: .85rem; font-weight: 700; padding: .35rem 0; } .sx-hist td.l { white-space: normal; min-width: 14rem; }
   .sx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; margin-bottom: .6rem; }
   .sx-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .5rem .65rem; } .sx-kpis > div.sx-pri { border: 2px solid var(--bin-gold); }
   .sx-kpis span { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); } .sx-kpis b { font-size: 1.25rem; font-variant-numeric: tabular-nums; } .sx-kpis small { display: block; font-size: .72rem; color: var(--color-fg-muted); }
@@ -9169,11 +9170,11 @@
     if (ind.length > 1) ind.push(`<tr class="tot"><td class="l">Total</td><td>${b((comEsc ? esc || 0 : 0) + totF)}</td><td></td></tr>`);
     let hist = '';
     if (comEsc && F.length) {
-      hist = `<h4 class="ts-sub">Fundo de troco do escritório mês a mês <span class="per">| a partir de ${mesNome(TS_FUNDO_DESDE)}: saldo inicial = final do mês anterior; + moedas dos fechamentos − moedas enviadas às lojas = saldo final</span></h4><div class="bd-tablewrap"><table class="bd-cards sx-hist"><thead><tr><th class="l">Mês</th><th>Saldo inicial</th><th>Moedas dos fechamentos</th><th>Moedas enviadas às lojas</th><th>Saldo final</th><th>Notas a depositar</th><th class="l">Observação</th></tr></thead><tbody>` +
+      hist = `<details class="sx-det"><summary>Detalhar o fundo de troco do escritório mês a mês</summary><p class="bd-note">a partir de ${mesNome(TS_FUNDO_DESDE)}: saldo inicial = final do mês anterior; + moedas dos fechamentos − moedas enviadas às lojas = saldo final.</p><div class="bd-tablewrap"><table class="bd-cards sx-hist"><thead><tr><th class="l">Mês</th><th>Saldo inicial</th><th>Moedas dos fechamentos</th><th>Moedas enviadas às lojas</th><th>Saldo final</th><th>Notas a depositar</th><th class="l">Observação</th></tr></thead><tbody>` +
         F.slice().reverse().map((r) => { const difPlan = r.regra && r.iniPlan != null ? r.iniPlan - r.ini : r.antFim != null && r.ini != null ? r.ini - r.antFim : 0;
           const obs = r.regra ? (Math.abs(difPlan) > 0.009 ? `a planilha começou com ${b(r.iniPlan)}; vale o final do mês anterior` : 'inicial = final do mês anterior') + (r.app ? ` · ${r.app} ${r.app === 1 ? 'fechamento' : 'fechamentos'} do app` : '')
             : r.antFim != null && Math.abs(difPlan) > 0.009 ? `planilha: começou ${b(difPlan)} diferente do final do mês anterior` : 'planilha';
-          return `<tr><td class="l">${mesNome(r.mes)}</td><td>${r.ini != null ? b(r.ini) : '—'}</td><td>${r.ent ? b(r.ent) : '—'}</td><td>${r.sai ? b(r.sai) : '—'}</td><td><b>${r.fim != null ? b(r.fim) : '—'}</b></td><td class="${r.notas > 0.005 ? 'bad' : ''}">${Math.abs(r.notas) > 0.005 ? b(r.notas) : '—'}</td><td class="l ${!r.regra && r.antFim != null && Math.abs(difPlan) > 0.009 ? 'bad' : ''}">${obs}</td></tr>`; }).join('') + '</tbody></table></div>';
+          return `<tr><td class="l">${mesNome(r.mes)}</td><td>${r.ini != null ? b(r.ini) : '—'}</td><td>${r.ent ? b(r.ent) : '—'}</td><td>${r.sai ? b(r.sai) : '—'}</td><td><b>${r.fim != null ? b(r.fim) : '—'}</b></td><td class="${r.notas > 0.005 ? 'bad' : ''}">${Math.abs(r.notas) > 0.005 ? b(r.notas) : '—'}</td><td class="l ${!r.regra && r.antFim != null && Math.abs(difPlan) > 0.009 ? 'bad' : ''}">${obs}</td></tr>`; }).join('') + '</tbody></table></div></details>';
     }
 
     return `<div class="sx-kpis">${kp.join('')}</div><div class="bd-tablewrap"><table class="bd-cards sx-ind"><thead><tr><th class="l">Onde</th><th>Saldo</th><th class="l">Origem</th></tr></thead><tbody>${ind.join('')}</tbody></table></div>${hist}`;
