@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218125433';</script>
+<script>window.BIN_BUILD = '20261218142135';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9097,7 +9097,7 @@
   // mais antigo que A mandou para B; o que sobra vira troco novo de B para A. Situação: em aberto (com o que já voltou), devolvido ou devolução.
   function tsTrocoMov() {
     const c = tsCfg(), hoje = iso(new Date()), mov = [], filas = new Map();
-    for (const d of TS.todosTroco || []) (d.saidas || []).forEach((x) => { if (x.tipo === 'Troco para outra loja' && x.loja_destino && Number(x.valor)) mov.push({ de: d.loja, para: x.loja_destino, v: Number(x.valor), data: d.data, devolvido: 0, devData: null }); });
+    for (const d of TS.todosTroco || []) (d.saidas || []).forEach((x) => { if (x.tipo === 'Troco para outra loja' && x.loja_destino && Number(x.valor)) mov.push({ de: 'ESC', para: x.loja_destino, v: Number(x.valor), data: d.data, devolvido: 0, devData: null, origem: d.loja }); });
     for (const t of TS.trocoMan || []) if (t.de && t.para && t.de !== t.para && Number(t.valor) && t.data) mov.push({ de: t.de, para: t.para, v: Number(t.valor), data: t.data, devolvido: 0, devData: null, man: true, forma: t.forma || '' });
     mov.sort((a, b) => a.data.localeCompare(b.data));
     for (const m of mov) {
@@ -9131,8 +9131,8 @@
     const sit = (m) => m.st === 'devolucao' ? 'devolução de troco recebido antes' : m.st === 'devolvido' ? `devolvido em ${dBR(m.devData)}` : `em aberto há ${m.dias} ${m.dias === 1 ? 'dia' : 'dias'}${m.devolvido > 0.005 ? ` · já voltaram ${b(m.devolvido)} (falta ${b(m.resta)})` : ''}`;
     const hj = iso(new Date()), partes = [['ESC', 'Escritório (fundo de troco)'], ...TS_LOJAS().map((l) => [l, nomeLoja(l)])], op = (v) => partes.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${e(t)}</option>`).join('');
     const planMes = (dash.data('caixa_saldo').data || []).some((r) => r.mes === hj.slice(0, 7));
-    const formTr = `<div class="ts-trform"><h4 class="ts-sub">Registrar movimento de troco <span class="per">| envio ou devolução, de qualquer origem: fundo de troco do escritório, caixa de uma loja ou outra</span></h4>
-      <div class="ac-campos"><label>Data<input type="date" name="tr_data" value="${hj}" max="${hj}"></label><label>Saiu de<select name="tr_de">${op('ESC')}</select></label><label>Foi para<select name="tr_para">${op('')}</select></label>
+    const formTr = `<div class="ts-trform"><h4 class="ts-sub">Registrar movimento de troco <span class="per">| sempre pelo caixa do escritório. Troco tirado do dinheiro de um fechamento de loja é lançado só como saída "Troco para outra loja" nesse fechamento (não registre de novo aqui)</span></h4>
+      <div class="ac-campos"><label>Data<input type="date" name="tr_data" value="${hj}" max="${hj}"></label><label>Movimento<select name="tr_tipo"><option value="envio">Envio do escritório para a loja</option><option value="dev">Devolução da loja ao escritório</option></select></label><label>Loja<select name="tr_loja">${TS_LOJAS().map((l) => `<option value="${l}">${e(nomeLoja(l))}</option>`).join('')}</select></label>
         <label>Valor (R$)<input name="tr_valor" inputmode="decimal"></label><label>Em<select name="tr_forma"><option>moedas</option><option>notas</option><option>moedas e notas</option></select></label>
         <label>Já lançado na planilha de fechamento?<select name="tr_plan"><option value="1"${planMes ? ' selected' : ''}>Sim (não mexe no fundo do escritório)</option><option value="0"${planMes ? '' : ' selected'}>Não</option></select></label>
         <label>Observação (sem nomes)<input name="tr_obs" maxlength="120"></label></div>
@@ -9140,14 +9140,14 @@
     box.innerHTML = `<h3>Troco entre lojas, movimento a movimento <span class="per">| ${TS.trocoSel ? `entre ${e(tsParte(TS.trocoSel.split('>')[0]))} e ${e(tsParte(TS.trocoSel.split('>')[1]))}` : 'todas as lojas do filtro'} · toque num par de lojas acima para filtrar</span></h3>${formTr}
       <div class="ts-chips">${[['aberto', 'Em aberto'], ['devolvido', 'Devolvidos'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="ac-mini" data-tf="${k}" aria-pressed="${filtro === k}">${t} (${N[k]})</button>`).join('')}${TS.trocoSel ? '<button type="button" class="ac-mini" data-tf="limpar">Todas as lojas</button>' : ''}</div>
       <div class="bd-tablewrap"><table class="bd-cards" id="ts-tab-trmov"><thead><tr><th class="l">Data</th><th class="l">Saiu de</th><th class="l">Foi para</th><th>Valor</th><th class="l">Situação</th><th class="l"></th></tr></thead><tbody>
-        ${M.map((m) => `<tr><td class="l">${dBR(m.data)}/${m.data.slice(2, 4)}</td><td class="l">${e(tsParte(m.de))}</td><td class="l">${e(tsParte(m.para))}</td><td>${b(m.v)}</td><td class="l ${m.atrasado ? 'bad' : ''}">${sit(m)}</td><td class="l">${m.man ? `registro manual${m.forma ? ' · ' + e(m.forma) : ''}` : `<button type="button" class="ac-mini" data-tsab="${e(m.de + '|' + m.data)}">Abrir o dia</button>`}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum movimento neste filtro.</td></tr>'}</tbody></table></div>
-      <p class="bd-note">Vem dos fechamentos da tesouraria (saída "Troco para outra loja" com a loja que recebeu). A devolução é registrada no fechamento da loja que devolve, como troco para a loja que tinha emprestado. Troco das planilhas antigas não diz quem mandou nem quem recebeu e fica no Resumo.</p>`;
+        ${M.map((m) => `<tr><td class="l">${dBR(m.data)}/${m.data.slice(2, 4)}</td><td class="l">${e(tsParte(m.de))}${m.origem ? ` <small>(saída do fechamento ${e(m.origem)})</small>` : ''}</td><td class="l">${e(tsParte(m.para))}</td><td>${b(m.v)}</td><td class="l ${m.atrasado ? 'bad' : ''}">${sit(m)}</td><td class="l">${m.man ? `registro manual${m.forma ? ' · ' + e(m.forma) : ''}` : `<button type="button" class="ac-mini" data-tsab="${e((m.origem || m.de) + '|' + m.data)}">Abrir o dia</button>`}</td></tr>`).join('') || '<tr><td class="l" colspan="6">Nenhum movimento neste filtro.</td></tr>'}</tbody></table></div>
+      <p class="bd-note">Todo troco passa pelo caixa do escritório: sai do escritório para a loja e volta da loja para o escritório. Vem de dois lugares: saídas "Troco para outra loja" nos fechamentos (o dinheiro daquele caixa recebido) e os registros desta tela (envio ou devolução pelo caixa do escritório). A devolução abate o envio mais antigo para a mesma loja. Registros desta tela marcados como "não lançados na planilha" mudam o fundo de troco do escritório.</p>`;
     const lb = [...box.querySelectorAll('thead th')].map((th) => th.textContent.trim()); box.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (lb[i]) td.dataset.label = lb[i]; }));
     box.querySelectorAll('[data-tf]').forEach((bt) => bt.addEventListener('click', () => { if (bt.dataset.tf === 'limpar') TS.trocoSel = null; else TS.trocoFiltro = bt.dataset.tf; renderTesouraria(); }));
     box.querySelectorAll('[data-tsab]').forEach((bt) => bt.addEventListener('click', () => { const [l, d] = bt.dataset.tsab.split('|'); TS.sel = { loja: l, data: d }; TS.rasc = null; TS.msg = ''; dash.setParams({ ts_v: 'fech', ts_loja: l, ts_mes: d.slice(0, 7) }); }));
     const bg = box.querySelector('[data-trg]'); if (bg) bg.onclick = async () => {
-      const g = (k) => box.querySelector(`[name=${k}]`).value, reg = { data: g('tr_data'), de: g('tr_de'), para: g('tr_para'), valor: tsNum(g('tr_valor')), forma: g('tr_forma'), na_planilha: g('tr_plan') === '1', obs: g('tr_obs').trim() };
-      if (!reg.data || !reg.de || !reg.para || reg.de === reg.para || !(reg.valor > 0)) { TS.trMsg = 'Informe a data, de onde saiu, para onde foi (diferentes) e o valor.'; return renderTesouraria(); }
+      const g = (k) => box.querySelector(`[name=${k}]`).value, reg = { data: g('tr_data'), de: g('tr_tipo') === 'dev' ? g('tr_loja') : 'ESC', para: g('tr_tipo') === 'dev' ? 'ESC' : g('tr_loja'), valor: tsNum(g('tr_valor')), forma: g('tr_forma'), na_planilha: g('tr_plan') === '1', obs: g('tr_obs').trim() };
+      if (!reg.data || !reg.de || !reg.para || reg.de === reg.para || !(reg.valor > 0)) { TS.trMsg = 'Informe a data, a loja e o valor.'; return renderTesouraria(); }
       try { const m = await acFb(), u = m.auth.currentUser; await m.fs.addDoc(m.fs.collection(m.db, 'painel_troco'), { ...reg, por: acIdDe(u), em: m.fs.serverTimestamp() });
         const s3 = await m.fs.getDocs(m.fs.collection(m.db, 'painel_troco')); TS.trocoMan = s3.docs.map((x) => ({ id: x.id, ...x.data() })); TS.trMsg = `Registrado: ${tsParte(reg.de)} → ${tsParte(reg.para)}, ${brl2.format(reg.valor)}.`; }
       catch (er) { TS.trMsg = 'Não registrou: ' + (er && er.code === 'permission-denied' ? 'este login não tem permissão.' : (er && er.message) || er); }
@@ -9455,7 +9455,7 @@
       <div id="ts-saidas">${d.saidas.map((s, i) => `<div class="ts-linha" data-i="${i}">
           <select name="tipo">${TS_TIPOS.map((t) => `<option${t === s.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>
           <input name="valor" inputmode="decimal" placeholder="Valor" value="${tsFmt(s.valor)}">
-          ${s.tipo === 'Troco para outra loja' ? `<select name="loja_destino"><option value="">Loja que recebeu</option>${opLojas(s.loja_destino)}</select>` : ''}
+          ${s.tipo === 'Troco para outra loja' ? `<select name="loja_destino" title="O troco sai pelo caixa do escritório para esta loja"><option value="">Loja que recebeu o troco</option>${opLojas(s.loja_destino)}</select>` : ''}
           <button type="button" class="ac-mini" data-ts="tirar" data-i="${i}">Tirar</button></div>`).join('')}</div>
       <div class="ac-acoes"><button type="button" class="ac-mini" data-ts="mais">+ Saída</button></div>
       ${dif != null && Math.abs(dif) > 0.005 ? `<label class="ts-just">A sobra ou falta se refere a outro dia? (opcional)<input type="date" name="dif_ref" value="${acEsc(d.dif_ref || '')}" max="${iso(new Date())}"></label>` : ''}
