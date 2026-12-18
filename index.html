@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218112909';</script>
+<script>window.BIN_BUILD = '20261218113327';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -499,6 +499,9 @@
   .sx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; margin-bottom: .6rem; }
   .sx-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .5rem .65rem; } .sx-kpis > div.sx-pri { border: 2px solid var(--bin-gold); }
   .sx-kpis span { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); } .sx-kpis b { font-size: 1.25rem; font-variant-numeric: tabular-nums; } .sx-kpis small { display: block; font-size: .72rem; color: var(--color-fg-muted); }
+  .ts-ck { margin: .6rem 0; padding: .5rem .7rem; border: 1px solid var(--color-border-line); border-radius: 8px; } .ck-g { margin: .35rem 0 .5rem; } .ck-g > b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); margin-bottom: .2rem; }
+  .ck-it { display: grid; grid-template-columns: 1fr; padding: .2rem 0; font-size: .85rem; } .ck-it small { color: var(--color-fg-muted); font-size: .75rem; padding-left: 1.5rem; } .ck-it.opc { opacity: .8; } .ck-l { display: flex; align-items: center; } .ck-it label { display: flex; gap: .45rem; align-items: center; font-weight: 600; }
+  .ck-i { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%; font-size: .72rem; font-weight: 800; margin-right: .35rem; } .ck-i.ok { background: #2c7a3f; color: #fff; } .ck-i.no { border: 1.5px solid #A62A2E; color: #A62A2E; } .ck-i.av { background: #C9A227; color: #191919; } .ck-i.na { color: var(--color-fg-muted); }
   .ts-c.atraso { background: #A62A2E; border-color: #A62A2E; }
   .ts-leg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; font-size: .74rem; color: var(--color-fg-muted); margin-bottom: .5rem; } .ts-leg .ts-c { width: .9rem; height: .9rem; margin-right: .25rem; }
   .ts-sub { font-size: .9rem; margin: .9rem 0 .4rem; } .ts-linha { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0; }
@@ -9333,12 +9336,41 @@
     fillTable($('#ts-tab-pessoa'), [...pes.values()].sort((a, b) => b.n - a.n), [{ cls: 'l nm', fmt: (o) => o.k }, { fmt: (o) => String(o.n) }]);
     tsDias(mes, dias, lojasV, lojaSel); tsForm(); tsCfgRender();
   }
+  // Roteiro da conferência do caixa de uma loja/dia. "auto" = confere sozinho pelos campos e pelo relatório do ERP; "marcar" = a
+  // tesouraria confirma. obrig = precisa estar ok para o caixa ser marcado como conferido; os demais são confrontos informativos.
+  function tsChecklist(loja, data, d) {
+    const c = tsCfg(), e = TS.erp && TS.erp.dia.get(loja + '|' + data), pxE = TS.erp && TS.erp.pix.get(loja + '|' + data), pxB = TS.erp && TS.erp.bco.get(loja + '|' + data);
+    const ck = d.checklist || {}, b = (v) => brl2.format(v), dif = d.contado != null && d.sistema != null ? Number(d.contado) - Number(d.sistema) : null;
+    const somaSai = d3.sum(d.saidas, (x) => Number(x.valor) || 0), temDep = d.saidas.some((x) => x.tipo === 'Depósito' && Number(x.valor));
+    const troco = d.saidas.filter((x) => x.tipo === 'Troco para outra loja' && Number(x.valor));
+    const L = [
+      ['1. Recebimento', 'rec', 'auto', true, !!d.recebido_em, d.recebido_em ? `recebido em ${dBR(d.recebido_em)}` : 'informe a data em que o caixa chegou'],
+      ['1. Recebimento', 'envelope', 'marcar', true, !!ck.envelope, 'envelope ou malote lacrado, com loja, data e caixa identificados'],
+      ['1. Recebimento', 'foto', 'auto', !!c.foto_obrigatoria, d.anexos.length > 0, d.anexos.length ? `${d.anexos.length} ${d.anexos.length === 1 ? 'anexo' : 'anexos'}` : 'foto da folha de fechamento da loja e do envelope'],
+      ['2. Contagem', 'contado', 'auto', true, d.contado != null, d.contado != null ? `notas: ${b(Number(d.contado))}` : 'contar as notas e lançar o valor'],
+      ['2. Contagem', 'moedas', 'auto', true, d.moedas != null, d.moedas != null ? `moedas: ${b(Number(d.moedas))} (entram no fundo de troco do escritório)` : 'contar as moedas (0 se não houver)'],
+      ['2. Contagem', 'folha', 'marcar', true, !!ck.folha, 'a contagem bate com o total escrito na folha da loja'],
+      ['3. Confronto com o ERP', 'sistema', 'auto', true, d.sistema != null && (!e || Math.abs(Number(d.sistema) - e.din) < 0.01), e ? `venda em dinheiro no relatório do caixa: ${b(e.din)}${d.sistema != null && Math.abs(Number(d.sistema) - e.din) >= 0.01 ? ` (lançado ${b(Number(d.sistema))})` : ''}` : (d.sistema != null ? 'relatório do caixa ainda não salvo na pasta Caixas: valor informado à mão' : 'informe o dinheiro pelo sistema')],
+      ['3. Confronto com o ERP', 'abertos', 'auto', !!e, e ? e.abertos === 0 : null, e ? (e.abertos ? `${e.abertos} ${e.abertos === 1 ? 'caixa' : 'caixas'} sem fechamento no ERP` : `${e.caixas} ${e.caixas === 1 ? 'caixa fechado' : 'caixas fechados'} no ERP`) : 'sem relatório do ERP'],
+      ['3. Confronto com o ERP', 'sangrias', 'marcar', !!(e && e.sang > 0), e && e.sang > 0 ? !!ck.sangrias : null, e && e.sang > 0 ? `${e.qs} ${e.qs === 1 ? 'sangria/saída' : 'sangrias/saídas'} no ERP (${b(e.sang)}): conferir os comprovantes` : 'sem sangrias no ERP'],
+      ['3. Confronto com o ERP', 'dif', 'auto', true, dif != null && (Math.abs(dif) <= c.tolerancia || !!d.justificativa), dif == null ? 'falta contado ou sistema' : Math.abs(dif) < 0.005 ? 'sem diferença' : `diferença ${b(dif)}${Math.abs(dif) > c.tolerancia ? (d.justificativa ? ' · justificada' : ` · acima de ${b(c.tolerancia)}: justificar`) : ' · dentro da tolerância'}`],
+      ['3. Confronto com o ERP', 'pix', 'auto', false, pxE != null && pxB != null ? Math.abs(pxB - pxE) <= 1 : null, pxE != null && pxB != null ? `Pix chave: ERP ${b(pxE)} x banco ${b(pxB)}${Math.abs(pxB - pxE) > 1 ? ` · diferença ${b(pxB - pxE)}` : ''}` : 'Pix chave: sem os dois lados (informativo)'],
+      ['4. Destino do dinheiro', 'saidas', 'auto', true, d.contado != null && somaSai <= Number(d.contado) + 0.005, d.contado == null ? 'falta o contado' : somaSai > Number(d.contado) + 0.005 ? `saídas (${b(somaSai)}) maiores que o contado` : Number(d.contado) - somaSai > 0.005 ? `${b(somaSai)} com destino · ${b(Number(d.contado) - somaSai)} fica em caixa (não depositado)` : 'todo o dinheiro com destino'],
+      ['4. Destino do dinheiro', 'deposito', 'marcar', temDep, temDep ? !!ck.deposito : null, temDep ? 'comprovante do depósito anexado' : 'sem depósito'],
+      ['4. Destino do dinheiro', 'troco', 'auto', troco.length > 0, troco.length ? troco.every((x) => x.loja_destino) : null, troco.length ? `troco para ${troco.map((x) => x.loja_destino || '?').join(', ')}` : 'sem troco para outra loja'],
+    ];
+    return L.map(([grupo, id, tipo, obrig, ok, det]) => ({ grupo, id, tipo, obrig, ok, det }));
+  }
+  const TS_CK_TXT = { rec: 'Caixa recebido da loja', envelope: 'Envelope conferido', foto: 'Foto/comprovante anexado', contado: 'Notas contadas', moedas: 'Moedas contadas', folha: 'Contagem = folha da loja',
+    sistema: 'Dinheiro pelo sistema = relatório do caixa (ERP)', abertos: 'Caixas fechados no ERP', sangrias: 'Sangrias conferidas com os comprovantes', dif: 'Diferença dentro da tolerância ou justificada',
+    pix: 'Pix chave: ERP x banco', saidas: 'Destino de todo o dinheiro lançado', deposito: 'Comprovante de depósito', troco: 'Troco com a loja que recebeu' };
   // Formulário de uma loja/dia
   function tsForm() {
     const box = $('#ts-form');
     if (!TS.sel) { box.hidden = true; return; }
     const { loja, data } = TS.sel, c = tsCfg(), d0 = TS.docs[tsId(loja, data)] || {};
-    const d = TS.rasc || (TS.rasc = JSON.parse(JSON.stringify({ sistema: d0.sistema ?? null, contado: d0.contado ?? null, moedas: d0.moedas ?? null, saidas: d0.saidas || [], justificativa: d0.justificativa || '', obs: d0.obs || '', anexos: d0.anexos || [], recebido_em: d0.recebido_em || tsRecebido(loja, data, null) || '' })));
+    const d = TS.rasc || (TS.rasc = JSON.parse(JSON.stringify({ sistema: d0.sistema ?? null, contado: d0.contado ?? null, moedas: d0.moedas ?? null, saidas: d0.saidas || [], justificativa: d0.justificativa || '', obs: d0.obs || '', anexos: d0.anexos || [], recebido_em: d0.recebido_em || tsRecebido(loja, data, null) || '', checklist: d0.checklist || {} })));
+    if (!d.checklist) d.checklist = {};
     const e = TS.erp && TS.erp.dia.get(loja + '|' + data), pxE = TS.erp && TS.erp.pix.get(loja + '|' + data), pxB = TS.erp && TS.erp.bco.get(loja + '|' + data);
     if (d.sistema == null && e && !TS.rasc._erp) { d.sistema = Math.round(e.din * 100) / 100; TS.rasc._erp = true; }   // sugestão: venda em dinheiro do relatório do caixa
     const dif = d.contado != null && d.sistema != null ? Number(d.contado) - Number(d.sistema) : null;
@@ -9373,12 +9405,17 @@
       <h4 class="ts-sub">Fotos e arquivos <span class="per">| folha de fechamento, comprovante de depósito, extrato${c.foto_obrigatoria ? ' · pelo menos 1 para conferir' : ''}</span></h4>
       <div class="ts-anexos">${d.anexos.map((a, i) => `<span class="ts-anexo"><a href="#" data-ts="ver" data-i="${i}">${acEsc(a.nome)}</a> <button type="button" class="ac-mini" data-ts="tiraranexo" data-i="${i}" aria-label="Tirar ${acEsc(a.nome)}">×</button></span>`).join('') || '<span class="bd-note">Nenhum anexo.</span>'}</div>
       <div class="ac-acoes"><label class="bd-btn-atu sec ts-up">Tirar foto ou anexar<input type="file" id="ts-arq" accept="image/*,application/pdf,.csv,.xlsx,.xls,.ofx,.txt" multiple capture="environment" hidden></label></div>
+      ${(() => { const CL = tsChecklist(loja, data, d), ob = CL.filter((i) => i.obrig), okN = ob.filter((i) => i.ok).length;
+        const ic = (i) => i.ok === true ? '<span class="ck-i ok">✓</span>' : i.ok === false ? `<span class="ck-i ${i.obrig ? 'no' : 'av'}">${i.obrig ? '○' : '!'}</span>` : '<span class="ck-i na">–</span>';
+        return `<div class="ts-ck"><h4 class="ts-sub">Roteiro da conferência <span class="per">| ${okN} de ${ob.length} itens obrigatórios ok · ${okN === ob.length ? 'pronto para marcar como conferido' : 'o caixa só fica conferido com todos os obrigatórios ok'}</span></h4>
+          ${[...new Set(CL.map((i) => i.grupo))].map((g) => `<div class="ck-g"><b>${g}</b>${CL.filter((i) => i.grupo === g).map((i) => `<div class="ck-it${i.obrig ? '' : ' opc'}">${i.tipo === 'marcar' && i.ok !== null ? `<label><input type="checkbox" data-ck="${i.id}"${i.ok ? ' checked' : ''}> ${TS_CK_TXT[i.id]}</label>` : `<span class="ck-l">${ic(i)}${TS_CK_TXT[i.id]}</span>`}<small>${acEsc(i.det)}${i.obrig ? '' : i.ok === null ? '' : ' · não obrigatório'}</small></div>`).join('')}</div>`).join('')}</div>`; })()}
       <p class="ac-msg" id="ts-msg">${acEsc(TS.msg)}</p>
       <div class="ac-acoes"><button type="button" class="bd-btn-atu sec" data-ts="salvar">Salvar</button><button type="button" class="bd-btn-atu" data-ts="conferir">${conferido ? 'Salvar e manter conferido' : 'Marcar como conferido'}</button><button type="button" class="bd-btn-atu sec" data-ts="fechar">Fechar</button></div>`;
     box.hidden = false;
     const ler = () => { const f = box; d.sistema = tsNum(f.querySelector('[name=sistema]').value); d.contado = tsNum(f.querySelector('[name=contado]').value); d.moedas = tsNum(f.querySelector('[name=moedas]').value); d.recebido_em = f.querySelector('[name=recebido_em]').value || '';
       f.querySelectorAll('.ts-linha').forEach((ln) => { const s = d.saidas[Number(ln.dataset.i)]; s.tipo = ln.querySelector('[name=tipo]').value; s.valor = tsNum(ln.querySelector('[name=valor]').value); const ld = ln.querySelector('[name=loja_destino]'); s.loja_destino = ld ? ld.value : (s.tipo === 'Troco para outra loja' ? s.loja_destino || '' : ''); });
-      const j = f.querySelector('[name=justificativa]'); if (j) d.justificativa = j.value.trim(); d.obs = f.querySelector('[name=obs]').value.trim(); };
+      const j = f.querySelector('[name=justificativa]'); if (j) d.justificativa = j.value.trim(); d.obs = f.querySelector('[name=obs]').value.trim();
+      f.querySelectorAll('[data-ck]').forEach((cb) => { d.checklist[cb.dataset.ck] = cb.checked; }); };
     box.querySelectorAll('input:not([type=file]), select').forEach((el) => el.addEventListener('change', () => { ler(); tsForm(); }));
     box.querySelectorAll('[data-ts]').forEach((b) => b.addEventListener('click', async (ev) => {
       const a = b.dataset.ts, i = Number(b.dataset.i); ev.preventDefault(); ler();
@@ -9412,20 +9449,14 @@
     const { loja, data } = TS.sel, d = TS.rasc, c = tsCfg();
     const dif = d.contado != null && d.sistema != null ? Math.round((Number(d.contado) - Number(d.sistema)) * 100) / 100 : null;
     if (conferir) {
-      const falta = [];
-      if (d.contado == null) falta.push('o dinheiro contado');
-      if (d.sistema == null) falta.push('o dinheiro pelo sistema');
-      if (dif != null && Math.abs(dif) > c.tolerancia && !d.justificativa) falta.push('a justificativa da diferença');
-      if (!d.recebido_em) falta.push('a data em que o caixa foi recebido');
-      if (c.foto_obrigatoria && !d.anexos.length) falta.push('pelo menos uma foto ou comprovante');
-      if (d.saidas.some((s) => s.tipo === 'Troco para outra loja' && !s.loja_destino)) falta.push('a loja que recebeu o troco');
+      const falta = tsChecklist(loja, data, d).filter((i) => i.obrig && !i.ok).map((i) => TS_CK_TXT[i.id].toLowerCase());
       if (falta.length) { TS.msg = 'Para conferir falta: ' + falta.join(', ') + '.'; return tsForm(); }
     }
     try {
       const m = await acFb(), u = m.auth.currentUser, { fs, db } = m, d0 = TS.docs[tsId(loja, data)] || {};
       const reg = { loja, data, mes: data.slice(0, 7), sistema: d.sistema, contado: d.contado, moedas: d.moedas, diferenca: dif,
         saidas: d.saidas.filter((s) => Number(s.valor)).map((s) => ({ tipo: s.tipo, valor: Number(s.valor), loja_destino: s.tipo === 'Troco para outra loja' ? s.loja_destino || '' : '' })),
-        recebido_em: d.recebido_em || '', tem_troco: d.saidas.some((s) => s.tipo === 'Troco para outra loja' && Number(s.valor)), justificativa: d.justificativa || '', obs: d.obs || '', anexos: d.anexos,
+        recebido_em: d.recebido_em || '', checklist: d.checklist || {}, tem_troco: d.saidas.some((s) => s.tipo === 'Troco para outra loja' && Number(s.valor)), justificativa: d.justificativa || '', obs: d.obs || '', anexos: d.anexos,
         status: conferir || d0.status === 'conferido' ? 'conferido' : 'rascunho', atualizado_por: acIdDe(u), atualizado_em: fs.serverTimestamp() };
       if (conferir && d0.status !== 'conferido') Object.assign(reg, { conferido_por: acIdDe(u), conferido_sigla: tsSigla(u), conferido_em: fs.serverTimestamp(), conferido_em_dia: iso(new Date()) });
       await fs.setDoc(fs.doc(db, 'painel_tesouraria', tsId(loja, data)), reg, { merge: true });
