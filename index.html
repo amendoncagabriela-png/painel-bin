@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218165200';</script>
+<script>window.BIN_BUILD = '20261218172412';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -506,6 +506,9 @@
   .ts-trform { border: 1px dashed var(--color-border-line); border-radius: 8px; padding: .5rem .7rem; margin: .4rem 0 .8rem; }
   #tesouraria .bd-hero, #tesouraria p.bd-note, #tesouraria .bd-card > h3 > .per, #tesouraria .bd-card > summary > .per, #tesouraria .ts-trform h4 .per, #tesouraria .ts-sub .per.ts-info { display: none !important; }
   #ts-troco-mov > h3 > .per, #ts-dias-tit > .per { display: inline !important; } .ts-conta { margin: .2rem 0 .6rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .pv-ctl { padding: 0; margin: .2rem 0 .6rem; } .pv-quem { font-size: .8rem; color: var(--color-fg-muted); margin: .3rem 0 0; }
+  .pv-tab { border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; } .pv-tab th { white-space: nowrap; text-align: right; } .pv-tab th.pv-lj { text-align: center; border-left: 1px solid var(--color-border-line); }
+  .pv-tab td.pv-dia { color: var(--color-fg-muted); border-left: 1px solid var(--color-border-line); text-align: center; } .pv-tab td.nm { white-space: normal; min-width: 9rem; } .pv-m { display: block; font-size: .65rem; color: var(--color-fg-muted); }
   .ts-c.atraso { background: #A62A2E; border-color: #A62A2E; }
   .ts-leg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; font-size: .74rem; color: var(--color-fg-muted); margin-bottom: .5rem; } .ts-leg .ts-c { width: .9rem; height: .9rem; margin-right: .25rem; }
   .ts-sub { font-size: .9rem; margin: .9rem 0 .4rem; } .ts-linha { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0; }
@@ -1375,6 +1378,17 @@
               <tbody></tbody>
             </table>
           </div>
+        </div>
+        <div class="bd-card" id="pv-card">
+          <h3>Provisões do mês <span class="per">| despesas fixas por código do ERP, média por loja · relatório para lançar no sistema</span></h3>
+          <div class="bd-ctl pv-ctl">
+            <label class="bd-f"><span>Departamento</span><select id="pv-depto" aria-label="Departamento"></select></label>
+            <label class="bd-f"><span>Média de</span><select id="pv-base" aria-label="Base da média"></select></label>
+            <label class="bd-f"><span>Despesas</span><select id="pv-so" aria-label="Despesas"></select></label>
+            <button type="button" class="bd-btn-atu" id="pv-csv">Baixar relatório (Excel/CSV)</button>
+          </div>
+          <div class="sx-kpis" id="pv-kpis"></div>
+          <p class="pv-quem" id="pv-quem"></p>
         </div>
       </div>
     </div>
@@ -9589,6 +9603,52 @@
     if (rE.din) $('#cx-comp').textContent += ` Relatórios do caixa do ERP: ${rE.fora > 0.5 ? `${money(rE.fora)} de venda em dinheiro ainda sem lançamento na planilha` : 'planilha em dia com o ERP'}${rE.pixDif ? `; ${rE.pixDif} ${rE.pixDif === 1 ? 'dia' : 'dias'} com Pix chave diferente do banco` : ''}.`;
   }
 
+  /* ---------- Financeiro > Provisões: médias mensais por loja e código de despesa do ERP, divididas por departamento ---------- */
+  // Fonte: relatório 05 (contas pagas) por fornecedor "DESPESA COM ..." (dados\despesas_cod.csv) e o cadastro dos códigos com o
+  // departamento que lança (dados\cadastro_despesas.csv). Média = total pago nos meses fechados da base ÷ meses com pagamento.
+  const PV_LOJAS = ['L2', 'L3', 'L4', 'L5', 'L7/L10', 'L8', 'L9'];
+  const pvNum = (l) => (l === 'L7/L10' ? 'L10' : l);
+  function pvDados() {
+    const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; }, n = (v) => (v === '' || v == null ? 0 : Number(v));
+    const prm = P(), base = Number(prm.pv_base) || 6, depto = prm.pv_depto || 'Todos', so = prm.pv_so || 'fixas';
+    const meses = []; for (let m = addMes(MES_CORRENTE, -base); m < MES_CORRENTE; m = addMes(m, 1)) meses.push(m);
+    const cad = new Map(dd('cadastro_despesas').map((r) => [r.codigo, r]));
+    const lojas = PV_LOJAS.filter(lojaLiberada), linhas = new Map();
+    for (const r of dd('despesas_cod')) {
+      if (!meses.includes(r.mes) || !lojas.includes(r.loja)) continue;
+      const c = cad.get(r.codigo); if (!c) continue;
+      if (depto !== 'Todos' && c.departamento !== depto) continue;
+      if (so === 'fixas' && c.fixa !== 'sim') continue;
+      let o = linhas.get(r.codigo); if (!o) { o = { cod: r.codigo, nome: c.despesa, depto: c.departamento, fixa: c.fixa === 'sim', por: {} }; linhas.set(r.codigo, o); }
+      const p = o.por[r.loja] || (o.por[r.loja] = { soma: 0, meses: new Set(), dias: [] }); p.soma += n(r.valor); p.meses.add(r.mes); if (r.dia_venc) p.dias.push(Number(r.dia_venc));
+    }
+    for (const o of linhas.values()) { o.tot = 0; for (const l of Object.keys(o.por)) { const p = o.por[l]; p.media = p.soma / p.meses.size; const cont = {}; for (const d of p.dias) cont[d] = (cont[d] || 0) + 1; p.dia = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0] || ''; o.tot += p.media; } }
+    const L = [...linhas.values()].sort((a, b) => (a.depto + a.nome).localeCompare(b.depto + b.nome));
+    return { L, lojas, meses, base, depto, so };
+  }
+  function renderProvisoes() {
+    const prm = P(), b = (v) => brl2.format(v), e = acEsc;
+    opcoes($('#pv-depto'), [['Todos', 'Todos os departamentos'], ['Financeiro', 'Financeiro'], ['Comercial', 'Comercial'], ['RH', 'RH']], prm.pv_depto || 'Todos');
+    opcoes($('#pv-base'), [['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['12', 'Últimos 12 meses']], String(prm.pv_base || 6));
+    opcoes($('#pv-so'), [['fixas', 'Despesas fixas (provisão)'], ['todas', 'Todas as despesas pagas']], prm.pv_so || 'fixas');
+    const D = pvDados(), prox = addMes(MES_CORRENTE, 1), mmaa = prox.slice(5, 7) + prox.slice(2, 4);
+    $('#pv-quem').textContent = `${D.meses.length ? mesNome(D.meses[0]) + ' a ' + mesNome(D.meses[D.meses.length - 1]) : '—'} · DOC de ${mesNome(prox)}: DOC(código)_${mmaa}L(loja)`;
+    if (!D.L.length) { $('#pv-kpis').innerHTML = '<div><span>Sem pagamentos desses códigos no período</span></div>'; return; }
+    const dep = ['Financeiro', 'Comercial', 'RH'].map((dp) => ({ dp, v: d3.sum(D.L.filter((o) => o.depto === dp), (o) => o.tot), n: D.L.filter((o) => o.depto === dp).length }));
+    $('#pv-kpis').innerHTML = dep.filter((x) => D.depto === 'Todos' || x.dp === D.depto).map((x) => `<div><span>${x.dp}</span><b>${b(x.v)}</b><small>${x.n} ${x.n === 1 ? 'despesa' : 'despesas'} por mês</small></div>`).join('') + (D.depto === 'Todos' ? `<div class="sx-pri"><span>Total do mês</span><b>${b(d3.sum(dep, (x) => x.v))}</b></div>` : '');
+    $('#pv-csv').onclick = () => {
+      const v2 = (x) => x.toFixed(2).replace('.', ',');
+      const lin = [[`Provisões de ${mesNome(prox)} · média de ${D.meses.length} meses (${mesNome(D.meses[0])} a ${mesNome(D.meses[D.meses.length - 1])}) · DOC(código)_${mmaa}L(loja)`], [],
+        ['Departamento', 'Código', 'Despesa', ...D.lojas.flatMap((l) => [`${l} dia`, `${l} R$`]), 'Total']];
+      for (const o of D.L) lin.push([o.depto, o.cod, o.nome, ...D.lojas.flatMap((l) => (o.por[l] ? [o.por[l].dia, v2(o.por[l].media)] : ['', ''])), v2(o.tot)]);
+      lin.push(['', '', 'Total por loja', ...D.lojas.flatMap((l) => ['', v2(d3.sum(D.L, (o) => (o.por[l] ? o.por[l].media : 0)))]), v2(d3.sum(D.L, (o) => o.tot))]);
+      lin.push([], ['Departamento', 'Código', 'Despesa', 'Loja', 'Dia vencimento', 'Valor médio', 'Meses com pagamento', 'DOC']);
+      for (const o of D.L) for (const l of D.lojas) { const p = o.por[l]; if (p) lin.push([o.depto, o.cod, o.nome, l, p.dia, v2(p.media), `${p.meses.size}/${D.meses.length}`, `DOC${o.cod}_${mmaa}${pvNum(l)}`]); }
+      const txt = '\uFEFF' + lin.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `provisoes_${prox}${D.depto !== 'Todos' ? '_' + D.depto : ''}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  }
+
   /* ---------- Acertos: confronto da semana (para a diretoria), no formato do confronto semanal das planilhas ---------- */
   const CONF_LOJAS = { 'F S': ['L8'], BIN: ['L2', 'L5', 'L9'] };
   function confFim(txt, aba) {   // data final de "dd/MM A dd/MM", "dd/MM/aaaa" ou "15/out"
@@ -9791,7 +9851,7 @@
     try { if (aba === 'raiox') renderRaiox(); } catch (e) { console.error(e); }
     try { alertaCusto(); } catch (e) { console.error(e); }
     try { if (aba === 'produtos') { renderProdutos(); renderCusto(); renderMarkup(); } } catch (e) { console.error(e); }
-    try { if (aba === 'gastos') renderGastos(); } catch (e) { console.error(e); }
+    try { if (aba === 'gastos') { renderGastos(); renderProvisoes(); } } catch (e) { console.error(e); }
     try { if (aba === 'empresas') renderEmpresas(); } catch (e) { console.error(e); }
     try { if (aba === 'central') renderCentral(); } catch (e) { console.error(e); }
     try { if (aba === 'demonstracoes') renderDemonstracoes(); } catch (e) { console.error(e); }
@@ -9868,6 +9928,7 @@
   ao('#gs-grupo', (v) => ({ gs_grupo: v }));
   ao('#mt-ref', (v) => ({ mt_ref: v }));
   ao('#ger-mes', (v) => ({ ger_mes: v }));
+  ao('#pv-depto', (v) => ({ pv_depto: v })); ao('#pv-base', (v) => ({ pv_base: v })); ao('#pv-so', (v) => ({ pv_so: v }));
   ao('#ts-mes', (v) => { TS.sel = null; TS.rasc = null; return { ts_mes: v }; });
   ao('#ts-loja', (v) => { TS.sel = null; TS.rasc = null; return { ts_loja: v }; });
   $$('#tesouraria [data-tsv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tsv === 'troco' && !b.closest('.ts-visao')) TS.trocoSel = null; dash.setParams({ ts_v: b.dataset.tsv }); }));
