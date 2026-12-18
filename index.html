@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261218163623';</script>
+<script>window.BIN_BUILD = '20261218165200';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9391,7 +9391,7 @@
       ['2. Contagem', 'folha', 'marcar', true, !!ck.folha, 'a contagem bate com o total escrito na folha da loja'],
       ['3. Confronto com o ERP', 'sistema', 'auto', true, d.sistema != null && (!e || Math.abs(Number(d.sistema) - (e.din + (e.carne || 0))) < 0.01), e ? `dinheiro no relatório do caixa${per.dias.length > 1 ? ` (soma de ${per.dias.length} dias)` : ''}: venda ${b(e.din)}${e.carne ? ` + carnês ${b(e.carne)} = ${b(e.din + e.carne)}` : ''}${d.sistema != null && Math.abs(Number(d.sistema) - (e.din + (e.carne || 0))) >= 0.01 ? ` (lançado ${b(Number(d.sistema))})` : ''}` : (d.sistema != null ? 'relatório do caixa ainda não salvo na pasta Caixas: valor informado à mão' : 'informe o dinheiro pelo sistema')],
       ['3. Confronto com o ERP', 'abertos', 'auto', !!e, e ? e.abertos === 0 : null, e ? (e.abertos ? `${e.abertos} ${e.abertos === 1 ? 'caixa' : 'caixas'} sem fechamento no ERP` : `${e.caixas} ${e.caixas === 1 ? 'caixa fechado' : 'caixas fechados'} no ERP`) : 'sem relatório do ERP'],
-      ['3. Confronto com o ERP', 'sangrias', 'marcar', !!(e && e.sang > 0), e && e.sang > 0 ? !!ck.sangrias : null, e && e.sang > 0 ? `${e.qs} ${e.qs === 1 ? 'sangria/saída' : 'sangrias/saídas'} no ERP (${b(e.sang)}): conferir os comprovantes` : 'sem sangrias no ERP'],
+      ['3. Confronto com o ERP', 'sangrias', 'marcar', !!(e && e.sang > 0), e && e.sang > 0 ? !!ck.sangrias : null, e && e.sang > 0 ? `${e.qs} ${e.qs === 1 ? 'sangria' : 'sangrias'} no ERP (${b(e.sang)}): as que vieram entram no recebido; as usadas em despesas ou fornecedores na loja vão em "Sangrias usadas em despesas" (${b(Number(d.despesas_loja) || 0)}), com comprovante` : 'sem sangrias no ERP'],
       ['3. Confronto com o ERP', 'dif', 'auto', true, dif != null && (Math.abs(dif) <= c.tolerancia || !!d.justificativa), dif == null ? 'falta contado ou sistema' : Math.abs(dif) < 0.005 ? 'sem diferença' : `${dif > 0 ? 'sobra' : 'falta'} de ${b(Math.abs(dif))}${d.dif_ref ? ` (refere-se a ${dBR(d.dif_ref)})` : ''}${Math.abs(dif) > c.tolerancia ? (d.justificativa ? ' · justificada' : ` · acima de ${b(c.tolerancia)}: justificar`) : ' · dentro da tolerância'}`],
       ['3. Confronto com o ERP', 'pix', 'auto', false, pxE != null && pxB != null ? Math.abs(pxB - pxE) <= 1 : null, pxE != null && pxB != null ? `Pix chave: ERP ${b(pxE)} x banco ${b(pxB)}${Math.abs(pxB - pxE) > 1 ? ` · diferença ${b(pxB - pxE)}` : ''}` : 'Pix chave: sem os dois lados (informativo)'],
       ['4. Destino do dinheiro', 'saidas', 'auto', true, tsTemValor(d) && somaSai <= total + 0.005, !tsTemValor(d) ? 'falta o dinheiro recebido' : somaSai > total + 0.005 ? `saídas (${b(somaSai)}) maiores que o recebido (${b(total)})` : total - somaSai > 0.005 ? `${b(somaSai)} com destino · ${b(total - somaSai)} fica em caixa (não depositado)` : 'todo o dinheiro com destino'],
@@ -9401,7 +9401,7 @@
     return L.map(([grupo, id, tipo, obrig, ok, det]) => ({ grupo, id, tipo, obrig, ok, det }));
   }
   const TS_CK_TXT = { conjunto: 'Dias do fechamento', rec: 'Caixa recebido da loja', envelope: 'Envelope conferido', foto: 'Foto/comprovante anexado', contado: 'Dinheiro do fechamento contado', moedas: 'Moedas contadas', folha: 'Contagem = folha da loja',
-    sistema: 'Dinheiro no sistema = relatório do caixa (venda + carnês)', abertos: 'Caixas fechados no ERP', sangrias: 'Sangrias conferidas com os comprovantes', dif: 'Sobra ou falta dentro da tolerância ou justificada',
+    sistema: 'Dinheiro no sistema = relatório do caixa (venda + carnês)', abertos: 'Caixas fechados no ERP', sangrias: 'Sangrias conferidas (vieram ou foram usadas em despesas)', dif: 'Sobra ou falta dentro da tolerância ou justificada',
     pix: 'Pix chave: ERP x banco', saidas: 'Destino de todo o dinheiro lançado', deposito: 'Comprovante de depósito', troco: 'Troco com a loja que recebeu' };
   // Formulário de uma loja/dia
   function tsForm() {
@@ -9433,13 +9433,13 @@
       <div class="ac-campos">
         <label>Fechamento em conjunto desde (opcional)<input type="date" name="de" value="${acEsc(d.de || '')}" max="${addD(data, -1)}">${junt ? `<button type="button" class="ac-mini" data-ts="juntar" data-de="${junt}">Juntar desde ${dBR(junt)}</button>` : ''}</label>
         <label>Dinheiro no sistema: venda + carnês (R$)${e && d.sistema != null && Math.abs(Number(d.sistema) - (e.din + (e.carne || 0))) < 0.005 ? ` · do ERP${per.dias.length > 1 ? `, soma de ${per.dias.length} dias` : ''}` : ''}<input name="sistema" inputmode="decimal" value="${tsFmt(d.sistema)}"></label>
-        <label>Despesas pagas no caixa da loja (R$)<input name="despesas_loja" inputmode="decimal" value="${tsFmt(d.despesas_loja)}" placeholder="sangrias com comprovante"></label>
+        <label>Sangrias usadas em despesas na loja (não vieram, R$)<input name="despesas_loja" inputmode="decimal" value="${tsFmt(d.despesas_loja)}" placeholder="despesas e fornecedores pagos com sangria"></label>
         <label>Dinheiro do fechamento (envelope, R$)<input name="contado" inputmode="decimal" value="${tsFmt(d.contado)}"></label>
         <label>Moedas / troco no caixa (R$)<input name="moedas" inputmode="decimal" value="${tsFmt(d.moedas)}"></label>
         <label>Caixa recebido na tesouraria em<input type="date" name="recebido_em" value="${acEsc(d.recebido_em || '')}" max="${iso(new Date())}">${d.recebido_em ? '' : '<button type="button" class="ac-mini" data-ts="recebihoje">Recebido hoje</button>'}</label>
         <label>${dif == null ? 'Sobra ou falta' : dif > 0.005 ? 'Sobra' : dif < -0.005 ? 'Falta' : 'Sem diferença'} (recebido − esperado)<input value="${dif == null ? '' : tsFmt(dif)}" disabled class="${dif != null && Math.abs(dif) > c.tolerancia ? 'ts-ruim' : ''}"></label>
       </div>
-      <p class="ts-conta">Recebido ${brl2.format(total)} (sangrias ${brl2.format(P)} + fechamento ${brl2.format(Number(d.contado) || 0)}) · esperado ${d.sistema != null ? brl2.format(Number(d.sistema) - (Number(d.despesas_loja) || 0)) : '—'}</p>
+      <p class="ts-conta">Recebido ${brl2.format(total)} (sangrias ${brl2.format(P)} + fechamento ${brl2.format(Number(d.contado) || 0)}) · esperado ${d.sistema != null ? brl2.format(Number(d.sistema) - (Number(d.despesas_loja) || 0)) : '—'}${Number(d.despesas_loja) ? ` (sistema ${brl2.format(Number(d.sistema) || 0)} − despesas na loja ${brl2.format(Number(d.despesas_loja))})` : ''}</p>
       <h4 class="ts-sub">Sangrias recebidas antes do fechamento <span class="per ts-info">| caixa do dia ainda em andamento: lance cada sangria que chegou; ela entra no recebido quando o fechamento completo for lançado</span></h4>
       <div id="ts-parciais">${d.parciais.map((p, i) => `<div class="ts-parc" data-p="${i}"><input name="p_valor" inputmode="decimal" placeholder="Valor" value="${tsFmt(p.valor)}"><input type="date" name="p_data" value="${acEsc(p.recebido_em || '')}" max="${iso(new Date())}"><button type="button" class="ac-mini" data-ts="tirarparc" data-i="${i}">Tirar</button></div>`).join('') || '<span class="bd-note">Nenhuma sangria recebida antes do fechamento.</span>'}</div>
       <div class="ac-acoes"><button type="button" class="ac-mini" data-ts="maisparc">+ Sangria recebida</button></div>
