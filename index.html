@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261221125957';</script>
+<script>window.BIN_BUILD = '20261221131911';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9731,9 +9731,15 @@
   }
   // Período da apuração: sem fechamento, começa na planilha (aba em aberto) e no ERP depois dela; depois de "Fechar período", começa
   // no saldo guardado no fechamento (painel_acertos_fech) e conta só o que veio depois da data fechada. lim[u] = fim do período (para fechar).
+  // Lançamentos fixos todo mês (antecipação de pró-labore de sócio): valor > 0 é crédito da unidade, < 0 é débito. Entra uma vez por mês,
+  // no último dia da janela, quando essa data cai dentro do período aberto.
+  const CONF_FIXOS_MES = [
+    { u: 'F S', dia: 5, valor: -12000, forma: 'Reembolso de pró-labore', obs: 'antecipação de pró-labore de sócio paga pela L3 (dia 01 a 05)', planilha: /reemb/i },
+    { u: 'BIN', dia: 10, valor: 20000, forma: 'Crédito de pró-labore', obs: 'antecipação de pró-labore de sócio (dia 01 a 10)', planilha: null },
+  ];
   function confDados(lim = {}) {
     const dd = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; };
-    const it = dd('acertos_itens'), pg = dd('acertos_pag'), fx = dd('acertos_fixos'), me = dd('acertos_mes'), td = dd('erp_transf_dia'), pl = dd('acertos_pagloja'), tp = dd('erp_transf_par');
+    const it = dd('acertos_itens'), pg = dd('acertos_pag'), fx = dd('acertos_fixos'), me = dd('acertos_mes'), td = dd('erp_transf_dia'), pl = dd('acertos_pagloja'), tp = dd('erp_transf_par'), bc = dd('acertos_banco');
     const hoje = iso(new Date()), n = (v) => (v === '' || v == null ? 0 : Number(v));
     const ultErp = td.reduce((a, r) => r.data > a ? r.data : a, '');
     const fechTodos = (ACT.fech || []).slice().sort((a, b) => String(a.ate).localeCompare(String(b.ate))), painelPag = ACT.pag || [];
@@ -9768,9 +9774,29 @@
       const plU = pl.filter((r) => ((L0.includes(r.pagador) && !L0.includes(r.dona)) || (L0.includes(r.dona) && !L0.includes(r.pagador))) && (!fech || r.data > fech.ate) && noPer(r.data))
         .map((r) => ({ ...r, ef: L0.includes(r.pagador) ? 'crédito' : 'débito', dup: noAnexo(r) }));
       const credL = plU.filter((r) => r.ef === 'crédito' && !r.dup), debL = plU.filter((r) => r.ef === 'débito' && !r.dup);
+      // transferências bancárias entre as empresas (comprovantes da pasta Banco): da unidade para outra loja = pagamento; de outra loja para a
+      // unidade = débito; entre L2, L5 e L9 não conta. Sem fechamento, o que já está nos pagamentos da planilha (mesma data e valor) não entra de novo.
+      const igual = (a, c) => String(a.data) === String(c.data) && Math.abs(n(a.valor) - n(c.valor)) < 0.01;
+      const pgU = pg.filter((r) => r.unidade === u);
+      const banco = bc.filter((r) => r.pagador !== 'fora do grupo' && r.recebedor !== 'fora do grupo' && ((L0.includes(r.pagador) && !L0.includes(r.recebedor)) || (L0.includes(r.recebedor) && !L0.includes(r.pagador)))
+          && (!fech || r.data > fech.ate) && noPer(r.data) && (fech || !pgU.some((p) => igual(p, r))))
+        .map((r) => ({ forma: 'Transferência bancária', de: r.pagador, para: r.recebedor, data: r.data, valor: L0.includes(r.pagador) ? n(r.valor) : -n(r.valor), obs: r.ajuste ? `(${r.ajuste})` : '', origem: 'banco' }));
       const outrosPag = [
-        ...painelPag.filter((p) => p.unidade === u && (!fech || String(p.data) > fech.ate) && noPer(p.data)).map((p) => ({ forma: p.forma || 'Outro', data: String(p.data || ''), valor: n(p.valor), obs: p.obs || '', origem: 'painel' })),
-        ...(fech ? [] : pg.filter((r) => r.unidade === u && abaLq && r.aba > abaLq && noPer(r.data)).map((r) => ({ forma: r.forma, data: r.data, valor: n(r.valor), obs: 'planilha', origem: 'planilha' }))),
+        ...banco,
+        ...painelPag.filter((p) => p.unidade === u && (!fech || String(p.data) > fech.ate) && noPer(p.data) && !banco.some((b) => b.valor > 0 && igual(b, p)))
+          .map((p) => ({ forma: p.forma || 'Outro', de: u, para: 'L3', data: String(p.data || ''), valor: n(p.valor), obs: p.obs || '', origem: 'painel' })),
+        ...(fech ? [] : pgU.filter((r) => abaLq && r.aba > abaLq && noPer(r.data)).map((r) => ({ forma: r.forma, de: u, para: 'L3', data: r.data, valor: n(r.valor), obs: 'aba em aberto da planilha', origem: 'planilha' }))),
+        ...(() => { const out = [], ini = fech ? fech.ate : ateAcerto, ate = fim || hoje; if (!ini) return out;
+          for (const fx of CONF_FIXOS_MES.filter((y) => y.u === u)) {
+            for (let m = ini.slice(0, 7); m <= ate.slice(0, 7); m = addD(m + '-28', 5).slice(0, 7)) {
+              const d = `${m}-${String(fx.dia).padStart(2, '0')}`; if (d <= ini || d > ate) continue;
+              // já lançado na planilha naquele mês (mesmo valor e forma)? não entra de novo
+              if (!fech && fx.planilha && pgU.some((p) => String(p.data).slice(0, 7) === m && Math.abs(n(p.valor) - fx.valor) < 0.01 && fx.planilha.test(p.forma))) continue;
+              // registrado à mão no painel naquele mês (forma ou observação com reembolso / pró-labore)? também não repete
+              if (painelPag.some((p) => p.unidade === u && String(p.data).slice(0, 7) === m && /reemb|labore/i.test(`${p.forma || ''} ${p.obs || ''}`))) continue;
+              out.push({ forma: fx.forma, de: fx.valor < 0 ? 'L3' : u, para: fx.valor < 0 ? CONF_LOJAS[u].join('/') : 'L3', data: d, valor: fx.valor, obs: fx.obs, origem: 'fixo' });
+            }
+          } return out; })(),
       ].sort((a, c) => a.data.localeCompare(c.data));
       const tAberto = d3.sum(aberto, (r) => r.v5), base = fech ? n(fech.saldo) : tAberto;
       const rec = d3.sum(depois, (r) => n(r.valor)) * 1.05, credEnv = d3.sum(envT, (r) => n(r.valor)) * 1.05;
@@ -9828,7 +9854,7 @@
       const ultTr = x.pags.filter((p) => /transf/i.test(p.forma) && p.data).map((p) => p.data).sort().pop();
       return `<table class="cf-tab"><thead><tr><th class="l">Forma</th><th class="l">Pagou</th><th class="l">Para a loja</th><th class="l">O que</th><th>Pagamentos</th><th>Valor</th><th class="l">No acerto</th></tr></thead><tbody>
         ${G.map((o) => `<tr><td class="l">Dinheiro</td><td class="l">${e(o.pag)}</td><td class="l">${e(o.dona)}</td><td class="l">${e([...o.desp].join(', '))}</td><td>${o.n}</td><td class="${o.ef === 'débito' ? 'neg' : o.ef === 'anexo' ? 'mut' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : o.ef === 'débito' ? 'débito da unidade' : 'já no anexo da planilha'}</td></tr>`).join('')}
-        ${x.outrosPag.map((p) => `<tr><td class="l">${e(/transf|pix/i.test(p.forma) ? 'Transferência bancária' + (/pix/i.test(p.forma) ? ' (Pix)' : '') : p.forma)}</td><td class="l">${e(x.u)}</td><td class="l">L3</td><td class="l">${dt(p.data)}${p.origem === 'planilha' ? ' · aba em aberto da planilha' : p.obs ? ' · ' + e(p.obs) : ''}</td><td>1</td><td class="${p.valor < 0 ? 'neg' : ''}">${b(p.valor)}</td><td class="l">pagamento do acerto</td></tr>`).join('')}
+        ${x.outrosPag.map((p) => `<tr><td class="l">${e(/transf|pix/i.test(p.forma) ? 'Transferência bancária' + (/pix/i.test(p.forma) ? ' (Pix)' : '') : p.forma)}</td><td class="l">${e(p.de || x.u)}</td><td class="l">${e(p.para || 'L3')}</td><td class="l">${dt(p.data)}${p.obs ? ' · ' + e(p.obs) : ''}${p.origem === 'painel' ? ' · registrado no painel' : ''}</td><td>1</td><td class="${p.valor < 0 ? 'neg' : ''}">${b(p.valor)}</td><td class="l">${p.valor < 0 ? 'débito da unidade' : p.origem === 'fixo' ? 'crédito da unidade' : 'pagamento do acerto'}</td></tr>`).join('')}
         ${x.outrosPag.some((p) => /transf|pix/i.test(p.forma)) ? '' : `<tr><td class="l">Transferência bancária</td><td class="l" colspan="6">nenhuma registrada no período${!x.fech && ultTr ? ` (na planilha, lançadas até ${dt(ultTr)})` : ''} · registre em "Registrar pagamento"</td></tr>`}
         <tr class="tot"><td class="l" colspan="5">Total no acerto</td><td>${b(pagLiq)}</td><td></td></tr></tbody></table>`; })();
     const tabFix = `<table class="cf-tab cf-fix"><thead><tr><th class="l">Item</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
@@ -9847,7 +9873,7 @@
       ${x.fech ? lin('', `Saldo do período fechado até ${dt(x.fech.ate)}`, `fechado em ${dt(String(x.fech.em || '').slice(0, 10))}`, x.base, tabFech) : lin('', 'Em aberto na planilha', `aba ${mes}${x.tVenc > 0.5 ? ` · vencido ${b(x.tVenc)}` : ''}`, x.tAberto, tabAberto)}
       ${lin('+', 'Mercadoria recebida de outras lojas', `depois de ${dt(x.desdeRec)} · com os 5%${recVenc > 0.5 ? ` · vencido ${b(recVenc)}` : ''}`, rec, tabSem ? `<h5>Por semana <span class="per">| domingo a sábado · vencimento 30 dias depois do recebimento</span></h5>${tabSem}<h5>Por loja de origem</h5>${tabTr('recebido')}` : tabTr('recebido'))}
       ${lin('−', 'Mercadoria enviada para outras lojas', `desde ${dt(x.envDesde)} · com os 5%`, x.credEnv, tabTr('enviado'))}
-      ${lin('−', 'Pagamentos: transferências bancárias e dinheiro', `${x.fech ? `desde ${dt(addD(x.fech.ate, 1))}` : 'ainda fora da planilha'}${x.pagPer ? ` · dinheiro pago a outras lojas de ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : ''}`, pagLiq, tabPag)}
+      ${lin('−', 'Pagamentos e créditos: transferências, dinheiro e pró-labore', `${x.fech ? `desde ${dt(addD(x.fech.ate, 1))}` : 'ainda fora da planilha'}${x.pagPer ? ` · dinheiro pago a outras lojas de ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : ''}`, pagLiq, tabPag)}
       ${lin('=', 'Saldo estimado a pagar à L3', `${x.fim ? `período até ${dt(x.fim)} · ` : ''}sem os fatores fixos do mês`, saldo, '', 'tot')}
       ${obs.length ? `<p class="cf-obs">${obs.map(e).join(' · ')}</p>` : ''}
       <div class="cf-mais">
