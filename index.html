@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261221131911';</script>
+<script>window.BIN_BUILD = '20261221133414';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -3085,7 +3085,7 @@
       <div class="bd-main">
         <div class="bd-card">
           <h3>Períodos fechados <span class="per">| saldo guardado em cada fechamento</span></h3>
-          <div class="bd-tablewrap"><table id="act-tab-saldo" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Fechado até</th><th>Saldo anterior</th><th>Recebido</th><th>Enviado</th><th>Pagamentos</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
+          <div class="bd-tablewrap"><table id="act-tab-saldo" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Fechado até</th><th>Saldo anterior</th><th>Recebido</th><th>Enviado</th><th>Fechamento dia 15</th><th>Pagamentos</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
         </div>
         <div class="bd-card" id="act-reg">
           <h3>Registrar pagamento <span class="per">| transferências bancárias, Pix e dinheiro entram no período aberto</span></h3>
@@ -9798,6 +9798,24 @@
             }
           } return out; })(),
       ].sort((a, c) => a.data.localeCompare(c.data));
+      // fechamento mensal (dia 15): fatores fixos da aba (convênio, rateio do escritório, anexo de fornecedores, parcelas...). O da última
+      // aba entra como está; nos meses seguintes repetem os itens iguais ao mês anterior (mesmo item e valor nas duas últimas abas).
+      // "NOTAS QUE VIERAM" (envios) já é calculado à parte e "FORNECEDOR PAGO" é a soma do anexo: os dois ficam fora. + = a pagar à L3.
+      const nomeIt = (t) => String(t || '').toUpperCase().replace(/\d+\s*\/\s*\d+/g, '').replace(/\s+/g, ' ').trim();
+      const itensAba = (aba) => fxU.filter((r) => r.aba === aba && Math.abs(n(r.valor)) >= 0.005 && !/NOTAS QUE VIERAM|FORNECEDOR PAGO/i.test(r.item))
+        .map((r) => ({ lado: r.lado, item: r.item, loja: r.loja || '', valor: r.lado === 'credito' ? -n(r.valor) : n(r.valor) }));
+      const abaAnt = abas.filter((a) => a < ult).pop(), itUlt = ult ? itensAba(ult) : [], itAnt = abaAnt ? itensAba(abaAnt) : [];
+      const recorr = itUlt.filter((r) => itAnt.some((p) => p.lado === r.lado && nomeIt(p.item) === nomeIt(r.item) && Math.abs(p.valor - r.valor) < 0.01));
+      const ultNoAberto = ult && aberto.some((r) => /FECHAMENTO/i.test(r.referencia) && confFim(r.compra, r.aba) === ult + '-15');
+      const fechMes = [];
+      { const ini = fech ? fech.ate : (ult ? addD(ult + '-15', -1) : null), ateF = fim || hoje;
+        if (ini) for (let m = ini.slice(0, 7); m <= ateF.slice(0, 7); m = addD(m + '-28', 5).slice(0, 7)) {
+          const d = m + '-15'; if (d <= ini || d > ateF) continue;
+          if (m === ult && ultNoAberto) continue;
+          const itens = m === ult ? itUlt : recorr; if (!itens.length) continue;
+          fechMes.push({ data: d, mes: m, real: m === ult, itens, total: d3.sum(itens, (r) => r.valor) });
+        } }
+      const tFixos = d3.sum(fechMes, (q) => q.total);
       const tAberto = d3.sum(aberto, (r) => r.v5), base = fech ? n(fech.saldo) : tAberto;
       const rec = d3.sum(depois, (r) => n(r.valor)) * 1.05, credEnv = d3.sum(envT, (r) => n(r.valor)) * 1.05;
       const credPag = d3.sum(credL, (r) => n(r.valor)), debPag = d3.sum(debL, (r) => n(r.valor)), pagLiq = credPag - debPag + d3.sum(outrosPag, (p) => p.valor);
@@ -9805,7 +9823,7 @@
         tAberto, base, tVenc: d3.sum(aberto.filter((r) => r.venc), (r) => r.v5), tLiq: d3.sum(liq, (r) => n(r.valor_5)), tPag: d3.sum(pags, (r) => n(r.valor)),
         erpDepois: d3.sum(depois, (r) => n(r.valor)), erpN: d3.sum(depois, (r) => n(r.transferencias)), erpSemOrig: d3.sum(depTodas.filter((r) => !r.origem), (r) => n(r.valor)),
         credPag, debPag, pagL: plU.map((r) => (r.dup ? { ...r, ef: 'anexo' } : r)), dupPag: d3.sum(plU.filter((r) => r.dup), (r) => n(r.valor)), outrosPag,
-        envDesde, credEnv, rec, pagLiq, saldo: base + rec - credEnv - pagLiq,
+        envDesde, credEnv, rec, pagLiq, fechMes, tFixos, saldo: base + rec - credEnv - pagLiq + tFixos,
         trL: [...envT.map((r) => ({ de: r.origem, para: r.destino, q: n(r.transferencias), v: n(r.valor), ef: 'enviado' })), ...depois.map((r) => ({ de: r.origem, para: r.destino, data: r.data, q: n(r.transferencias), v: n(r.valor), ef: 'recebido' }))],
         pagPer: plU.length ? [d3.min(plU, (r) => r.data), d3.max(plU, (r) => r.data)] : null };
     });
@@ -9822,7 +9840,7 @@
     else if (x.ultErp < addD(iso(new Date()), -4)) obs.push(`ERP lido até ${dt(x.ultErp)}`);
     const rec = x.rec, pagLiq = x.pagLiq, saldo = x.saldo;
     const tabFech = x.fech ? `<table class="cf-tab"><tbody><tr><td class="l">${x.fechU.length > 1 ? 'Saldo anterior' : 'Em aberto na planilha'}</td><td>${b(n(x.fech.aberto))}</td></tr><tr><td class="l">+ Mercadoria recebida (com 5%)</td><td>${b(n(x.fech.recebido))}</td></tr>
-        <tr><td class="l">− Mercadoria enviada (com 5%)</td><td>${b(n(x.fech.enviado))}</td></tr><tr><td class="l">− Pagamentos</td><td>${b(n(x.fech.pagamentos))}</td></tr><tr class="tot"><td class="l">Saldo fechado</td><td>${b(n(x.fech.saldo))}</td></tr></tbody></table>` : '';
+        <tr><td class="l">− Mercadoria enviada (com 5%)</td><td>${b(n(x.fech.enviado))}</td></tr>${x.fech.fixos != null ? `<tr><td class="l">+ Fechamento mensal (dia 15)</td><td>${b(n(x.fech.fixos))}</td></tr>` : ''}<tr><td class="l">− Pagamentos</td><td>${b(n(x.fech.pagamentos))}</td></tr><tr class="tot"><td class="l">Saldo fechado</td><td>${b(n(x.fech.saldo))}</td></tr></tbody></table>` : '';
     // apuração semanal das transferências recebidas (domingo a sábado, como na planilha), vencimento 30 dias depois do recebimento
     const hoje = iso(new Date()), dm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
     const domingo = (s) => addD(s, -new Date(s + 'T12:00:00Z').getUTCDay());
@@ -9861,6 +9879,10 @@
         ${[['credito', 'Créditos da unidade'], ['debito', 'Débitos da unidade'], ['anexo', 'Fornecedores pagos entre as lojas (anexo)']].map(([lado, tit]) => { const L = x.fixos.filter((f) => f.lado === lado); if (!L.length) return '';
           return `<tr class="cf-grupo"><td class="l" colspan="3">${tit}</td></tr>` + L.map((f) => `<tr${lado === 'anexo' ? ' class="cf-anexo"' : ''}><td class="l">${e(f.item)}</td><td class="l">${e(f.loja || '—')}</td><td class="${n(f.valor) < 0 ? 'neg' : ''}">${b(n(f.valor))}</td></tr>`).join(''); }).join('') || '<tr><td class="l" colspan="3">Nenhum fator fixo com valor na aba.</td></tr>'}
         <tr class="tot"><td class="l" colspan="2">Total geral do mês (vira o fechamento seguinte)</td><td>${x.mr.total_geral !== '' && x.mr.total_geral != null ? b(n(x.mr.total_geral)) : '—'}</td></tr></tbody></table>`;
+    const tabFixMes = x.fechMes.length ? `<table class="cf-tab"><thead><tr><th class="l">Fechamento</th><th class="l">Item</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
+        ${x.fechMes.map((q) => `<tr class="cf-grupo"><td class="l" colspan="3">${dt(q.data)} · ${q.real ? `aba ${mesNome(q.mes)} da planilha` : 'igual ao mês anterior'}</td><td>${b(q.total)}</td></tr>`
+          + q.itens.map((r) => `<tr${r.lado === 'anexo' ? ' class="cf-anexo"' : ''}><td class="l"></td><td class="l">${e(r.item)}</td><td class="l">${e(r.loja || '—')}</td><td class="${r.valor < 0 ? 'neg' : ''}">${b(r.valor)}</td></tr>`).join('')).join('')}
+        <tr class="tot"><td class="l" colspan="3">Total (positivo = a pagar à L3; negativo = crédito da unidade)</td><td>${b(x.tFixos)}</td></tr></tbody></table>` : '';
     const tabUlt = `<table class="cf-tab"><thead><tr><th class="l">Data</th><th class="l">Forma</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
         ${x.pags.map((p) => `<tr><td class="l">${dt(p.data)}</td><td class="l">${e(p.forma)}</td><td class="l">${e(p.loja)}</td><td class="${n(p.valor) < 0 ? 'neg' : ''}">${b(n(p.valor))}</td></tr>`).join('') || '<tr><td class="l" colspan="4">Sem pagamentos registrados na planilha.</td></tr>'}
         <tr class="tot"><td class="l" colspan="3">Total pago</td><td>${b(x.tPag)}</td></tr></tbody></table>`;
@@ -9873,8 +9895,9 @@
       ${x.fech ? lin('', `Saldo do período fechado até ${dt(x.fech.ate)}`, `fechado em ${dt(String(x.fech.em || '').slice(0, 10))}`, x.base, tabFech) : lin('', 'Em aberto na planilha', `aba ${mes}${x.tVenc > 0.5 ? ` · vencido ${b(x.tVenc)}` : ''}`, x.tAberto, tabAberto)}
       ${lin('+', 'Mercadoria recebida de outras lojas', `depois de ${dt(x.desdeRec)} · com os 5%${recVenc > 0.5 ? ` · vencido ${b(recVenc)}` : ''}`, rec, tabSem ? `<h5>Por semana <span class="per">| domingo a sábado · vencimento 30 dias depois do recebimento</span></h5>${tabSem}<h5>Por loja de origem</h5>${tabTr('recebido')}` : tabTr('recebido'))}
       ${lin('−', 'Mercadoria enviada para outras lojas', `desde ${dt(x.envDesde)} · com os 5%`, x.credEnv, tabTr('enviado'))}
+      ${x.fechMes.length ? lin(x.tFixos >= 0 ? '+' : '−', 'Fechamento mensal (fatores fixos)', `dia 15 · ${x.fechMes.map((q) => mesNome(q.mes)).join(', ')}${x.fechMes.some((q) => !q.real) ? ' · repete o mês anterior' : ''}`, Math.abs(x.tFixos), tabFixMes) : ''}
       ${lin('−', 'Pagamentos e créditos: transferências, dinheiro e pró-labore', `${x.fech ? `desde ${dt(addD(x.fech.ate, 1))}` : 'ainda fora da planilha'}${x.pagPer ? ` · dinheiro pago a outras lojas de ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : ''}`, pagLiq, tabPag)}
-      ${lin('=', 'Saldo estimado a pagar à L3', `${x.fim ? `período até ${dt(x.fim)} · ` : ''}sem os fatores fixos do mês`, saldo, '', 'tot')}
+      ${lin('=', 'Saldo estimado a pagar à L3', `${x.fim ? `período até ${dt(x.fim)} · ` : ''}com o fechamento do dia 15`, saldo, '', 'tot')}
       ${obs.length ? `<p class="cf-obs">${obs.map(e).join(' · ')}</p>` : ''}
       <div class="cf-mais">
         <details${op}><summary>Fatores fixos do mês <span class="per">| ${mes}</span></summary><div class="cf-scroll">${tabFix}</div></details>
@@ -9915,10 +9938,10 @@
     const ate = x0.ultErp;
     if (x0.fech && ate <= x0.fech.ate) { alert(`O período já está fechado até ${dt(x0.fech.ate)}. Espere a próxima leitura do ERP.`); return; }
     const x = confDados({ [u]: ate }).find((y) => y.u === u);
-    if (!confirm(`Fechar o período de ${ACT_UN[u]} até ${dt(ate)} (último dia lido do ERP)?\n\n${x.fech ? 'Saldo anterior' : 'Em aberto na planilha'}: ${b(x.base)}\n+ Mercadoria recebida (com 5%): ${b(x.rec)}\n− Mercadoria enviada (com 5%): ${b(x.credEnv)}\n− Pagamentos (dinheiro e transferências): ${b(x.pagLiq)}\n= Saldo a pagar à L3: ${b(x.saldo)}\n\nEsse saldo vira o ponto de partida do próximo período, que começa em ${dt(addD(ate, 1))}, com os pagamentos zerados. O relatório do período abre em seguida para salvar em PDF.`)) return;
+    if (!confirm(`Fechar o período de ${ACT_UN[u]} até ${dt(ate)} (último dia lido do ERP)?\n\n${x.fech ? 'Saldo anterior' : 'Em aberto na planilha'}: ${b(x.base)}\n+ Mercadoria recebida (com 5%): ${b(x.rec)}\n− Mercadoria enviada (com 5%): ${b(x.credEnv)}\n+ Fechamento mensal (dia 15): ${b(x.tFixos)}\n− Pagamentos (dinheiro e transferências): ${b(x.pagLiq)}\n= Saldo a pagar à L3: ${b(x.saldo)}\n\nEsse saldo vira o ponto de partida do próximo período, que começa em ${dt(addD(ate, 1))}, com os pagamentos zerados. O relatório do período abre em seguida para salvar em PDF.`)) return;
     try {
       const m = await acFb(), us = m.auth.currentUser;
-      await m.fs.setDoc(m.fs.doc(m.db, 'painel_acertos_fech', `${u.replace(/\s+/g, '')}_${ate}`), { unidade: u, ate, saldo: r2(x.saldo), aberto: r2(x.base), recebido: r2(x.rec), enviado: r2(x.credEnv), pagamentos: r2(x.pagLiq), por: acIdDe(us), em: new Date().toISOString() });
+      await m.fs.setDoc(m.fs.doc(m.db, 'painel_acertos_fech', `${u.replace(/\s+/g, '')}_${ate}`), { unidade: u, ate, saldo: r2(x.saldo), aberto: r2(x.base), recebido: r2(x.rec), enviado: r2(x.credEnv), fixos: r2(x.tFixos), pagamentos: r2(x.pagLiq), por: acIdDe(us), em: new Date().toISOString() });
       exportarConfronto(true, { [u]: ate }, u);
       ACT.pag = null; await actCarregar();
     } catch (e) { alert('Não fechou: ' + (e && e.code === 'permission-denied' ? 'só o administrador do painel fecha o período.' : (e && e.message) || e)); }
@@ -9978,10 +10001,10 @@
       : `${money(tSaldo)} a pagar à L3: ${CONF_D.filter((x) => Math.abs(x.saldo) >= 0.5).map((x) => `${ACT_UN[x.u]} ${money(x.saldo)}`).join(' · ')}`;
     $('#act-comp').textContent = `Planilhas da pasta 18 (controle até 31/12/2026). ${new Date().getFullYear() >= 2027 ? 'Desde janeiro, o saldo cai só com os pagamentos registrados nesta tela.' : 'A partir de janeiro/2027 o controle pela planilha acaba e o saldo passa a cair com os pagamentos registrados nesta tela.'}`;
     const FE = (ACT.fech || []).slice().sort((a, c) => String(c.ate).localeCompare(String(a.ate))), nv = (v) => brl2.format(Number(v) || 0);
-    if (!FE.length) $('#act-tab-saldo tbody').innerHTML = `<tr><td class="l" colspan="7">${ACT.estado === 'ok' ? 'Nenhum período fechado ainda.' : 'Os fechamentos aparecem depois de entrar com o login.'}</td></tr>`;
+    if (!FE.length) $('#act-tab-saldo tbody').innerHTML = `<tr><td class="l" colspan="8">${ACT.estado === 'ok' ? 'Nenhum período fechado ainda.' : 'Os fechamentos aparecem depois de entrar com o login.'}</td></tr>`;
     else fillTable($('#act-tab-saldo'), FE, [
       { cls: 'l nm', fmt: (f) => ACT_UN[f.unidade] || f.unidade }, { cls: 'l', fmt: (f) => dtc(f.ate) }, { fmt: (f) => nv(f.aberto) }, { fmt: (f) => nv(f.recebido) },
-      { fmt: (f) => nv(f.enviado) }, { fmt: (f) => nv(f.pagamentos) }, { cls: (f) => Number(f.saldo) > 0.5 ? 'bad' : '', fmt: (f) => nv(f.saldo) },
+      { fmt: (f) => nv(f.enviado) }, { fmt: (f) => (f.fixos != null ? nv(f.fixos) : '—') }, { fmt: (f) => nv(f.pagamentos) }, { cls: (f) => Number(f.saldo) > 0.5 ? 'bad' : '', fmt: (f) => nv(f.saldo) },
     ]);
     const itens = linhas.flatMap((l) => l.itens);
     $('#act-itens-per').textContent = `| última aba de cada unidade (${linhas.filter((l) => l.ult).map((l) => `${l.u}: ${mesNome(l.ult)}`).join(' · ')})`;
