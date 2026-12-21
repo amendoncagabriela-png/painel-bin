@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261221115203';</script>
+<script>window.BIN_BUILD = '20261221115458';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9797,9 +9797,11 @@
     const tabPag = (() => { if (!x.pagL.length) return '<p class="cf-obs">Nenhum pagamento lido na pasta Pagamentos Lojas.</p>';
       const g = new Map(); for (const r of x.pagL) { const k = r.pagador + '|' + r.dona + '|' + r.ef; const o = g.get(k) || { pag: r.pagador, dona: r.dona, ef: r.ef, n: 0, v: 0, desp: new Set() }; o.n++; o.v += n(r.valor); o.desp.add(r.despesa); g.set(k, o); }
       const ord = { 'crédito': 0, 'débito': 1, anexo: 2 }, G = [...g.values()].sort((a, c) => (a.ef === c.ef ? c.v - a.v : ord[a.ef] - ord[c.ef]));
-      return `<table class="cf-tab"><thead><tr><th class="l">Pagou</th><th class="l">Despesa de</th><th class="l">O que</th><th>Pagamentos</th><th>Valor</th><th class="l">No acerto</th></tr></thead><tbody>
-        ${G.map((o) => `<tr><td class="l">${e(o.pag)}</td><td class="l">${e(o.dona)}</td><td class="l">${e([...o.desp].join(', '))}</td><td>${o.n}</td><td class="${o.ef === 'débito' ? 'neg' : o.ef === 'anexo' ? 'mut' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : o.ef === 'débito' ? 'débito da unidade' : 'já no anexo da planilha'}</td></tr>`).join('')}
-        <tr class="tot"><td class="l" colspan="4">Total no acerto</td><td>${b(pagLiq)}</td><td></td></tr></tbody></table>`; })();
+      const ultTr = x.pags.filter((p) => /transf/i.test(p.forma) && p.data).map((p) => p.data).sort().pop();
+      return `<table class="cf-tab"><thead><tr><th class="l">Forma</th><th class="l">Pagou</th><th class="l">Para a loja</th><th class="l">O que</th><th>Pagamentos</th><th>Valor</th><th class="l">No acerto</th></tr></thead><tbody>
+        ${G.map((o) => `<tr><td class="l">Dinheiro</td><td class="l">${e(o.pag)}</td><td class="l">${e(o.dona)}</td><td class="l">${e([...o.desp].join(', '))}</td><td>${o.n}</td><td class="${o.ef === 'débito' ? 'neg' : o.ef === 'anexo' ? 'mut' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : o.ef === 'débito' ? 'débito da unidade' : 'já no anexo da planilha'}</td></tr>`).join('')}
+        <tr><td class="l">Transferência bancária</td><td class="l" colspan="6">nenhuma nova lida: as transferências estão lançadas na planilha${ultTr ? ` até ${dt(ultTr)}` : ''}</td></tr>
+        <tr class="tot"><td class="l" colspan="5">Total no acerto</td><td>${b(pagLiq)}</td><td></td></tr></tbody></table>`; })();
     const tabFix = `<table class="cf-tab cf-fix"><thead><tr><th class="l">Item</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
         ${[['credito', 'Créditos da unidade'], ['debito', 'Débitos da unidade'], ['anexo', 'Fornecedores pagos entre as lojas (anexo)']].map(([lado, tit]) => { const L = x.fixos.filter((f) => f.lado === lado); if (!L.length) return '';
           return `<tr class="cf-grupo"><td class="l" colspan="3">${tit}</td></tr>` + L.map((f) => `<tr${lado === 'anexo' ? ' class="cf-anexo"' : ''}><td class="l">${e(f.item)}</td><td class="l">${e(f.loja || '—')}</td><td class="${n(f.valor) < 0 ? 'neg' : ''}">${b(n(f.valor))}</td></tr>`).join(''); }).join('') || '<tr><td class="l" colspan="3">Nenhum fator fixo com valor na aba.</td></tr>'}
@@ -9816,12 +9818,12 @@
       ${lin('', 'Em aberto na planilha', `aba ${mes}${x.tVenc > 0.5 ? ` · vencido ${b(x.tVenc)}` : ''}`, x.tAberto, tabAberto)}
       ${lin('+', 'Mercadoria recebida de outras lojas', `depois de ${dt(x.ateAcerto)} · com os 5%`, rec, tabTr('recebido'))}
       ${lin('−', 'Mercadoria enviada para outras lojas', `desde ${dt(x.envDesde)} · com os 5%`, x.credEnv, tabTr('enviado'))}
-      ${lin('−', 'Despesas de outras lojas pagas com o dinheiro da unidade', x.pagPer ? `${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : 'sem pagamentos lidos', pagLiq, tabPag)}
+      ${lin('−', 'Pagamentos: transferências bancárias e dinheiro', x.pagPer ? `ainda fora da planilha · dinheiro pago a outras lojas de ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : 'ainda fora da planilha', pagLiq, tabPag)}
       ${lin('=', 'Saldo estimado a pagar à L3', 'sem os fatores fixos do mês', saldo, '', 'tot')}
       ${obs.length ? `<p class="cf-obs">${obs.map(e).join(' · ')}</p>` : ''}
       <div class="cf-mais">
         <details${op}><summary>Fatores fixos do mês <span class="per">| ${mes}</span></summary><div class="cf-scroll">${tabFix}</div></details>
-        <details${op}><summary>Pagamentos da última apuração <span class="per">| ${x.abaLq ? mesNome(x.abaLq) : '—'} · ${b(x.tPag)}${Math.abs(x.tPag - x.tLiq) > 0.05 ? ` · <span class="bad">diferente do quitado (${b(x.tLiq)})</span>` : ''}</span></summary><div class="cf-scroll">${tabUlt}</div></details>
+        <details${op}><summary>Pagamentos da última apuração <span class="per">| ${x.abaLq ? mesNome(x.abaLq) : '—'} · ${(() => { const fo = d3.rollups(x.pags, (v) => d3.sum(v, (p) => n(p.valor)), (p) => /transf/i.test(p.forma) ? 'transferências bancárias' : /dinheiro/i.test(p.forma) ? 'dinheiro' : String(p.forma || 'outros').toLowerCase()); return fo.sort((a, c) => c[1] - a[1]).map(([k, v]) => `${k} ${b(v)}`).join(' · '); })()} · total ${b(x.tPag)}${Math.abs(x.tPag - x.tLiq) > 0.05 ? ` · <span class="bad">diferente do quitado (${b(x.tLiq)})</span>` : ''}</span></summary><div class="cf-scroll">${tabUlt}</div></details>
       </div></div>`;
   }
   function renderConfronto() {
