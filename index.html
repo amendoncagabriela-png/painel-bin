@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261219070941';</script>
+<script>window.BIN_BUILD = '20261221114916';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -465,6 +465,14 @@
   .cf-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .45rem .6rem; }
   .cf-kpis span { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-fg-muted); }
   .cf-kpis b { font-size: 1.15rem; font-variant-numeric: tabular-nums; } .cf-kpis b.bad { color: #A62A2E; } .cf-kpis small { display: block; font-size: .72rem; color: var(--color-fg-muted); }
+  .cf-ext { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .cf-ext td { padding: .4rem .35rem; border-bottom: 1px solid var(--color-border-line); text-align: right; vertical-align: top; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cf-ext td.l { text-align: left; white-space: normal; } .cf-ext td.s { width: 1.3rem; text-align: center; font-weight: 700; color: var(--color-fg-muted); }
+  .cf-ext small { display: block; font-size: .72rem; color: var(--color-fg-muted); }
+  .cf-ext tr.tot td { font-weight: 700; font-size: 1.02rem; border-top: 2px solid currentColor; border-bottom: 0; }
+  .cf-obs { margin: .45rem 0 0; font-size: .76rem; color: var(--color-fg-muted); }
+  .cf-det > summary { cursor: pointer; margin-top: .7rem; font-size: .82rem; font-weight: 700; color: #AF6839; }
+  .act-hist > summary { cursor: pointer; list-style: revert; }
   .cf-sit { margin: .6rem 0; padding: .45rem .6rem; border-radius: 6px; font-size: .82rem; line-height: 1.4; }
   .cf-sit.pend { background: color-mix(in srgb, #A62A2E 12%, transparent); border-left: 4px solid #A62A2E; } .cf-sit.ok { background: color-mix(in srgb, #2c7a3f 12%, transparent); border-left: 4px solid #2c7a3f; }
   .cf-tab { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; margin: .3rem 0; }
@@ -3053,8 +3061,8 @@
       <p class="bd-comp" id="act-comp">—</p>
     </div>
     <div class="bd-card">
-      <h3>Confronto da semana <span class="per">| o que foi quitado, o que está em aberto, o que falta apurar e os fatores fixos, por unidade</span></h3>
-      <div class="ac-acoes"><button type="button" class="bd-btn-atu" id="act-pdf">Gerar PDF do confronto (para enviar à diretoria)</button></div>
+      <h3>Posição do acerto <span class="per">| por unidade</span></h3>
+      <div class="ac-acoes"><button type="button" class="bd-btn-atu" id="act-pdf">Gerar PDF</button></div>
       <div class="cf-wrap" id="act-conf"></div>
     </div>
     <div class="bd-layout">
@@ -3069,25 +3077,26 @@
         <div class="bd-card">
           <h3>Saldo por unidade <span class="per">| última aba da planilha menos os pagamentos registrados no painel</span></h3>
           <div class="bd-tablewrap"><table id="act-tab-saldo" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Planilha</th><th>Em aberto na planilha</th><th>Pago pelo painel</th><th>Saldo atual</th></tr></thead><tbody></tbody></table></div>
-          <p class="bd-note">Em aberto = transferências de mercadoria da L3 (com os 5%) e fechamentos mensais ainda não pagos pela unidade, como na própria planilha; valor negativo é crédito da unidade. O controle pela planilha vai até 31/12/2026; a partir de janeiro o saldo cai com os pagamentos registrados aqui, até zerar.</p>
         </div>
         <div class="bd-card" id="act-reg">
           <h3>Registrar pagamento <span class="per">| a partir de 2027 o abatimento do saldo é registrado aqui</span></h3>
           <div id="act-reg-corpo"></div>
         </div>
-        <div class="bd-card">
+        <details class="bd-card act-hist"><summary><b>Histórico da planilha</b> <span class="per">| itens em aberto, pagamentos e ganho da L3</span></summary>
+        <div>
           <h3>Itens em aberto <span class="per" id="act-itens-per">| última aba de cada unidade</span></h3>
           <div class="bd-tablewrap"><table id="act-tab-itens" class="bd-cards"><thead><tr><th class="l">Unidade</th><th class="l">Referência</th><th class="l">Período da compra</th><th class="l">Vencimento</th><th>Valor</th><th>Com os 5%</th></tr></thead><tbody></tbody></table></div>
         </div>
-        <div class="bd-card">
+        <div style="margin-top:1rem">
           <h3>Pagamentos <span class="per">| registrados no painel e, de 2026, os da planilha por mês</span></h3>
           <div class="bd-tablewrap"><table id="act-tab-painel" class="bd-cards"><thead><tr><th class="l">Data</th><th class="l">Unidade</th><th class="l">Forma</th><th>Valor</th><th class="l">Observação</th><th class="l">Registrado por</th><th class="l"></th></tr></thead><tbody></tbody></table></div>
           <div class="bd-tablewrap" style="margin-top:.75rem"><table id="act-tab-plan" class="bd-cards"><thead><tr><th class="l">Mês (aba)</th><th>F S (L8)</th><th>BIN (L2, L5, L9)</th><th>Total</th></tr></thead><tbody></tbody></table></div>
         </div>
-        <div class="bd-card">
+        <div style="margin-top:1rem">
           <h3>Ganho da L3 com os 5% <span class="per">| aba GANHO_L3 das planilhas: custo, pagamento e ganho por mês</span></h3>
           <div class="bd-tablewrap"><table id="act-tab-ganho" class="bd-cards"><thead><tr><th class="l">Mês</th><th>Custo L8</th><th>Ganho L8</th><th>Custo L2/L5/L9</th><th>Ganho L2/L5/L9</th><th>Ganho total</th></tr></thead><tbody></tbody></table></div>
         </div>
+        </details>
       </div>
     </div>
   </section>
@@ -9732,39 +9741,51 @@
       const ateAcerto = comprasFim[comprasFim.length - 1] || null;
       // com a base de entradas, o ERP diz a origem: conta só o que veio da L3 (mercadoria do acerto); o resto aparece à parte
       const L0 = CONF_LOJAS[u], depTodas = tp.length ? tp.filter((r) => L0.includes(r.destino) && ateAcerto && r.data > ateAcerto) : [];
-      const depois = tp.length ? depTodas.filter((r) => r.origem === 'L3') : td.filter((r) => L0.includes(r.loja) && ateAcerto && r.data > ateAcerto);
-      // regra da diretoria (19/12/2026): tudo o que a unidade manda para outra loja vira crédito dela (F S para BIN = crédito da F S;
-      // BIN para F S = crédito da BIN); entre L2, L5 e L9 não conta. O que a unidade recebe de fora (exceto a L3, que vem pela planilha
-      // com os 5%) é a contrapartida: débito. Pagamentos de despesas de outras lojas com o dinheiro da loja seguem a mesma regra.
-      const credL = pl.filter((r) => L0.includes(r.pagador) && !L0.includes(r.dona)), debL = pl.filter((r) => L0.includes(r.dona) && !L0.includes(r.pagador));
-      const envT = tp.filter((r) => L0.includes(r.origem) && !L0.includes(r.destino) && ateAcerto && r.data > ateAcerto);
-      const recT = depTodas.filter((r) => r.origem && r.origem !== 'L3' && !L0.includes(r.origem));
+      // como na planilha: tudo o que a unidade recebe de qualquer outra loja (L3, L4, L6, L7/L10 e a outra unidade) é pago à L3 com os 5%;
+      // só não conta o que circula entre as lojas da própria unidade (L2, L5 e L9); recebido sem origem no relatório fica à parte
+      const depois = tp.length ? depTodas.filter((r) => r.origem && !L0.includes(r.origem)) : td.filter((r) => L0.includes(r.loja) && ateAcerto && r.data > ateAcerto);
+      // tudo o que a unidade manda para outra loja vira crédito dela, com os 5% (linha "NOTAS QUE VIERAM DA ..." da planilha, período
+      // de 16 a 15): conta a partir do dia 16 do mês da última aba em que essa linha foi preenchida. Entre L2, L5 e L9 não conta.
+      const fxU = fx.filter((r) => r.unidade === u), notasAbas = fxU.filter((r) => /NOTAS QUE VIERAM/i.test(r.item) && n(r.valor) !== 0).map((r) => r.aba).sort();
+      const envDesde = notasAbas.length ? notasAbas[notasAbas.length - 1] + '-16' : (ateAcerto ? addD(ateAcerto, 1) : null);
+      const envT = envDesde ? tp.filter((r) => L0.includes(r.origem) && !L0.includes(r.destino) && r.data >= envDesde) : [];
+      // dinheiro da loja pagando despesa de outra loja: crédito de quem pagou (débito de quem devia); o que já está no anexo da planilha
+      // (mesma loja pagadora e mesmo valor) não entra de novo
+      const anexo = fxU.filter((r) => r.lado === 'anexo').map((r) => ({ loja: String(r.loja || ''), v: Math.abs(n(r.valor)), usado: false }));
+      const noAnexo = (r) => { const a = anexo.find((y) => !y.usado && Math.abs(y.v - n(r.valor)) < 0.01 && y.loja.includes(r.pagador)); if (a) a.usado = true; return !!a; };
+      const plU = pl.filter((r) => (L0.includes(r.pagador) && !L0.includes(r.dona)) || (L0.includes(r.dona) && !L0.includes(r.pagador))).map((r) => ({ ...r, ef: L0.includes(r.pagador) ? 'crédito' : 'débito', dup: noAnexo(r) }));
+      const credL = plU.filter((r) => r.ef === 'crédito' && !r.dup), debL = plU.filter((r) => r.ef === 'débito' && !r.dup);
       const ultLoja = td.filter((r) => CONF_LOJAS[u].includes(r.loja)).reduce((a, r) => r.data > a ? r.data : a, '');
       return { u, abaAb, abaLq, ult, aberto, apurar, liq, pags, mr, fixos, ateAcerto, ultErp: ultLoja || ultErp,
         tAberto: d3.sum(aberto, (r) => r.v5), tVenc: d3.sum(aberto.filter((r) => r.venc), (r) => r.v5), tLiq: d3.sum(liq, (r) => n(r.valor_5)), tPag: d3.sum(pags, (r) => n(r.valor)),
         erpDepois: d3.sum(depois, (r) => n(r.valor)), erpN: d3.sum(depois, (r) => n(r.transferencias)),         erpSemOrig: d3.sum(depTodas.filter((r) => !r.origem), (r) => n(r.valor)),
-        credPag: d3.sum(credL, (r) => n(r.valor)), debPag: d3.sum(debL, (r) => n(r.valor)), pagL: [...credL.map((r) => ({ ...r, ef: 'crédito' })), ...debL.map((r) => ({ ...r, ef: 'débito' }))],
-        credEnv: d3.sum(envT, (r) => n(r.valor)), debRec: d3.sum(recT, (r) => n(r.valor)),
-        trL: [...envT.map((r) => ({ de: r.origem, para: r.destino, q: n(r.transferencias), v: n(r.valor), ef: 'crédito' })), ...recT.map((r) => ({ de: r.origem, para: r.destino, q: n(r.transferencias), v: n(r.valor), ef: 'débito' }))],
+        credPag: d3.sum(credL, (r) => n(r.valor)), debPag: d3.sum(debL, (r) => n(r.valor)), pagL: plU.map((r) => (r.dup ? { ...r, ef: 'anexo' } : r)), dupPag: d3.sum(plU.filter((r) => r.dup), (r) => n(r.valor)),
+        envDesde, credEnv: d3.sum(envT, (r) => n(r.valor)) * 1.05,
+        trL: [...envT.map((r) => ({ de: r.origem, para: r.destino, q: n(r.transferencias), v: n(r.valor), ef: 'enviado' })), ...depois.map((r) => ({ de: r.origem, para: r.destino, q: n(r.transferencias), v: n(r.valor), ef: 'recebido' }))],
         pagPer: pl.length ? [d3.min(pl, (r) => r.data), d3.max(pl, (r) => r.data)] : null };
     });
   }
   function confHtmlUnidade(x, paraPdf) {
     const e = acEsc, n = (v) => (v === '' || v == null ? 0 : Number(v)), b = (v) => brl2.format(v);
     const dt = (s) => s ? s.split('-').reverse().join('/') : '—';
-    const pend = [];
-    if (x.apurar.length) pend.push(`${x.apurar.length} ${x.apurar.length === 1 ? 'item' : 'itens'} a apurar na planilha (valor ainda zerado)`);
-    if (x.erpDepois > 0) pend.push(`${b(x.erpDepois)} em ${x.erpN} transferências da L3 no ERP depois de ${dt(x.ateAcerto)} ainda fora do confronto (com os 5%: ${b(x.erpDepois * 1.05)})${x.erpSemOrig > 0 ? `; ${b(x.erpSemOrig)} recebidos sem a loja de origem no relatório de entradas` : ''}`);
-    const cl = x.credEnv + x.credPag - x.debRec - x.debPag;
-    if (x.credEnv || x.credPag || x.debRec || x.debPag) pend.push(`${b(cl)} de crédito líquido a lançar (envios para outras lojas ${b(x.credEnv)} + pagamentos de despesas de outras lojas ${b(x.credPag)}${x.debRec ? ` − recebido de outras lojas ${b(x.debRec)}` : ''}${x.debPag ? ` − despesas da unidade pagas por outras lojas ${b(x.debPag)}` : ''})`);
-    if (!x.ultErp) pend.push('transferências do ERP por dia (relatório 12) ainda não lidas: rodar a extração do ERP');
-    if (x.ultErp && x.ultErp < addD(iso(new Date()), -4)) pend.push(`relatório 12 (transferências) lido só até ${dt(x.ultErp)}: extrair o período seguinte`);
-    return `<div class="cf-un"><h4>${e(ACT_UN[x.u])} <span class="per">| aba ${x.ult ? mesNome(x.ult) : '—'} · apuração até o dia 15</span></h4>
-      <div class="cf-kpis"><div><span>Em aberto</span><b class="${x.tAberto > 0.5 ? 'bad' : ''}">${b(x.tAberto)}</b><small>vencido ${b(x.tVenc)} · a vencer ${b(x.tAberto - x.tVenc)}</small></div>
-        <div><span>Quitado na última apuração</span><b>${b(x.tLiq)}</b><small>${x.abaLq ? mesNome(x.abaLq) : '—'} · ${x.pags.length} pagamentos (${b(x.tPag)})</small></div>
-        <div><span>Transferências no acerto</span><b>${dt(x.ateAcerto)}</b><small>compras apuradas até · ERP lido até ${dt(x.ultErp)}</small></div>
-        ${x.credEnv || x.credPag || x.debRec || x.debPag ? `<div><span>Crédito da unidade</span><b>${b(x.credEnv + x.credPag - x.debRec - x.debPag)}</b><small>envios ${b(x.credEnv)} · pagamentos ${b(x.credPag)}${x.debRec || x.debPag ? ` · débitos ${b(x.debRec + x.debPag)}` : ''} · a abater no próximo acerto</small></div>` : ''}</div>
-      <div class="cf-sit ${pend.length ? 'pend' : 'ok'}">${pend.length ? '<b>Pendente para fechar o acerto:</b> ' + pend.map(e).join('; ') + '.' : '<b>Em dia:</b> transferências apuradas até o último relatório do ERP.'}</div>
+    const obs = [];
+    if (x.apurar.length) obs.push(`${x.apurar.length} ${x.apurar.length === 1 ? 'item' : 'itens'} da planilha ainda sem valor`);
+    if (x.erpSemOrig > 0) obs.push(`${b(x.erpSemOrig)} recebidos sem a loja de origem (fora da conta)`);
+    if (x.dupPag) obs.push(`${b(x.dupPag)} em pagamentos já no anexo da planilha (não contados de novo)`);
+    if (!x.ultErp) obs.push('transferências do ERP ainda não lidas');
+    else if (x.ultErp < addD(iso(new Date()), -4)) obs.push(`ERP lido até ${dt(x.ultErp)}`);
+    const rec = x.erpDepois * 1.05, pagLiq = x.credPag - x.debPag, saldo = x.tAberto + rec - x.credEnv - pagLiq;
+    const lin = (sinal, txt, sub, v, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td class="s">${sinal}</td><td class="l">${txt}<small>${sub}</small></td><td>${b(v)}</td></tr>`;
+    return `<div class="cf-un"><h4>${e(ACT_UN[x.u])}</h4>
+      <table class="cf-ext"><tbody>
+        ${lin('', 'Em aberto na planilha', `aba ${x.ult ? mesNome(x.ult) : '—'}${x.tVenc > 0.5 ? ` · vencido ${b(x.tVenc)}` : ''}`, x.tAberto)}
+        ${lin('+', 'Mercadoria recebida de outras lojas', `depois de ${dt(x.ateAcerto)} · com os 5%`, rec)}
+        ${lin('−', 'Mercadoria enviada para outras lojas', `desde ${dt(x.envDesde)} · com os 5%`, x.credEnv)}
+        ${lin('−', 'Despesas de outras lojas pagas com o dinheiro da unidade', `${x.pagPer ? `${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : 'sem pagamentos lidos'}`, pagLiq)}
+        ${lin('=', 'Saldo estimado a pagar à L3', 'sem os fatores fixos do mês', saldo, 'tot')}
+      </tbody></table>
+      ${obs.length ? `<p class="cf-obs">${obs.map(e).join(' · ')}</p>` : ''}
+      <details class="cf-det"${paraPdf ? ' open' : ''}><summary>Ver detalhes</summary>
       <h5>Em aberto <span class="per">| última aba da planilha</span></h5>
       <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">Referência</th><th class="l">Compra</th><th class="l">Vencimento</th><th>Valor + 5%</th><th class="l">Situação</th></tr></thead><tbody>
         ${x.aberto.map((r) => `<tr><td class="l">${e(r.referencia)}</td><td class="l">${e(r.compra)}</td><td class="l">${e(r.vencimento)}</td><td>${b(r.v5)}</td><td class="l ${r.venc ? 'bad' : ''}">${r.fim ? (r.venc ? `vencido há ${r.dias} dias` : `vence em ${-r.dias} dias`) : '—'}</td></tr>`).join('') || '<tr><td class="l" colspan="5">Nada em aberto.</td></tr>'}
@@ -9776,21 +9797,22 @@
           return `<tr class="cf-grupo"><td class="l" colspan="3">${tit}</td></tr>` + L.map((f) => `<tr${lado === 'anexo' ? ' class="cf-anexo"' : ''}><td class="l">${e(f.item)}</td><td class="l">${e(f.loja || '—')}</td><td class="${n(f.valor) < 0 ? 'neg' : ''}">${b(n(f.valor))}</td></tr>`).join(''); }).join('') || '<tr><td class="l" colspan="3">Nenhum fator fixo com valor na aba.</td></tr>'}
         <tr class="tot"><td class="l" colspan="2">Total geral do mês (vira o fechamento seguinte)</td><td>${x.mr.total_geral !== '' && x.mr.total_geral != null ? b(n(x.mr.total_geral)) : '—'}</td></tr></tbody></table></div>
       ${x.trL.length ? (() => { const g = new Map(); for (const r of x.trL) { const k = r.de + '|' + r.para + '|' + r.ef; const o = g.get(k) || { de: r.de, para: r.para, ef: r.ef, q: 0, v: 0 }; o.q += r.q; o.v += r.v; g.set(k, o); }
-        const G = [...g.values()].sort((a, c) => (a.ef === c.ef ? c.v - a.v : a.ef === 'crédito' ? -1 : 1));
-        return `<h5>Transferências entre lojas <span class="per">| depois de ${dt(x.ateAcerto)} · enviado pela unidade = crédito; recebido de outras lojas (fora a L3) = débito; entre ${e(CONF_LOJAS[x.u].join(', '))} não conta</span></h5>
-        <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">De</th><th class="l">Para</th><th>Transferências</th><th>Valor</th><th class="l">No acerto</th></tr></thead><tbody>
-          ${G.map((o) => `<tr><td class="l">${e(o.de)}</td><td class="l">${e(o.para)}</td><td>${o.q}</td><td class="${o.ef === 'débito' ? 'neg' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : 'débito da unidade'}</td></tr>`).join('')}
-          <tr class="tot"><td class="l" colspan="3">Líquido das transferências</td><td>${b(x.credEnv - x.debRec)}</td><td></td></tr></tbody></table></div>`; })() : ''}
+        const G = [...g.values()].sort((a, c) => (a.ef === c.ef ? c.v - a.v : a.ef === 'recebido' ? -1 : 1));
+        const tot = (ef) => d3.sum(G.filter((o) => o.ef === ef), (o) => o.v);
+        return `<h5>Transferências do ERP ainda fora da planilha <span class="per">| recebidas depois de ${dt(x.ateAcerto)} (a pagar à L3) · enviadas desde ${dt(x.envDesde)} (crédito) · com os 5% · entre ${e(CONF_LOJAS[x.u].join(', '))} não conta</span></h5>
+        <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">De</th><th class="l">Para</th><th>Transferências</th><th>Valor</th><th>Com 5%</th><th class="l">No acerto</th></tr></thead><tbody>
+          ${G.map((o) => `<tr><td class="l">${e(o.de)}</td><td class="l">${e(o.para)}</td><td>${o.q}</td><td>${b(o.v)}</td><td class="${o.ef === 'recebido' ? 'neg' : ''}">${b(o.ef === 'recebido' ? -o.v * 1.05 : o.v * 1.05)}</td><td class="l">${o.ef === 'recebido' ? 'a pagar à L3' : 'crédito da unidade'}</td></tr>`).join('')}
+          <tr class="tot"><td class="l" colspan="3">Recebido (a pagar) · enviado (crédito)</td><td></td><td>${b(-tot('recebido') * 1.05)} · ${b(tot('enviado') * 1.05)}</td><td></td></tr></tbody></table></div>`; })() : ''}
       ${x.pagL.length ? (() => { const g = new Map(); for (const r of x.pagL) { const k = r.pagador + '|' + r.dona + '|' + r.ef; const o = g.get(k) || { pag: r.pagador, dona: r.dona, ef: r.ef, n: 0, v: 0, desp: new Set() }; o.n++; o.v += n(r.valor); o.desp.add(r.despesa); g.set(k, o); }
-        const G = [...g.values()].sort((a, c) => (a.ef === c.ef ? c.v - a.v : a.ef === 'crédito' ? -1 : 1));
-        return `<h5>Pagamentos entre lojas <span class="per">| dinheiro de uma loja pagando despesa de outra (ERP${x.pagPer ? `, ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : ''}) · conferir com o anexo da planilha</span></h5>
+        const ord = { 'crédito': 0, 'débito': 1, anexo: 2 }, G = [...g.values()].sort((a, c) => (a.ef === c.ef ? c.v - a.v : ord[a.ef] - ord[c.ef]));
+        return `<h5>Pagamentos entre lojas <span class="per">| dinheiro de uma loja pagando despesa de outra (ERP${x.pagPer ? `, ${dt(x.pagPer[0])} a ${dt(x.pagPer[1])}` : ''}) · o que já está no anexo da planilha não entra de novo</span></h5>
         <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">Pagou</th><th class="l">Despesa de</th><th class="l">O que</th><th>Pagamentos</th><th>Valor</th><th class="l">No acerto</th></tr></thead><tbody>
-          ${G.map((o) => `<tr><td class="l">${e(o.pag)}</td><td class="l">${e(o.dona)}</td><td class="l">${e([...o.desp].join(', '))}</td><td>${o.n}</td><td class="${o.ef === 'débito' ? 'neg' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : 'débito da unidade'}</td></tr>`).join('')}
+          ${G.map((o) => `<tr><td class="l">${e(o.pag)}</td><td class="l">${e(o.dona)}</td><td class="l">${e([...o.desp].join(', '))}</td><td>${o.n}</td><td class="${o.ef === 'débito' ? 'neg' : o.ef === 'anexo' ? 'mut' : ''}">${b(o.ef === 'débito' ? -o.v : o.v)}</td><td class="l">${o.ef === 'crédito' ? 'crédito da unidade' : o.ef === 'débito' ? 'débito da unidade' : 'já no anexo da planilha'}</td></tr>`).join('')}
           <tr class="tot"><td class="l" colspan="4">Líquido dos pagamentos</td><td>${b(x.credPag - x.debPag)}</td><td></td></tr></tbody></table></div>`; })() : ''}
       <details class="cf-pags"${paraPdf ? ' open' : ''}><summary><b>Pagamentos da última apuração</b> <span class="per">| ${x.abaLq ? mesNome(x.abaLq) : '—'} · ${x.pags.length} ${x.pags.length === 1 ? 'pagamento' : 'pagamentos'} · ${b(x.tPag)}${Math.abs(x.tPag - x.tLiq) > 0.05 ? ` · <span class="bad">diferente do quitado (${b(x.tLiq)})</span>` : ' · bate com o quitado'}</span></summary>
         <div class="cf-scroll"><table class="cf-tab"><thead><tr><th class="l">Data</th><th class="l">Forma</th><th class="l">Loja</th><th>Valor</th></tr></thead><tbody>
           ${x.pags.map((p) => `<tr><td class="l">${dt(p.data)}</td><td class="l">${e(p.forma)}</td><td class="l">${e(p.loja)}</td><td class="${n(p.valor) < 0 ? 'neg' : ''}">${b(n(p.valor))}</td></tr>`).join('') || '<tr><td class="l" colspan="4">Sem pagamentos registrados na planilha.</td></tr>'}
-          <tr class="tot"><td class="l" colspan="3">Total pago</td><td>${b(x.tPag)}</td></tr></tbody></table></div></details></div>`;
+          <tr class="tot"><td class="l" colspan="3">Total pago</td><td>${b(x.tPag)}</td></tr></tbody></table></div></details></details></div>`;
   }
   function renderConfronto() {
     const box = $('#act-conf'); if (!box) return;
@@ -9803,6 +9825,7 @@
     const css = `body{font-family:Arial,Helvetica,sans-serif;color:#191919;margin:0}header{background:#191919;color:#fff;padding:12px 18px;border-bottom:5px solid #AF6839;display:flex;gap:14px;align-items:center}header img{height:34px}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;color:#FAF4B4;font-size:12px}
       main{padding:10px 18px}.cf-un{border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:0 0 14px;break-inside:avoid}.cf-un h4{margin:0 0 8px;font-size:15px}.per{color:#777;font-weight:400;font-size:12px}
       .cf-kpis{display:flex;gap:10px;flex-wrap:wrap}.cf-kpis div{flex:1 1 150px;border:1px solid #eee;border-radius:6px;padding:6px 8px}.cf-kpis span{display:block;font-size:10px;color:#777;text-transform:uppercase}.cf-kpis b{font-size:16px}.cf-kpis small{display:block;font-size:10px;color:#666}
+      .cf-ext{width:100%;border-collapse:collapse;font-size:12px}.cf-ext td{padding:4px;border-bottom:1px solid #eee;text-align:right;vertical-align:top}.cf-ext td.l{text-align:left}.cf-ext td.s{width:14px;text-align:center;font-weight:700;color:#777}.cf-ext small{display:block;font-size:10px;color:#777}.cf-ext tr.tot td{font-weight:700;border-top:2px solid #191919;border-bottom:0}.cf-obs{font-size:10px;color:#777;margin:4px 0}.cf-det>summary{font-size:12px;font-weight:700;margin:8px 0 2px}
       .cf-sit{margin:8px 0;padding:6px 8px;border-radius:6px;font-size:11.5px}.cf-sit.pend{background:#FDECEC;border-left:4px solid #A62A2E}.cf-sit.ok{background:#EAF5EC;border-left:4px solid #2c7a3f}
       table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}th{background:#f1ece2;text-align:right;padding:4px}td{border-bottom:1px solid #eee;padding:4px;text-align:right}.l{text-align:left}.tot td{font-weight:700;border-top:2px solid #ccc}.bad{color:#A62A2E;font-weight:700}.cf-apurar td{color:#A62A2E;font-style:italic}.cf-anexo td{color:#555}
       .cf-grupo td{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#777;padding-top:8px}.neg{color:#A62A2E}details summary{list-style:none;font-size:12px;margin:8px 0 2px}h5{margin:8px 0 2px;font-size:12px}@media print{@page{size:A4;margin:9mm}header,.cf-sit,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
