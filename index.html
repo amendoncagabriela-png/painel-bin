@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261221133414';</script>
+<script>window.BIN_BUILD = '20261221135021';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -9819,7 +9819,13 @@
       const tAberto = d3.sum(aberto, (r) => r.v5), base = fech ? n(fech.saldo) : tAberto;
       const rec = d3.sum(depois, (r) => n(r.valor)) * 1.05, credEnv = d3.sum(envT, (r) => n(r.valor)) * 1.05;
       const credPag = d3.sum(credL, (r) => n(r.valor)), debPag = d3.sum(debL, (r) => n(r.valor)), pagLiq = credPag - debPag + d3.sum(outrosPag, (p) => p.valor);
-      return { u, abaAb, abaLq, ult, aberto, apurar, liq, pags, mr, fixos, ateAcerto, ultErp: ultLoja || ultErp, fech, fechU, fim, desdeRec,
+      // itens "a apurar" da planilha que o painel já calcula não aparecem de novo: semanas de transferência depois da última apurada
+      // (vêm do ERP, em "Mercadoria recebida") e o FECHAMENTO do mês que já entra no dia 15
+      const apurarPend = fech ? [] : apurar.filter((r) => { const fimC = confFim(r.compra, r.aba);
+        if (/TRANSF/i.test(r.referencia)) return !(tp.length && fimC && desdeRec && fimC > desdeRec);
+        if (/FECHAMENTO/i.test(r.referencia)) return !fechMes.some((q) => q.data === fimC);
+        return true; });
+      return { u, abaAb, abaLq, ult, aberto, apurar: apurarPend, apurarCob: fech ? 0 : apurar.length - apurarPend.length, liq, pags, mr, fixos, ateAcerto, ultErp: ultLoja || ultErp, fech, fechU, fim, desdeRec,
         tAberto, base, tVenc: d3.sum(aberto.filter((r) => r.venc), (r) => r.v5), tLiq: d3.sum(liq, (r) => n(r.valor_5)), tPag: d3.sum(pags, (r) => n(r.valor)),
         erpDepois: d3.sum(depois, (r) => n(r.valor)), erpN: d3.sum(depois, (r) => n(r.transferencias)), erpSemOrig: d3.sum(depTodas.filter((r) => !r.origem), (r) => n(r.valor)),
         credPag, debPag, pagL: plU.map((r) => (r.dup ? { ...r, ef: 'anexo' } : r)), dupPag: d3.sum(plU.filter((r) => r.dup), (r) => n(r.valor)), outrosPag,
