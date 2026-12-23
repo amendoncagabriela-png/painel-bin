@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261223164024';</script>
+<script>window.BIN_BUILD = '20261223171409';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -10301,13 +10301,19 @@
   }
   function grMedir(B, loja, meses) {
     const ms = meses.filter((m) => B.V.get(loja + '|' + m) > 0 && B.V.get(loja + '|' + grAnt(m)) > 0); if (!ms.length) return null;
-    const G = GR_LOJAS.filter((l) => l !== loja), sv = (ls, h) => ls.reduce((t, l) => t + ms.reduce((u, m) => u + (B.V.get(l + '|' + h(m)) || 0), 0), 0), id = (m) => m;
-    const temC = ms.every((m) => [loja, ...G].every((l) => B.C.has(l + '|' + m) && B.C.has(l + '|' + grAnt(m))));
-    const sc = (ls, h, f) => ls.reduce((t, l) => t + ms.reduce((u, m) => u + B.C.get(l + '|' + h(m))[f], 0), 0), mg = (ls, h) => 1 - sc(ls, h, 'custo') / sc(ls, h, 'venda');
-    const o = { meses: ms, n: ms.length, venda: sv([loja], id), ant: sv([loja], grAnt) };
+    // grupo mês a mês: só entra loja aberta há um ano ou mais na base de comparação (loja recém-aberta cresce muito e puxaria a média)
+    const id = (m) => m, propria = ms.map((m) => [loja, m]), G = ms.flatMap((m) => GR_LOJAS.filter((l) => l !== loja && B.V.get(l + '|' + m) > 0 && B.V.get(l + '|' + grAnt(m)) > 0 && B.V.get(l + '|' + grAnt(grAnt(m))) > 0).map((l) => [l, m]));
+    if (!G.length) return null;
+    const sv = (Q, h) => Q.reduce((t, [l, m]) => t + B.V.get(l + '|' + h(m)), 0);
+    const o = { meses: ms, n: ms.length, venda: sv(propria, id), ant: sv(propria, grAnt) };
     o.cres = o.venda / o.ant - 1; o.cresG = sv(G, id) / sv(G, grAnt) - 1; o.difV = o.cres - o.cresG;
-    if (temC) { o.ped = sc([loja], id, 'ped'); o.cresP = o.ped / sc([loja], grAnt, 'ped') - 1; o.difP = o.cresP - (sc(G, id, 'ped') / sc(G, grAnt, 'ped') - 1);
-      o.marg = mg([loja], id); o.varM = o.marg - mg([loja], grAnt); o.varMG = mg(G, id) - mg(G, grAnt); o.difM = o.varM - o.varMG; o.ticket = sc([loja], id, 'venda') / o.ped; }
+    // pedidos e margem: só os meses com o relatório 03 nos dois anos (ele começa em jan/2024)
+    const temC = ([l, m]) => B.C.has(l + '|' + m) && B.C.has(l + '|' + grAnt(m)), pC = propria.filter(temC), msC = new Set(pC.map((x) => x[1])), gC = G.filter((x) => msC.has(x[1]) && temC(x));
+    if (pC.length && gC.length) {
+      const sc = (Q, h, f) => Q.reduce((t, [l, m]) => t + B.C.get(l + '|' + h(m))[f], 0), mg = (Q, h) => 1 - sc(Q, h, 'custo') / sc(Q, h, 'venda');
+      o.ped = sc(pC, id, 'ped'); o.cresP = o.ped / sc(pC, grAnt, 'ped') - 1; o.difP = o.cresP - (sc(gC, id, 'ped') / sc(gC, grAnt, 'ped') - 1); o.desdeC = pC.length < ms.length ? pC[0][1] : null;
+      o.marg = mg(pC, id); o.varM = o.marg - mg(pC, grAnt); o.varMG = mg(gC, id) - mg(gC, grAnt); o.difM = o.varM - o.varMG; o.ticket = sc(pC, id, 'venda') / o.ped;
+    }
     const A = ms.map((m) => B.M.get(loja + '|' + m)).filter(Boolean);
     if (A.length) { o.metaN = A.length; o.metaOk = A.filter((r) => r.pct_loja >= 1).length; o.metaPct = A.reduce((t, r) => t + r.faturado, 0) / A.reduce((t, r) => t + r.meta_loja, 0); }
     // quatro pontos, um por medida: vendas, pedidos e margem acima do grupo; meta batida no acumulado
@@ -10328,7 +10334,7 @@
     const linhas = B.cad.map((c) => {
       const fim = c.fim && c.fim < B.ult ? c.fim : B.ult, atual = !c.fim || c.fim > B.ult, ini = atual && ini6 && ini6 > c.inicio ? ini6 : c.inicio;
       const m = ini <= fim ? grMedir(B, c.loja, grMeses(ini, fim)) : null, antes = m ? grMedir(B, c.loja, grMeses(grMais(c.inicio, -6), grMais(c.inicio, -1))) : null;
-      const junto = [...new Set(B.cad.filter((x) => x.loja === c.loja && x.gerente !== c.gerente && x.inicio <= fim && (!x.fim || x.fim >= ini)).map((x) => x.gerente))];
+      const junto = [...new Set(B.cad.filter((x) => x.loja === c.loja && x.gerente !== c.gerente && x.inicio <= fim && (!x.fim || x.fim >= ini) && grMeses(x.inicio > ini ? x.inicio : ini, x.fim && x.fim < fim ? x.fim : fim).length >= (ini === fim ? 1 : 2)).map((x) => x.gerente))];   // um mês só é transição
       return { c, atual, m, antes, junto };
     }).filter((r) => r.m);
     const ordem = (a, b) => (b.m.n >= GR_MIN) - (a.m.n >= GR_MIN) || b.m.pontos / b.m.pt.length - a.m.pontos / a.m.pt.length || b.m.difV - a.m.difV;
@@ -10381,6 +10387,7 @@
     if (m.difP != null) li('Pedidos:', `${pct(m.cresP, true)} sobre o ano anterior, ${grPP(m.difP)} em relação ao grupo. Venda média de ${brl2.format(m.ticket)} por pedido.`);
     if (m.difM != null) li('Margem:', `${pct(m.marg)} da venda. Mudou ${grPP(m.varM)} em um ano; no grupo, ${grPP(m.varMG)}.`);
     if (m.metaN) li('Meta da loja:', `${pct(m.metaPct)} no acumulado, batida em ${m.metaOk} de ${m.metaN} meses com meta.`);
+    if (m.desdeC) li('Base:', `pedidos e margem medidos de ${mesNome(m.desdeC)} em diante; antes não há relatório do ano anterior.`);
     if (r.c.obs) li('Contexto:', r.c.obs + '.');
     box.append(ul);
     const t = el('table', null, 'fx-tab bd-cards'), nomes = ['Mês', 'Vendas', 'Sobre o ano anterior', 'Grupo', 'Diferença', 'Pedidos', 'Margem', 'Meta'];
