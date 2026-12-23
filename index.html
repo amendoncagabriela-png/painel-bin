@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261223123233';</script>
+<script>window.BIN_BUILD = '20261223125404';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -407,6 +407,7 @@
   .bd-dlg .fx-nota { font-size: .82rem; color: var(--color-fg-muted); } .fx-lista { margin: 0 0 .7rem; padding-left: 1.1rem; line-height: 1.5; } .fx-lista li { margin-bottom: .35rem; }
   .fx-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; align-items: end; border: 1px solid var(--color-border-line); border-radius: 6px; padding: .7rem; margin-bottom: .5rem; } .fx-sim label { font-size: .8rem; } .fx-sim input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .45rem .5rem; font: inherit; } #fx-res small { display: block; font-size: .76rem; color: var(--color-fg-muted); } #fx-res b { font-size: 1.15rem; }
   .fx-dlg details { border-top: 1px solid var(--color-border-line); padding: .5rem 0; } .fx-dlg summary { cursor: pointer; font-weight: 700; font-size: .9rem; } .fx-dlg details > *:not(summary) { margin-top: .5rem; } .fx-sub { display: block; font-size: .74rem; color: var(--color-fg-muted); } .fx-bt { white-space: nowrap; }
+  #ft-imp-tab th { white-space: normal; vertical-align: bottom; } #ft-imp-tab th, #ft-imp-tab td { padding-left: .35rem; padding-right: .35rem; } #ft-imp-tab .fx-sub { white-space: normal; font-weight: 400; }
   .cp-evs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; } .cp-ev { text-align: left; border: 1px solid var(--color-border-line); border-left: 4px solid var(--bin-gold); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); padding: .5rem .65rem; cursor: pointer; font: inherit; } .cp-ev b, .cp-ev span, .cp-ev em { display: block; } .cp-ev span { font-size: .82rem; color: var(--color-fg-muted); } .cp-ev em { font-size: .74rem; font-style: normal; color: var(--bin-gold); font-weight: 700; } .cp-ev.sel { outline: 2px solid var(--bin-gold); background: color-mix(in srgb, var(--bin-gold) 10%, transparent); } .cp-ev.passou { opacity: .55; } .cp-ev.agora { border-left-color: var(--color-ok); }
   .cp-sug { display: inline-block; font-size: .7rem; font-weight: 700; color: var(--bin-gold); border: 1px solid currentColor; border-radius: 999px; padding: 0 .4rem; margin-left: .35rem; white-space: nowrap; } .cp-sim { font-size: .78rem; color: var(--color-fg-muted); margin-top: .15rem; line-height: 1.35; } .cp-susp { color: var(--color-fg-muted); font-style: italic; }
   .cp-qtd input { font: inherit; font-size: .8rem; padding: .1rem .3rem; width: 11rem; border: 1px solid var(--color-border-subtle, #ccc); border-radius: 4px; } .cp-qtd.falta span { color: var(--bin-red, #A62A2E); font-weight: 700; }
@@ -2641,7 +2642,7 @@
           <p class="bd-note" id="ft-imp-nota">—</p>
           <div class="bd-tablewrap">
             <table id="ft-imp-tab" class="bd-cards">
-              <thead><tr><th class="l">Empresa (lojas)</th><th class="l">Regime</th><th>Notas de venda</th><th>Alíquota efetiva</th><th>Provisão</th><th>Se faturar para cobrir</th><th class="ic"><span class="sr">Cálculo</span></th></tr></thead>
+              <thead><tr><th class="l">Empresa (lojas)</th><th>Notas de venda</th><th>Compras com nota</th><th>Alíquota efetiva</th><th>Provisão</th><th>Se faturar para cobrir</th><th class="ic"><span class="sr">Cálculo</span></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -6142,16 +6143,16 @@
     }
     const vHoje = (l) => l.fx ? l.fx.v : l.hoje.v, vMais = (l) => l.fx ? l.fx.mais : l.cobrir ? l.cobrir.v - l.hoje.v : null;
     const tot = (f) => linhas.reduce((s, l) => s + (f(l) || 0), 0);
-    const totRow = { tot: true, fat: tot((l) => l.e.fat), hoje: tot(vHoje), cobrir: tot(vMais), a27: tot((l) => l.a27.v) };
+    const totRow = { tot: true, fat: tot((l) => l.e.fat), compras: tot((l) => l.e.compras), hoje: tot(vHoje), cobrir: tot(vMais), a27: tot((l) => l.a27.v) };
     const tt = { rowCls: (r) => r.tot ? 'tot' : '' };
     const de = lista.map((e) => e.de).sort()[0], ate = lista.map((e) => e.ate).sort().pop();
     $('#ft-imp-per').textContent = de ? `| ${dBR(de)} a ${dBR(ate)}, por empresa (matriz e filiais juntas)` : '| por empresa';
     $('#ft-imp-nota').textContent = 'Simples: DAS pela tabela do comércio (Anexo I) com a receita dos 12 meses anteriores (notas do relatório 07 e, nos meses sem ele, as vendas do sistema × a parcela que hoje sai em nota), sem a parcela do ICMS nas vendas com substituição tributária (CFOP 540x). '
-      + 'Mendonça (Lucro Real) e M N (Lucro Presumido): imposto das notas de venda menos o crédito das compras com nota; toque em Ver cálculo. "Se faturar para cobrir" é o imposto a mais se as notas chegarem ao cartão e ao Pix.';
+      + 'Mendonça (Lucro Real) e M N (Lucro Presumido): imposto das notas de venda menos o crédito das compras com nota; toque em Ver cálculo. Compras com nota: entradas de compra do relatório 07 no mesmo período (sem bonificação, devolução e transferência). "Se faturar para cobrir" é o imposto a mais se as notas chegarem ao cartão e ao Pix.';
     fillTable($('#ft-imp-tab'), [...linhas, ...(linhas.length > 1 ? [totRow] : [])], [
-      { cls: 'l nm', fmt: (l) => l.tot ? 'Total' : ftNome(l.e) },
-      { cls: 'l', fmt: (l) => l.tot ? '' : FT_REG[l.e.regime] },
+      { cls: 'l nm', render: (td, l) => { td.textContent = l.tot ? 'Total' : ftNome(l.e); if (!l.tot) td.append(Object.assign(document.createElement('small'), { className: 'fx-sub', textContent: FT_REG[l.e.regime] })); } },
       { fmt: (l) => brl.format(l.tot ? l.fat : l.e.fat) },
+      { fmt: (l) => l.tot ? brl.format(l.compras) : l.e.temEnt ? brl.format(l.e.compras) : '—' },   // entradas de compra do 07 (CFOP 1102, 2102, 1118, 1403...)
       { fmt: (l) => l.tot ? pct(l.fat > 0 ? l.hoje / l.fat : null) : l.fx ? pct(l.e.fat > 0 ? l.fx.v / l.e.fat : null) : pct(l.hoje.aliq) },
       { render: (td, l) => { td.textContent = brl.format(l.tot ? l.hoje : vHoje(l));
         if (l.fx && l.fx.m.credAcum > 0) td.append(Object.assign(document.createElement('small'), { className: 'fx-sub', textContent: `sobra ${brl.format(l.fx.m.credAcum)} de crédito` })); } },
