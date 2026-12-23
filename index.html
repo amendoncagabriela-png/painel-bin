@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261223130039';</script>
+<script>window.BIN_BUILD = '20261223164024';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -399,6 +399,8 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .bd-dlg { max-width: min(36rem, calc(100vw - 2rem)); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); padding: 1rem 1.2rem; }
   .bd-dlg::backdrop { background: rgba(0,0,0,.55); }
+  .bd table.gr-tab th { white-space: normal; vertical-align: bottom; } .bd table.gr-tab th, .bd table.gr-tab td { padding-left: .4rem; padding-right: .4rem; } .bd table.gr-tab td.l { white-space: normal; } .bd table.gr-tab .fx-sub { font-weight: 400; color: var(--color-fg-muted); } .gr-tab tr.click { cursor: pointer; }
+  .gr-bar { display: block; position: relative; height: 6px; margin-top: .25rem; min-width: 5rem; background: linear-gradient(to right, transparent calc(50% - .5px), var(--color-fg-muted) calc(50% - .5px), var(--color-fg-muted) calc(50% + .5px), transparent calc(50% + .5px)); } .gr-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; } #gt-tab-fases tr.gr-prim td { border-top: 2px solid var(--color-border-line); }
   .fx-dlg { max-width: min(64rem, calc(100vw - 1.5rem)); width: 100%; } .fx-x { float: right; } .fx-x button { width: 2.2rem; height: 2.2rem; border: 0; background: transparent; color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
   .fx-dlg h4 { margin: 1.1rem 0 .4rem; font-size: 1rem; } .fx-topo { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin-bottom: .7rem; } .fx-topo select { margin-left: .3rem; padding: .3rem .4rem; }
   .fx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .5rem; margin-bottom: .8rem; } .fx-dlg .bd-tablewrap { overflow-x: auto; } .fx-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .5rem .65rem; } .fx-kpis > div:first-child { border: 2px solid var(--bin-gold); }
@@ -787,6 +789,7 @@
     <button class="bd-tab" role="tab" data-area="com" data-tab="lojas" id="aba-lojas" aria-selected="false"><svg><use href="#i-box"/></svg><span class="longo">Lojas</span><span class="curto">Lojas</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="raiox" id="aba-raiox" aria-selected="false"><svg><use href="#i-lens"/></svg><span class="longo">Raio-X</span><span class="curto">Raio-X</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="metas" id="aba-metas" aria-selected="false"><svg><use href="#i-target"/></svg><span class="longo">Metas</span><span class="curto">Metas</span></button>
+    <button class="bd-tab" role="tab" data-area="com" data-tab="gerentes" id="aba-gerentes" aria-selected="false" hidden><svg><use href="#i-flag"/></svg><span class="longo">Gerentes</span><span class="curto">Gerentes</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="central" id="aba-central" aria-selected="false"><svg><use href="#i-proj"/></svg><span class="longo">Central Comercial</span><span class="curto">Central</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="campanha" id="aba-campanha" aria-selected="false"><svg><use href="#i-cal"/></svg><span class="longo">Campanha</span><span class="curto">Campanha</span></button>
     <button class="bd-tab" role="tab" data-area="com" data-tab="brindes" id="aba-brindes" aria-selected="false"><svg><use href="#i-flag"/></svg><span class="longo">Brindes</span><span class="curto">Brindes</span></button>
@@ -3120,6 +3123,31 @@
     </div>
   </section>
 
+  <!-- ===================== COMERCIAL > GERENTES (os nomes vêm dos dados, nunca do código) ===================== -->
+  <section class="bd-page" data-page="gerentes" id="gerentes" hidden>
+    <div class="bd-ctl"><label class="bd-f"><span>Medir</span><select id="gt-ver" aria-label="Período medido"></select></label></div>
+    <div class="bd-hero">
+      <div class="bd-eyebrow">Desempenho das lojas por gerente</div>
+      <h2 class="bd-headline" id="gt-headline">—</h2>
+      <p class="bd-comp" id="gt-comp">—</p>
+    </div>
+    <div class="bd-card">
+      <h3>Quem está nas lojas hoje <span class="per">| toque numa linha para ver mês a mês</span></h3>
+      <p class="bd-note">"Contra o grupo" é o quanto a loja cresceu a mais ou a menos que as outras lojas nos mesmos meses, em pontos percentuais. Preço, campanha e época do ano valem para todas e não entram na diferença.</p>
+      <div class="bd-tablewrap"><table id="gt-tab" class="bd-cards gr-tab"><thead><tr><th class="l">Quem</th><th class="l">Período medido</th><th>Vendas, contra o grupo</th><th id="gt-antes-th">Antes de assumir</th><th>Pedidos, contra o grupo</th><th>Margem, contra o grupo</th><th>Meta da loja</th><th>Acima em</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="bd-card" id="gt-card-ant">
+      <h3>Períodos encerrados <span class="per">| lojas que a pessoa já deixou</span></h3>
+      <div class="bd-tablewrap"><table id="gt-tab-ant" class="bd-cards gr-tab"><thead><tr><th class="l">Quem</th><th class="l">Período medido</th><th>Vendas, contra o grupo</th><th>Antes de assumir</th><th>Pedidos, contra o grupo</th><th>Margem, contra o grupo</th><th>Meta da loja</th><th>Acima em</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="bd-card">
+      <h3>Loja a loja, por quem estava <span class="per">| separa quem ficou sozinho de quem dividiu a loja</span></h3>
+      <div class="bd-tablewrap"><table id="gt-tab-fases" class="bd-cards gr-tab"><thead><tr><th class="l">Loja</th><th class="l">Quem estava</th><th class="l">Período</th><th>Vendas por mês</th><th>Sobre o ano anterior</th><th>Grupo</th><th>Vendas, contra o grupo</th><th>Pedidos, contra o grupo</th></tr></thead><tbody></tbody></table></div>
+      <p class="bd-note">O resultado é da loja, não só da pessoa: ponto, equipe, estoque e concorrência também pesam. Quando duas pessoas dividem a loja, os números não separam a parte de cada uma.</p>
+    </div>
+    <dialog class="bd-dlg fx-dlg" id="gt-dlg"><form method="dialog" class="fx-x"><button type="submit" aria-label="Fechar">×</button></form><h3></h3><div class="txt"></div><form method="dialog"><button class="bd-btn-atu fechar" type="submit">Fechar</button></form></dialog>
+  </section>
+
   <section class="bd-page" data-page="usoloja" id="usoloja" hidden>
     <div class="bd-ctl">
       <label class="bd-f"><span>Ano</span><select id="ul-ano" aria-label="Ano"></select></label>
@@ -4231,7 +4259,7 @@
   // (marca guardada neste aparelho). Nunca durante o "Ver como". Gravar sempre exige o login de administradora no Firebase.
   const acLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
   const acMarca = () => { try { return localStorage.getItem('bin_ac_adm') === '1'; } catch (e) { return false; } };
-  const abaVisivel = (t) => t === 'tesouraria' ? (abaLiberada('tesouraria') || abaLiberada('caixa')) : t === 'acessos' ? (!PERM && (acLocal || acMarca() || !!(window.BIN_PERM && window.BIN_PERM.admin) || location.hash === '#acessos')) : abaLiberada(t);
+  const abaVisivel = (t) => t === 'tesouraria' ? (abaLiberada('tesouraria') || abaLiberada('caixa')) : t === 'acessos' ? (!PERM && (acLocal || acMarca() || !!(window.BIN_PERM && window.BIN_PERM.admin) || location.hash === '#acessos')) : t === 'gerentes' ? abaLiberada(t) && lojaLiberada('Todas') /* compara com o grupo: só para quem vê todas as lojas */ : abaLiberada(t);
   function atualizarAreas() {
     $$('.bd-area').forEach((b) => { b.hidden = !$$('.bd-tab').some((t) => t.dataset.area === b.dataset.area && abaVisivel(t.dataset.tab)); });
   }
@@ -10255,12 +10283,123 @@
     catch (e) { ACT.msg = 'Não excluiu: ' + ((e && e.message) || e); renderAcertos(); }
   }
 
+  /* ---------- Comercial > Gerentes: o que cada loja entregou no período de cada gerente ---------- */
+  // Quem esteve em cada loja vem de cadastro_gerentes.csv (só nos dados protegidos; nenhum nome fica no código). A régua é a mesma para
+  // todos: a loja contra ela mesma no ano anterior, descontado o que o resto do grupo fez nos mesmos meses. Assim aumento de preço,
+  // campanha e época do ano, que valem para todas as lojas, não contam como mérito nem como culpa. Só meses fechados.
+  const GR_LOJAS = ['L2', 'L3', 'L4', 'L5', 'L7/L10', 'L8', 'L9'], GR_MIN = 3;   // L6 fechou em fev/2026: não serve de comparação
+  const grAnt = (m) => (Number(m.slice(0, 4)) - 1) + m.slice(4);
+  const grMeses = (a, b) => { const o = []; for (let m = a; m <= b; m = grMais(m, 1)) o.push(m); return o; };
+  const grMais = (m, k) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + k; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+  function grBase() {
+    const d = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; }, V = new Map(), C = new Map(), M = new Map();
+    for (const r of d('vendas')) V.set(r.loja + '|' + r.mes, (V.get(r.loja + '|' + r.mes) || 0) + Number(r.faturamento));
+    for (const r of d('erp_cmv')) C.set(r.loja + '|' + r.mes, { custo: Number(r.custo), venda: Number(r.venda), ped: Number(r.pedidos) });
+    for (const r of d('ating_meses')) if (!r.andamento) M.set(r.loja + '|' + r.mes, r);
+    const fech = [...new Set([...V.keys()].map((k) => k.split('|')[1]))].filter((m) => m < MES_CORRENTE && GR_LOJAS.every((l) => V.get(l + '|' + m) > 0)).sort();
+    return { V, C, M, ult: fech[fech.length - 1], cad: d('cadastro_gerentes') };
+  }
+  function grMedir(B, loja, meses) {
+    const ms = meses.filter((m) => B.V.get(loja + '|' + m) > 0 && B.V.get(loja + '|' + grAnt(m)) > 0); if (!ms.length) return null;
+    const G = GR_LOJAS.filter((l) => l !== loja), sv = (ls, h) => ls.reduce((t, l) => t + ms.reduce((u, m) => u + (B.V.get(l + '|' + h(m)) || 0), 0), 0), id = (m) => m;
+    const temC = ms.every((m) => [loja, ...G].every((l) => B.C.has(l + '|' + m) && B.C.has(l + '|' + grAnt(m))));
+    const sc = (ls, h, f) => ls.reduce((t, l) => t + ms.reduce((u, m) => u + B.C.get(l + '|' + h(m))[f], 0), 0), mg = (ls, h) => 1 - sc(ls, h, 'custo') / sc(ls, h, 'venda');
+    const o = { meses: ms, n: ms.length, venda: sv([loja], id), ant: sv([loja], grAnt) };
+    o.cres = o.venda / o.ant - 1; o.cresG = sv(G, id) / sv(G, grAnt) - 1; o.difV = o.cres - o.cresG;
+    if (temC) { o.ped = sc([loja], id, 'ped'); o.cresP = o.ped / sc([loja], grAnt, 'ped') - 1; o.difP = o.cresP - (sc(G, id, 'ped') / sc(G, grAnt, 'ped') - 1);
+      o.marg = mg([loja], id); o.varM = o.marg - mg([loja], grAnt); o.varMG = mg(G, id) - mg(G, grAnt); o.difM = o.varM - o.varMG; o.ticket = sc([loja], id, 'venda') / o.ped; }
+    const A = ms.map((m) => B.M.get(loja + '|' + m)).filter(Boolean);
+    if (A.length) { o.metaN = A.length; o.metaOk = A.filter((r) => r.pct_loja >= 1).length; o.metaPct = A.reduce((t, r) => t + r.faturado, 0) / A.reduce((t, r) => t + r.meta_loja, 0); }
+    // quatro pontos, um por medida: vendas, pedidos e margem acima do grupo; meta batida no acumulado
+    o.pt = [['Vendas', o.difV], ['Pedidos', o.difP], ['Margem', o.difM], ['Meta', o.metaPct == null ? null : o.metaPct - 1]].filter((x) => x[1] != null);
+    o.pontos = o.pt.filter((x) => x[1] >= 0).length;
+    return o;
+  }
+  const grPP = (v) => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
+  const grCor = (v) => v == null || Math.abs(v) < 0.0005 ? '' : v > 0 ? 'ok' : 'bad';
+  const grPer = (ms) => ms.length === 1 ? mesNome(ms[0]) : `${mesNome(ms[0])} a ${mesNome(ms[ms.length - 1])}`;
+  const grLoja = (l) => `${NOMES[l] || l} (${l === 'L7/L10' ? 'L10' : l})`;
+  function renderGerentes() {
+    const B = grBase(), prm = P(), vis = ['assumiu', '6', '3'].includes(prm.gr_v) ? prm.gr_v : 'assumiu';
+    opcoes($('#gt-ver'), [['assumiu', 'Desde que assumiu a loja'], ['6', 'Últimos 6 meses fechados'], ['3', 'Últimos 3 meses fechados']], vis);
+    const vazioTxt = !B.cad.length ? 'O cadastro de gerentes ainda não chegou aos dados deste painel.' : !B.ult ? 'Sem meses fechados para comparar.' : '';
+    if (vazioTxt) { $('#gt-headline').textContent = vazioTxt; $('#gt-comp').textContent = ''; for (const t of ['#gt-tab', '#gt-tab-ant', '#gt-tab-fases']) $(t + ' tbody').replaceChildren(); return; }
+    const ini6 = vis === 'assumiu' ? null : grMais(B.ult, 1 - Number(vis));
+    const linhas = B.cad.map((c) => {
+      const fim = c.fim && c.fim < B.ult ? c.fim : B.ult, atual = !c.fim || c.fim > B.ult, ini = atual && ini6 && ini6 > c.inicio ? ini6 : c.inicio;
+      const m = ini <= fim ? grMedir(B, c.loja, grMeses(ini, fim)) : null, antes = m ? grMedir(B, c.loja, grMeses(grMais(c.inicio, -6), grMais(c.inicio, -1))) : null;
+      const junto = [...new Set(B.cad.filter((x) => x.loja === c.loja && x.gerente !== c.gerente && x.inicio <= fim && (!x.fim || x.fim >= ini)).map((x) => x.gerente))];
+      return { c, atual, m, antes, junto };
+    }).filter((r) => r.m);
+    const ordem = (a, b) => (b.m.n >= GR_MIN) - (a.m.n >= GR_MIN) || b.m.pontos / b.m.pt.length - a.m.pontos / a.m.pt.length || b.m.difV - a.m.difV;
+    const hoje = linhas.filter((r) => r.atual).sort(ordem), passado = linhas.filter((r) => !r.atual).sort(ordem);
+    // manchete: a loja que vai melhor no conjunto (vendas, pedidos, margem e meta), entre quem tem 3 meses ou mais; uma vez por loja
+    const val = hoje.filter((r) => r.m.n >= GR_MIN), junta = (L) => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1];
+    const lojasV = [...new Set(val.map((r) => r.c.loja))].map((l) => ({ l, r: val.find((x) => x.c.loja === l), q: junta([...new Set(val.filter((x) => x.c.loja === l).map((x) => x.c.gerente))]) }));
+    if (lojasV.length) {
+      const p = lojasV[0], cheia = (x) => x.r.m.pontos === x.r.m.pt.length, outras = lojasV.slice(1).filter(cheia), baixo = lojasV.filter((x) => x.r.m.difV < -0.02).sort((x, y) => x.r.m.difV - y.r.m.difV);
+      $('#gt-headline').textContent = `${NOMES[p.l]} é o destaque, com ${p.q}: ${cheia(p) ? 'acima do grupo em vendas, pedidos e margem, e com a meta batida' : `acima em ${p.r.m.pontos} das ${p.r.m.pt.length} medidas`}.`;
+      $('#gt-comp').textContent = `${outras.length ? `Também acima em tudo: ${outras.map((x) => `${NOMES[x.l]} (${x.q})`).join(' e ')}. ` : ''}${baixo.length ? `Vendas abaixo do grupo: ${baixo.map((x) => `${NOMES[x.l]} (${x.q}, ${grPP(x.r.m.difV)})`).join(' e ')}. ` : ''}Meses fechados até ${mesNome(B.ult)}.`;
+    } else { $('#gt-headline').textContent = 'Ainda não há 3 meses fechados para comparar.'; $('#gt-comp').textContent = ''; }
+    $('#gt-antes-th').textContent = 'Antes de assumir';
+    const maxV = Math.max(0.05, ...linhas.map((r) => Math.abs(r.m.difV)));
+    const cels = [
+      { cls: 'l nm', render: (td, r) => { td.textContent = r.c.gerente; const s = document.createElement('small'); s.className = 'fx-sub'; s.textContent = [r.c.cargo, grLoja(r.c.loja), r.c.dedicacao].filter(Boolean).join(' · '); td.append(s); } },
+      { cls: 'l', render: (td, r) => { td.textContent = grPer(r.m.meses); const s = document.createElement('small'); s.className = 'fx-sub'; s.textContent = `${r.m.n} ${r.m.n === 1 ? 'mês' : 'meses'}${r.m.n < GR_MIN ? ' · cedo para concluir' : ''}${r.junto.length ? ` · junto com ${junta(r.junto)}` : ''}`; td.append(s); } },
+      { cls: (r) => grCor(r.m.difV), render: (td, r) => { td.textContent = grPP(r.m.difV); const s = document.createElement('small'); s.className = 'fx-sub'; s.textContent = `loja ${pct(r.m.cres, true)} · grupo ${pct(r.m.cresG, true)}`; const b = document.createElement('span'), w = Math.min(50, Math.abs(r.m.difV) / maxV * 50); b.className = 'gr-bar'; b.setAttribute('aria-hidden', 'true'); const i = document.createElement('i'); i.style.width = w + '%'; i.style.left = (r.m.difV >= 0 ? 50 : 50 - w) + '%'; i.style.background = r.m.difV >= 0 ? 'var(--color-ok)' : BAD; b.append(i); td.append(b, s); } },
+      { cls: (r) => r.antes ? grCor(r.antes.difV) : '', fmt: (r) => r.antes ? grPP(r.antes.difV) : '—' },
+      { cls: (r) => grCor(r.m.difP), fmt: (r) => grPP(r.m.difP) },
+      { cls: (r) => grCor(r.m.difM), fmt: (r) => grPP(r.m.difM) },
+      { cls: (r) => r.m.metaPct == null ? '' : r.m.metaPct >= 1 ? 'ok' : 'bad', render: (td, r) => { td.textContent = r.m.metaPct == null ? '—' : pct0(r.m.metaPct); if (r.m.metaN) { const s = document.createElement('small'); s.className = 'fx-sub'; s.textContent = `${r.m.metaOk} de ${r.m.metaN} meses`; td.append(s); } } },
+      { render: (td, r) => { const b = document.createElement('b'); b.textContent = `${r.m.pontos} de ${r.m.pt.length}`; td.append(b); } },
+    ];
+    const op = { onClick: (r) => grAbrir(B, r) };
+    fillTable($('#gt-tab'), hoje, cels, op); fillTable($('#gt-tab-ant'), passado, cels, op); $('#gt-card-ant').hidden = !passado.length;
+    // por loja: um trecho para cada combinação de pessoas (mostra quem estava sozinho e quem dividia a loja)
+    const fases = [];
+    for (const loja of UNIDADES) {
+      const L = B.cad.filter((c) => c.loja === loja); if (!L.length) continue;
+      const ini = L.map((c) => c.inicio).sort()[0], fim = L.some((c) => !c.fim) ? B.ult : L.map((c) => c.fim).sort().pop(); let f = null;
+      for (const m of grMeses(ini, fim < B.ult ? fim : B.ult)) {
+        const q = [...new Set(L.filter((c) => c.inicio <= m && (!c.fim || c.fim >= m)).map((c) => c.gerente))].sort().join(' e ') || 'Sem gerente informado';
+        if (!f || f.q !== q) { f = { loja, q, ms: [] }; fases.push(f); } f.ms.push(m);
+      }
+    }
+    const fs = fases.map((f, i) => ({ ...f, m: grMedir(B, f.loja, f.ms), prim: !i || fases[i - 1].loja !== f.loja })).filter((f) => f.m);
+    fillTable($('#gt-tab-fases'), fs, [
+      { cls: 'l nm', fmt: (f) => f.prim ? grLoja(f.loja) : '' }, { cls: 'l', fmt: (f) => f.q }, { cls: 'l', fmt: (f) => `${grPer(f.m.meses)}${f.m.n < GR_MIN ? ' (poucos meses)' : ''}` },
+      { fmt: (f) => money(f.m.venda / f.m.n) }, { fmt: (f) => pct(f.m.cres, true) }, { fmt: (f) => pct(f.m.cresG, true) }, { cls: (f) => grCor(f.m.difV), fmt: (f) => grPP(f.m.difV) }, { cls: (f) => grCor(f.m.difP), fmt: (f) => grPP(f.m.difP) },
+    ], { rowCls: (f) => f.prim ? 'gr-prim' : '' });
+  }
+  function grAbrir(B, r) {
+    const dlg = $('#gt-dlg'), m = r.m, box = dlg.querySelector('.txt'), el = (t, txt, cls) => { const x = document.createElement(t); if (txt != null) x.textContent = txt; if (cls) x.className = cls; return x; };
+    dlg.querySelector('h3').textContent = `${r.c.gerente} · ${grLoja(r.c.loja)}`; box.replaceChildren();
+    box.append(el('p', `${r.c.cargo}${r.c.dedicacao ? ', ' + r.c.dedicacao : ''}. ${grPer(m.meses)}, ${m.n} ${m.n === 1 ? 'mês fechado' : 'meses fechados'}${r.junto.length ? `, junto com ${r.junto.join(', ')}` : ''}.`));
+    const ul = el('ul', null, 'fx-lista'), li = (a, t) => { const x = el('li'); x.append(el('b', a + ' '), t.endsWith('..') ? t.slice(0, -1) : t); ul.append(x); };
+    li('Vendas:', `${money(m.venda / m.n)} por mês, ${pct(m.cres, true)} sobre o ano anterior. As outras lojas fizeram ${pct(m.cresG, true)}: diferença de ${grPP(m.difV)}.`);
+    if (r.antes) li('Antes de assumir:', `nos ${r.antes.n} meses anteriores a loja estava ${grPP(r.antes.difV)} em relação ao grupo.`);
+    if (m.difP != null) li('Pedidos:', `${pct(m.cresP, true)} sobre o ano anterior, ${grPP(m.difP)} em relação ao grupo. Venda média de ${brl2.format(m.ticket)} por pedido.`);
+    if (m.difM != null) li('Margem:', `${pct(m.marg)} da venda. Mudou ${grPP(m.varM)} em um ano; no grupo, ${grPP(m.varMG)}.`);
+    if (m.metaN) li('Meta da loja:', `${pct(m.metaPct)} no acumulado, batida em ${m.metaOk} de ${m.metaN} meses com meta.`);
+    if (r.c.obs) li('Contexto:', r.c.obs + '.');
+    box.append(ul);
+    const t = el('table', null, 'fx-tab bd-cards'), nomes = ['Mês', 'Vendas', 'Sobre o ano anterior', 'Grupo', 'Diferença', 'Pedidos', 'Margem', 'Meta'];
+    const th = el('thead'), tr = el('tr'); nomes.forEach((n, i) => tr.append(el('th', n, i ? '' : 'l'))); th.append(tr); t.append(th, el('tbody'));
+    fillTable(t, [...m.meses].reverse().map((x) => ({ x, d: grMedir(B, r.c.loja, [x]) })), [
+      { cls: 'l nm', fmt: (q) => mesNome(q.x) }, { fmt: (q) => brl.format(q.d.venda) }, { fmt: (q) => pct(q.d.cres, true) }, { fmt: (q) => pct(q.d.cresG, true) }, { cls: (q) => grCor(q.d.difV), fmt: (q) => grPP(q.d.difV) },
+      { fmt: (q) => q.d.ped == null ? '—' : int.format(q.d.ped) }, { fmt: (q) => pct(q.d.marg) }, { cls: (q) => q.d.metaPct == null ? '' : q.d.metaPct >= 1 ? 'ok' : 'bad', fmt: (q) => q.d.metaPct == null ? '—' : pct0(q.d.metaPct) },
+    ]);
+    const w = el('div', null, 'bd-tablewrap'); w.append(t); box.append(w);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); dlg.scrollTop = 0;
+  }
+
   function render() {
     try { avisoMeta(); } catch (e) { console.error(e); }
     try { renderStatus(); } catch (e) { console.error(e); }
     try { renderAtualizacao(); } catch (e) { console.error(e); }
     try { renderMes(); } catch (e) { console.error(e); }
     try { if (aba === 'ano') renderAno(); } catch (e) { console.error(e); }
+    try { if (aba === 'gerentes') renderGerentes(); } catch (e) { console.error(e); }
     try { if (aba === 'lojas') renderLojas(); } catch (e) { console.error(e); }
     try { if (aba === 'raiox') renderRaiox(); } catch (e) { console.error(e); }
     try { alertaCusto(); } catch (e) { console.error(e); }
@@ -10313,6 +10452,7 @@
   $('#gr-pdf').addEventListener('click', () => exportarGerencial($('#gr-mes').value, false));
   $('#gr-previa').addEventListener('click', () => exportarGerencial($('#gr-mes').value, true));
   ao('#ft-loja', (v) => ({ ft_loja: v }));
+  ao('#gt-ver', (v) => ({ gr_v: v }));
   ao('#sel-loja', (v) => ({ loja: v }));
   ao('#ano-ano', (v) => ({ ano_ano: v, ano_ate: '' }));
   ao('#ano-ate', (v) => ({ ano_ate: v }));
@@ -10641,7 +10781,7 @@
     // conferem isso no servidor. Administradores do painel (painel_admins) recebem tudo. A sessão fica guardada pelo próprio Firebase.
     const FB_CFG = { apiKey: 'AIzaSyCmjFqh1NG_eGngmyircwkK8qLr59GvT6Q', authDomain: 'rotina-lojas.firebaseapp.com', projectId: 'rotina-lojas',
       storageBucket: 'rotina-lojas.firebasestorage.app', messagingSenderId: '153352736655', appId: '1:153352736655:web:d30dc2280a1274962245fa' };
-    const FB_ABAS = ['mes', 'ano', 'lojas', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'acertos', 'caixa', 'tesouraria', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial', 'processos'];
+    const FB_ABAS = ['mes', 'ano', 'lojas', 'gerentes', 'raiox', 'metas', 'central', 'campanha', 'brindes', 'gastos', 'usoloja', 'acertos', 'caixa', 'tesouraria', 'demonstracoes', 'faturamento', 'empresas', 'produtos', 'pedidos', 'ajustes', 'relatorios', 'gerencial', 'processos'];
     const FB = { m: null, modo: false, perm: null, versao: null, conf: null, verif: null, caminhos: [] };
     async function fbMod() {
       if (FB.m) return FB.m;
