@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261223125404';</script>
+<script>window.BIN_BUILD = '20261223130039';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -405,7 +405,7 @@
   .fx-kpis span { display: block; font-size: .76rem; color: var(--color-fg-muted); } .fx-kpis b { font-size: 1.2rem; font-variant-numeric: tabular-nums; } .fx-kpis small { display: block; font-size: .74rem; color: var(--color-fg-muted); }
   .fx-tab { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: .6rem; } .fx-tab th, .fx-tab td { padding: .38rem .45rem; border-bottom: 1px solid var(--color-border-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .fx-tab .l { text-align: left; white-space: normal; } .fx-tab .tot td { font-weight: 700; border-top: 2px solid currentColor; } .fx-fora td { color: var(--color-fg-muted); }
   .bd-dlg .fx-nota { font-size: .82rem; color: var(--color-fg-muted); } .fx-lista { margin: 0 0 .7rem; padding-left: 1.1rem; line-height: 1.5; } .fx-lista li { margin-bottom: .35rem; }
-  .fx-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; align-items: end; border: 1px solid var(--color-border-line); border-radius: 6px; padding: .7rem; margin-bottom: .5rem; } .fx-sim label { font-size: .8rem; } .fx-sim input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .45rem .5rem; font: inherit; } #fx-res small { display: block; font-size: .76rem; color: var(--color-fg-muted); } #fx-res b { font-size: 1.15rem; }
+  .fx-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; align-items: end; border: 1px solid var(--color-border-line); border-radius: 6px; padding: .7rem; margin-bottom: .5rem; } .fx-sim label { font-size: .8rem; } .fx-sim input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .45rem .5rem; font: inherit; } #fx-alvo small { display: block; font-size: .76rem; color: var(--color-fg-muted); } #fx-alvo > div + div { margin-top: .4rem; } #fx-res small { display: block; font-size: .76rem; color: var(--color-fg-muted); } #fx-res b { font-size: 1.15rem; }
   .fx-dlg details { border-top: 1px solid var(--color-border-line); padding: .5rem 0; } .fx-dlg summary { cursor: pointer; font-weight: 700; font-size: .9rem; } .fx-dlg details > *:not(summary) { margin-top: .5rem; } .fx-sub { display: block; font-size: .74rem; color: var(--color-fg-muted); } .fx-bt { white-space: nowrap; }
   #ft-imp-tab th { white-space: normal; vertical-align: bottom; } #ft-imp-tab th, #ft-imp-tab td { padding-left: .35rem; padding-right: .35rem; } #ft-imp-tab .fx-sub { white-space: normal; font-weight: 400; }
   .cp-evs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; } .cp-ev { text-align: left; border: 1px solid var(--color-border-line); border-left: 4px solid var(--bin-gold); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); padding: .5rem .65rem; cursor: pointer; font: inherit; } .cp-ev b, .cp-ev span, .cp-ev em { display: block; } .cp-ev span { font-size: .82rem; color: var(--color-fg-muted); } .cp-ev em { font-size: .74rem; font-style: normal; color: var(--bin-gold); font-weight: 700; } .cp-ev.sel { outline: 2px solid var(--bin-gold); background: color-mix(in srgb, var(--bin-gold) 10%, transparent); } .cp-ev.passou { opacity: .55; } .cp-ev.agora { border-left-color: var(--color-ok); }
@@ -6052,6 +6052,16 @@
     r.ir = m.irpj == null ? null : m.irpj + m.csll + vMais * (0.08 * 0.15 + 0.12 * 0.09);
     r.total = r.t.icms.pagar + r.t.pis.pagar + r.t.cof.pagar + (r.ir || 0); return r;
   }
+  // Total de notas de venda no mês em que o imposto começa a dar valor a pagar (com ou sem o crédito guardado dos meses anteriores)
+  const fxPonto = (m, tx, k, guardado) => { const t = m.t[k], c = t.cred + (guardado ? t.ant : 0);
+    // já passou: a proporção do próprio mês; ainda não: o que falta pela taxa média das notas
+    return c <= t.deb ? (t.deb > 0 ? m.venda * c / t.deb : 0) : tx.deb[k] > 0 ? m.venda + (c - t.deb) / tx.deb[k] : null; };
+  // Notas a mais para o imposto do mês chegar ao valor desejado (o total só cresce com as vendas: busca pela metade)
+  function fxNotasPara(m, tx, alvo, guardado) {
+    const base = guardado ? m : { ...m, t: Object.fromEntries(FX_TRIB.map(([k]) => [k, { ...m.t[k], ant: 0 }])) }, tot = (v) => fxSimular(base, tx, v, 0).total;
+    if (tot(0) >= alvo) return 0; let a = 0, z = 1e6; while (tot(z) < alvo && z < 1e10) z *= 2; if (tot(z) < alvo) return null;
+    for (let i = 0; i < 60; i++) { const q = (a + z) / 2; if (tot(q) < alvo) a = q; else z = q; } return z;
+  }
   // IRPJ e CSLL do Lucro Real: só uma ordem de grandeza (margem do relatório 03 e despesas pagas do 05); o valor certo sai do balancete
   function fxLucroReal(m) {
     const loja = FX_EMP[m.emp].loja, c03 = fxDados('erp_cmv_diario').filter((r) => r.loja === loja && r.data >= m.ini && r.data <= m.fim);
@@ -6087,9 +6097,9 @@
       // o que fazer
       const f = [];
       for (const [k, nome] of (R ? [['icms', 'ICMS'], ['pc', 'PIS e Cofins']] : [['icms', 'ICMS']])) {
-        const jun = k === 'pc', pagar = jun ? T.pis.pagar + T.cof.pagar : T[k].pagar, novo = jun ? T.pis.novo + T.cof.novo : T[k].novo, td = jun ? tx.deb.pis + tx.deb.cof : tx.deb[k], tc = jun ? tx.cred.pis + tx.cred.cof : tx.cred[k];
+        const jun = k === 'pc', pagar = jun ? T.pis.pagar + T.cof.pagar : T[k].pagar, novo = jun ? T.pis.novo + T.cof.novo : T[k].novo, tc = jun ? tx.cred.pis + tx.cred.cof : tx.cred[k];
         if (pagar > 0.5) f.push([`${nome} a pagar: ${b(pagar)}.`, tc > 0 ? `Para zerar, faltariam ${b(pagar / tc)} em compras com nota.` : '']);
-        else if (novo > 0.5) f.push([`${nome}: não precisa comprar mais para ter crédito.`, td > 0 ? `O crédito guardado cobre mais ${b(novo / td)} em notas de venda sem pagar ${nome}.` : '']);
+        else if (novo > 0.5) f.push([`${nome}: não precisa comprar mais para ter crédito.`, 'Veja abaixo a partir de quanto em notas começa a pagar.']);
       }
       if (emp === 'MN') {
         const tr = fxSoma(fxDados('erp_transf').filter((r) => r.loja === 'L8' && r.mes === m.mes), 'valor'), falta = Math.max(0, tr - m.compras);
@@ -6099,6 +6109,16 @@
         if (cA > vA * 1.05) f.push([`Entra mais mercadoria com nota do que sai.`, `Em ${m.mes.slice(0, 4)}, ${money(cA)} em compras com nota e ${money(vA)} em vendas com nota. É essa diferença que acumula o crédito.`]); }
       if (gap > 0) { const s = fxSimular(m, tx, gap, 0); f.push([`Faltam ${b(gap)} em notas para cobrir o cartão e o Pix.`, s.total - m.total < 1 ? 'Emitindo essas notas, o imposto a pagar não muda: o crédito cobre.' : `Emitindo essas notas, o imposto sobe ${b(s.total - m.total)}.`]); }
       h.push(`<h4>Comprar mais ou faturar mais?</h4><ul class="fx-lista">${f.map(([a, t]) => `<li><b>${a}</b> ${t}</li>`).join('')}</ul>`);
+      // a partir de quanto em notas dá imposto a pagar
+      const temAnt = FX_TRIB.some(([k]) => T[k].ant > 0), cel = (k, g) => { const p = fxPonto(m, tx, k, g), falta = p - m.venda;
+        return falta <= 0.5 ? `<td><b>${b(p)}</b><small class="fx-sub">já passou, paga ${b(T[k].deb - T[k].cred - (g ? T[k].ant : 0))}</small></td>` : `<td><b>${b(p)}</b><small class="fx-sub">faltam ${b(falta)}</small></td>`; };
+      h.push(`<h4>A partir de quanto em notas de venda dá imposto a pagar</h4>
+        <p class="fx-nota">Total de notas no mês. Até ${d2(m.fim)} foram ${b(m.venda)}, com ${b(m.compras)} em compras com nota. Cada compra nova empurra esse ponto para cima.</p>
+        <div class="bd-tablewrap"><table class="fx-tab"><thead><tr><th class="l">Imposto</th><th>Só com as compras do mês</th>${temAnt ? '<th>Usando também o crédito guardado</th>' : ''}</tr></thead><tbody>
+        ${FX_TRIB.map(([k, nome]) => `<tr><td class="l">${nome}</td>${T[k].cred + T[k].ant > 0 || R ? cel(k, false) + (temAnt ? cel(k, true) : '') : `<td>desde a primeira nota</td>${temAnt ? '<td>desde a primeira nota</td>' : ''}`}</tr>`).join('')}
+        ${R ? '' : `<tr><td class="l">IRPJ e CSLL</td><td>desde a primeira nota</td>${temAnt ? '<td>desde a primeira nota</td>' : ''}</tr>`}</tbody></table></div>
+        <div class="fx-sim"><label>Quero pagar de imposto no mês (R$)<input id="fx-a" inputmode="numeric" placeholder="ex.: 20.000" autocomplete="off"></label><div id="fx-alvo" aria-live="polite"></div></div>
+        <h4>Simular o mês</h4>`);
       h.push(`<div class="fx-sim"><label>Notas de venda a mais (R$)<input id="fx-v" inputmode="numeric" placeholder="0" autocomplete="off"></label><label>Compras com nota a mais (R$)<input id="fx-c" inputmode="numeric" placeholder="0" autocomplete="off"></label><div id="fx-res" aria-live="polite"></div></div>
         <p class="fx-nota">Cada R$ 1.000 em nota de venda geram ${b(1000 * (tx.deb.icms + tx.deb.pis + tx.deb.cof + (R ? 0 : 0.0228)))} de imposto; cada R$ 1.000 em compra com nota geram ${b(1000 * (tx.cred.icms + (R ? tx.cred.pis + tx.cred.cof : 0)))} de crédito. Comprar só pelo crédito não compensa: gasta-se mais do que se economiza.</p>`);
       // detalhes recolhidos
@@ -6126,6 +6146,10 @@
       const num = (el) => Number(el.value.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
       const sim = () => { const v = num($('#fx-v')), c = num($('#fx-c')), s = fxSimular(m, tx, v, c), dif = s.total - m.total, cr = s.t.icms.novo + s.t.pis.novo + s.t.cof.novo;
         $('#fx-res').innerHTML = `<b>${b(s.total)}</b> a pagar${v || c ? ` (${Math.abs(dif) < 1 ? 'sem mudança' : (dif > 0 ? '+ ' : '− ') + b(Math.abs(dif))})` : ''}<small>ICMS ${b(s.t.icms.pagar)} · PIS e Cofins ${b(s.t.pis.pagar + s.t.cof.pagar)}${s.ir != null ? ` · IRPJ e CSLL ${b(s.ir)}` : ''} · sobra de crédito ${b(cr)}</small>`; };
+      const alvo = () => { const a = num($('#fx-a')), el = $('#fx-alvo'); if (!a) { el.innerHTML = '<small>Digite um valor para ver quanto precisa faturar.</small>'; return; }
+        const linhaA = (g, txt) => { const v = fxNotasPara(m, tx, a, g); return `<div>${v == null ? '—' : v < 0.5 ? '<b>Já paga esse valor</b>' : `<b>${b(m.venda + v)}</b> em notas (mais ${b(v)})`}<small>${txt}</small></div>`; };
+        el.innerHTML = linhaA(false, 'só com as compras do mês') + (temAnt ? linhaA(true, 'usando também o crédito guardado') : ''); };
+      $('#fx-a').addEventListener('input', alvo); alvo();
       $('#fx-v').addEventListener('input', sim); $('#fx-c').addEventListener('input', sim); sim();
     };
     desenhar(mes);
