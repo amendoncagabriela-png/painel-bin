@@ -48,7 +48,7 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="config.js"></script>
-<script>window.BIN_BUILD = '20261221135021';</script>
+<script>window.BIN_BUILD = '20261223123233';</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
   /* Motor do painel na versão web: os dados chegam depois do login (arquivo trancado do Google Drive). */
@@ -399,6 +399,14 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .bd-dlg { max-width: min(36rem, calc(100vw - 2rem)); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); padding: 1rem 1.2rem; }
   .bd-dlg::backdrop { background: rgba(0,0,0,.55); }
+  .fx-dlg { max-width: min(64rem, calc(100vw - 1.5rem)); width: 100%; } .fx-x { float: right; } .fx-x button { width: 2.2rem; height: 2.2rem; border: 0; background: transparent; color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .fx-dlg h4 { margin: 1.1rem 0 .4rem; font-size: 1rem; } .fx-topo { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin-bottom: .7rem; } .fx-topo select { margin-left: .3rem; padding: .3rem .4rem; }
+  .fx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .5rem; margin-bottom: .8rem; } .fx-dlg .bd-tablewrap { overflow-x: auto; } .fx-kpis > div { border: 1px solid var(--color-border-line); border-radius: 6px; padding: .5rem .65rem; } .fx-kpis > div:first-child { border: 2px solid var(--bin-gold); }
+  .fx-kpis span { display: block; font-size: .76rem; color: var(--color-fg-muted); } .fx-kpis b { font-size: 1.2rem; font-variant-numeric: tabular-nums; } .fx-kpis small { display: block; font-size: .74rem; color: var(--color-fg-muted); }
+  .fx-tab { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: .6rem; } .fx-tab th, .fx-tab td { padding: .38rem .45rem; border-bottom: 1px solid var(--color-border-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .fx-tab .l { text-align: left; white-space: normal; } .fx-tab .tot td { font-weight: 700; border-top: 2px solid currentColor; } .fx-fora td { color: var(--color-fg-muted); }
+  .bd-dlg .fx-nota { font-size: .82rem; color: var(--color-fg-muted); } .fx-lista { margin: 0 0 .7rem; padding-left: 1.1rem; line-height: 1.5; } .fx-lista li { margin-bottom: .35rem; }
+  .fx-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; align-items: end; border: 1px solid var(--color-border-line); border-radius: 6px; padding: .7rem; margin-bottom: .5rem; } .fx-sim label { font-size: .8rem; } .fx-sim input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .45rem .5rem; font: inherit; } #fx-res small { display: block; font-size: .76rem; color: var(--color-fg-muted); } #fx-res b { font-size: 1.15rem; }
+  .fx-dlg details { border-top: 1px solid var(--color-border-line); padding: .5rem 0; } .fx-dlg summary { cursor: pointer; font-weight: 700; font-size: .9rem; } .fx-dlg details > *:not(summary) { margin-top: .5rem; } .fx-sub { display: block; font-size: .74rem; color: var(--color-fg-muted); } .fx-bt { white-space: nowrap; }
   .cp-evs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; } .cp-ev { text-align: left; border: 1px solid var(--color-border-line); border-left: 4px solid var(--bin-gold); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); padding: .5rem .65rem; cursor: pointer; font: inherit; } .cp-ev b, .cp-ev span, .cp-ev em { display: block; } .cp-ev span { font-size: .82rem; color: var(--color-fg-muted); } .cp-ev em { font-size: .74rem; font-style: normal; color: var(--bin-gold); font-weight: 700; } .cp-ev.sel { outline: 2px solid var(--bin-gold); background: color-mix(in srgb, var(--bin-gold) 10%, transparent); } .cp-ev.passou { opacity: .55; } .cp-ev.agora { border-left-color: var(--color-ok); }
   .cp-sug { display: inline-block; font-size: .7rem; font-weight: 700; color: var(--bin-gold); border: 1px solid currentColor; border-radius: 999px; padding: 0 .4rem; margin-left: .35rem; white-space: nowrap; } .cp-sim { font-size: .78rem; color: var(--color-fg-muted); margin-top: .15rem; line-height: 1.35; } .cp-susp { color: var(--color-fg-muted); font-style: italic; }
   .cp-qtd input { font: inherit; font-size: .8rem; padding: .1rem .3rem; width: 11rem; border: 1px solid var(--color-border-subtle, #ccc); border-radius: 4px; } .cp-qtd.falta span { color: var(--bin-red, #A62A2E); font-weight: 700; }
@@ -2633,7 +2641,7 @@
           <p class="bd-note" id="ft-imp-nota">—</p>
           <div class="bd-tablewrap">
             <table id="ft-imp-tab" class="bd-cards">
-              <thead><tr><th class="l">Empresa (lojas)</th><th class="l">Regime</th><th>Notas de venda</th><th>Alíquota efetiva</th><th>Provisão</th><th>Se faturar para cobrir</th></tr></thead>
+              <thead><tr><th class="l">Empresa (lojas)</th><th class="l">Regime</th><th>Notas de venda</th><th>Alíquota efetiva</th><th>Provisão</th><th>Se faturar para cobrir</th><th class="ic"><span class="sr">Cálculo</span></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -2667,6 +2675,7 @@
             <ul class="bd-notes" id="ft-info"></ul>
           </details>
         </div>
+        <dialog class="bd-dlg fx-dlg" id="fx-dlg"><form method="dialog" class="fx-x"><button type="submit" aria-label="Fechar">×</button></form><h3></h3><div class="txt"></div><form method="dialog"><button class="bd-btn-atu fechar" type="submit">Fechar</button></form></dialog>
         <dialog class="bd-dlg" id="ft-dlg"><h3></h3><div class="txt"></div><form method="dialog"><button class="bd-btn-atu fechar" type="submit">Fechar</button></form></dialog>
         <details class="bd-card" id="ft-nf">
           <summary>Outras leituras <span class="per">| vendas do sistema e notas</span></summary>
@@ -5984,25 +5993,172 @@
     }
     return { v, aliq: v / fat, rbt: e.regime === "Simples" ? rbtU : null, pc: pcU };
   }
+  /* Memória de cálculo dos impostos da Mendonça (Lucro Real) e da M N (Lucro Presumido): débito das notas de venda menos crédito das
+     notas de entrada (relatório 07, por CFOP), com o saldo credor passando de um mês para o outro. Conferido com as guias pagas:
+     - nota 5929/6929 (venda que já saiu em cupom) não entra, para não contar a venda duas vezes;
+     - o ICMS destacado sai da base do PIS e da Cofins das vendas;
+     - IRPJ e CSLL do Presumido: 8% e 12% da receita, sem tirar o ICMS.
+     Guia de ICMS, PIS ou Cofins paga prova que não havia saldo credor naquele mês: o crédito acumulado recomeça do zero.
+     impostos_saldos.csv (à mão): saldo credor informado pela contabilidade, que vale no lugar do calculado. */
+  const FX_EMP = { MEND: { nome: 'Mendonça', loja: 'L3', regime: 'Real', pis: 0.0165, cof: 0.076 }, MN: { nome: 'M N', loja: 'L8', regime: 'Presumido', pis: 0.0065, cof: 0.03 } };
+  const FX_TRIB = [['icms', 'ICMS'], ['pis', 'PIS'], ['cof', 'Cofins']];
+  const fxN = (v) => (v === '' || v == null || isNaN(Number(v)) ? 0 : Number(v));
+  const fxSoma = (L, f) => L.reduce((s, r) => s + (typeof f === 'function' ? f(r) : fxN(r[f])), 0);
+  const fxDados = (id) => { const x = dash.data(id); return x.status === 'ok' ? x.data : []; };
+  function fxApurar(emp) {
+    const E = FX_EMP[emp]; if (!E) return [];
+    const F = fxDados('erp_fiscal').filter((r) => r.empresa === emp), G = fxDados('erp_guias').filter((r) => r.empresa === emp), S = fxDados('impostos_saldos').filter((r) => r.empresa === emp);
+    const meses = [...new Set(F.map((r) => r.mes))].sort(), saldo = { icms: 0, pis: 0, cof: 0 }, tri = {}, out = [];
+    for (const mes of meses) {
+      const L = F.filter((r) => r.mes === mes), said = L.filter((r) => r.lado === 'saida'), ent = L.filter((r) => r.lado === 'entrada');
+      const val = said.filter((r) => !/929$/.test(r.cfop)), cupom = said.filter((r) => /929$/.test(r.cfop));
+      const venda = val.filter((r) => /^[56](1(0[1-9]|1\d|2[0-3])|40[1-5])$/.test(r.cfop)), devC = val.filter((r) => /^[56](2\d\d|41[01])$/.test(r.cfop));   // devolução de compra estorna o crédito
+      const compra = ent.filter((r) => /^[12](10[1-9]|11\d|12[0-2]|40[1-3])$/.test(r.cfop)), devV = ent.filter((r) => /^[12](20\d|41[01])$/.test(r.cfop));
+      const rec = fxSoma(venda, 'valor'), basePC = E.regime === 'Real' ? [...venda, ...devC] : venda, base = fxSoma(basePC, (r) => fxN(r.valor) - fxN(r.icms));
+      const m = { emp, mes, ini: L[0].ini, fim: L[0].fim, L, venda: rec, cupom: fxSoma(cupom, 'valor'), compras: fxSoma(compra, 'valor'), base, icmsBase: fxSoma(basePC, 'icms'), valorBase: fxSoma(basePC, 'valor'), icmsVenda: fxSoma(venda, 'icms'), t: {} };
+      const ult = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7), 0)).getUTCDate(); m.parcial = Number(m.fim.slice(8)) < ult && mes === meses[meses.length - 1];
+      const deb = { icms: fxSoma(val, 'icms'), pis: base * E.pis, cof: base * E.cof };
+      const cred = { icms: fxSoma(ent, (r) => fxN(r.icms) + fxN(r.icms_sn)), pis: E.regime === 'Real' ? fxSoma(ent, 'pis') : 0, cof: E.regime === 'Real' ? fxSoma(ent, 'cofins') : 0 };
+      for (const [k, nome] of FX_TRIB) {
+        const gs = G.filter((r) => r.competencia === mes && r.tributo === nome.toUpperCase()), guia = gs.length ? fxSoma(gs, 'valor') : null;
+        const ant = saldo[k], liq = deb[k] - cred[k] - ant; let pagar = Math.max(0, liq), novo = Math.max(0, -liq), aj = '';
+        if (guia > 100 && novo > 0) { novo = 0; aj = 'guia'; }
+        const inf = S.find((r) => r.mes === mes && r.tributo.toUpperCase() === nome.toUpperCase() && r.saldo !== ''); if (inf) { novo = fxN(inf.saldo); aj = 'informado'; }
+        m.t[k] = { deb: deb[k], cred: cred[k], ant, pagar, novo, guia, aj }; saldo[k] = novo;
+      }
+      if (E.regime === 'Presumido') {   // trimestral: cada mês provisiona a sua parte; o adicional entra quando o trimestre passa de R$ 60 mil de lucro presumido
+        const receita = Math.max(0, rec - fxSoma(devV, 'valor')), q = mes.slice(0, 4) + '-T' + (Math.floor((+mes.slice(5, 7) - 1) / 3) + 1), antes = tri[q] || 0; tri[q] = antes + receita;
+        const ad = (Math.max(0, tri[q] * 0.08 - 60000) - Math.max(0, antes * 0.08 - 60000)) * 0.10;
+        const g = (t) => { const x = G.filter((r) => r.competencia === q && r.tributo === t); return x.length ? fxSoma(x, 'valor') : null; };
+        m.irpj = receita * 0.08 * 0.15 + ad; m.csll = receita * 0.12 * 0.09; m.receita = receita; m.tri = q; m.gIrpj = g('IRPJ'); m.gCsll = g('CSLL');
+      }
+      m.total = m.t.icms.pagar + m.t.pis.pagar + m.t.cof.pagar + (m.irpj || 0) + (m.csll || 0);
+      m.credAcum = m.t.icms.novo + m.t.pis.novo + m.t.cof.novo;
+      out.push(m);
+    }
+    return out;
+  }
+  // Taxas médias da empresa (3 últimos meses fechados): imposto por real de nota de venda e crédito por real de compra com nota
+  function fxTaxas(A, mes) {
+    const E = FX_EMP[A[0].emp], f = A.filter((m) => m.mes <= mes && !m.parcial).slice(-3), R = f.length ? f : A.filter((m) => m.mes === mes);
+    const v = fxSoma(R, (m) => m.venda) || 1, c = fxSoma(R, (m) => m.compras) || 1, x = (k, p) => fxSoma(R, (m) => m.t[k][p]), di = fxSoma(R, (m) => m.icmsVenda) / v;
+    return { deb: { icms: di, pis: (1 - di) * E.pis, cof: (1 - di) * E.cof }, cred: { icms: x('icms', 'cred') / c, pis: x('pis', 'cred') / c, cof: x('cof', 'cred') / c } };
+  }
+  // E se: notas de venda e compras com nota a mais no mês
+  function fxSimular(m, tx, vMais, cMais) {
+    const r = { t: {} };
+    for (const [k] of FX_TRIB) { const t = m.t[k], liq = t.deb + vMais * tx.deb[k] - t.cred - cMais * tx.cred[k] - t.ant; r.t[k] = { pagar: Math.max(0, liq), novo: Math.max(0, -liq) }; }
+    r.ir = m.irpj == null ? null : m.irpj + m.csll + vMais * (0.08 * 0.15 + 0.12 * 0.09);
+    r.total = r.t.icms.pagar + r.t.pis.pagar + r.t.cof.pagar + (r.ir || 0); return r;
+  }
+  // IRPJ e CSLL do Lucro Real: só uma ordem de grandeza (margem do relatório 03 e despesas pagas do 05); o valor certo sai do balancete
+  function fxLucroReal(m) {
+    const loja = FX_EMP[m.emp].loja, c03 = fxDados('erp_cmv_diario').filter((r) => r.loja === loja && r.data >= m.ini && r.data <= m.fim);
+    const vd = fxSoma(c03, 'venda'), k = vd > 0 ? fxSoma(c03, 'custo') / vd : null; if (k == null) return null;
+    const DESP = ['Administrativo', 'Comercial e marketing', 'Estrutura das lojas', 'Financeiro', 'Logística e veículos', 'Pessoal', 'Outras despesas'];
+    const pg = fxDados('l2_pagas').filter((r) => r.loja === loja && DESP.includes(r.grupo) && r.mes < m.mes), ms = [...new Set(pg.map((r) => r.mes))].sort().slice(-3);
+    const dias = Number(m.fim.slice(8)), ult = new Date(Date.UTC(+m.mes.slice(0, 4), +m.mes.slice(5, 7), 0)).getUTCDate();
+    const desp = ms.length ? fxSoma(pg.filter((r) => ms.includes(r.mes)), 'valor') / ms.length * dias / ult : 0;
+    const imp = m.t.icms.deb + m.t.pis.deb + m.t.cof.deb, txC = m.compras > 0 ? (m.t.icms.cred + m.t.pis.cred + m.t.cof.cred) / m.compras : 0;
+    const cmv = m.venda * k * (1 - txC), lucro = m.venda - imp - cmv - desp;
+    return { k, imp, cmv, desp, lucro, irpj: lucro > 0 ? lucro * 0.15 + Math.max(0, lucro - 20000 * dias / ult) * 0.10 : 0, csll: lucro > 0 ? lucro * 0.09 : 0 };
+  }
+  const FX_CFOP = { 5102: 'Venda', 6102: 'Venda para fora do estado', 5405: 'Venda com substituição tributária', 5929: 'Nota de venda já feita em cupom', 6929: 'Nota de venda já feita em cupom', 5202: 'Devolução de compra', 6202: 'Devolução de compra', 5152: 'Transferência', 1102: 'Compra no estado', 2102: 'Compra de fora do estado', 1118: 'Compra entregue por terceiro', 1403: 'Compra com substituição tributária', 2403: 'Compra com substituição tributária', 1202: 'Devolução de venda', 1910: 'Bonificação', 2910: 'Bonificação', 1949: 'Outra entrada' };
+  function fxAbrir(emp, mes, gapDe) {
+    const A = fxApurar(emp), dlg = $('#fx-dlg'); if (!A.length) return;
+    const E = FX_EMP[emp], R = E.regime === 'Real', b = (v) => brl.format(v || 0), d2 = (s) => s.split('-').reverse().join('/'), p1 = (v) => pct(v);
+    const h = [];
+    const desenhar = (mm) => {
+      const m = A.find((x) => x.mes === mm) || A[A.length - 1], tx = fxTaxas(A, m.mes), lr = R ? fxLucroReal(m) : null, gap = gapDe ? gapDe(m.mes) : 0, T = m.t; h.length = 0;
+      const outra = fxApurar(emp === 'MN' ? 'MEND' : 'MN').find((x) => x.mes === m.mes);
+      dlg.querySelector('h3').textContent = `${E.nome} (${E.loja}) · ${R ? 'Lucro Real' : 'Lucro Presumido'}`;
+      h.push(`<div class="fx-topo"><label>Mês <select id="fx-mes">${A.slice().reverse().map((x) => `<option value="${x.mes}"${x.mes === m.mes ? ' selected' : ''}>${mesNome(x.mes)}${x.parcial ? ' (em curso)' : ''}</option>`).join('')}</select></label><span class="per">notas de ${d2(m.ini)} a ${d2(m.fim)}</span></div>`);
+      h.push(`<div class="fx-kpis"><div><span>A pagar no mês</span><b>${b(m.total)}</b><small>${R ? 'ICMS, PIS e Cofins, já com os créditos' : 'ICMS, PIS, Cofins, IRPJ e CSLL'}</small></div>
+        <div><span>Notas de venda</span><b>${b(m.venda)}</b><small>geram ${b(T.icms.deb + T.pis.deb + T.cof.deb + (m.irpj || 0) + (m.csll || 0))} de imposto</small></div>
+        <div><span>Compras com nota</span><b>${b(m.compras)}</b><small>geram ${b(T.icms.cred + T.pis.cred + T.cof.cred)} de crédito</small></div>
+        <div><span>Crédito que sobra</span><b>${b(m.credAcum)}</b><small>${m.credAcum > 0 ? 'passa para o mês seguinte' : 'nenhum crédito guardado'}</small></div></div>`);
+      const linha = (nome, t) => `<tr><td class="l">${nome}</td><td>${b(t.deb)}</td><td>${t.cred || R || nome === 'ICMS' ? '− ' + b(t.cred) : 'não tem'}</td><td>${t.ant > 0 ? '− ' + b(t.ant) : '—'}</td><td class="${t.pagar > 0 ? 'bad' : 'ok'}"><b>${b(t.pagar)}</b></td><td>${t.novo > 0 ? b(t.novo) : '—'}</td><td>${t.guia != null ? b(t.guia) : '—'}</td></tr>`;
+      const lir = (nome, v, g) => `<tr><td class="l">${nome}</td><td>${b(v)}</td><td>não tem</td><td>—</td><td class="bad"><b>${b(v)}</b></td><td>—</td><td>${g != null ? b(g) + ' no trimestre' : '—'}</td></tr>`;
+      h.push(`<div class="bd-tablewrap"><table class="fx-tab"><thead><tr><th class="l">Imposto</th><th>Sobre as vendas</th><th>Crédito das compras</th><th>Crédito guardado</th><th>A pagar</th><th>Sobra de crédito</th><th>Guia paga</th></tr></thead><tbody>
+        ${FX_TRIB.map(([k, nome]) => linha(nome, T[k])).join('')}${R ? '' : lir('IRPJ', m.irpj, m.gIrpj) + lir('CSLL', m.csll, m.gCsll)}
+        <tr class="tot"><td class="l">Total</td><td>${b(T.icms.deb + T.pis.deb + T.cof.deb + (m.irpj || 0) + (m.csll || 0))}</td><td>− ${b(T.icms.cred + T.pis.cred + T.cof.cred)}</td><td>${T.icms.ant + T.pis.ant + T.cof.ant > 0 ? '− ' + b(T.icms.ant + T.pis.ant + T.cof.ant) : '—'}</td><td>${b(m.total)}</td><td>${m.credAcum > 0 ? b(m.credAcum) : '—'}</td><td></td></tr></tbody></table></div>`);
+      if (R) h.push(`<p class="fx-nota"><b>IRPJ e CSLL: fora do total.</b> ${lr ? (lr.lucro > 0 ? `Pela margem das vendas, seriam cerca de ${b(lr.irpj + lr.csll)} no mês (IRPJ ${b(lr.irpj)}, CSLL ${b(lr.csll)}), mas só o balancete diz se houve lucro.` : 'Pela margem das vendas, o mês não dá lucro tributável; o valor certo sai do balancete.') : 'Dependem do balancete da contabilidade.'}</p>`);
+      // o que fazer
+      const f = [];
+      for (const [k, nome] of (R ? [['icms', 'ICMS'], ['pc', 'PIS e Cofins']] : [['icms', 'ICMS']])) {
+        const jun = k === 'pc', pagar = jun ? T.pis.pagar + T.cof.pagar : T[k].pagar, novo = jun ? T.pis.novo + T.cof.novo : T[k].novo, td = jun ? tx.deb.pis + tx.deb.cof : tx.deb[k], tc = jun ? tx.cred.pis + tx.cred.cof : tx.cred[k];
+        if (pagar > 0.5) f.push([`${nome} a pagar: ${b(pagar)}.`, tc > 0 ? `Para zerar, faltariam ${b(pagar / tc)} em compras com nota.` : '']);
+        else if (novo > 0.5) f.push([`${nome}: não precisa comprar mais para ter crédito.`, td > 0 ? `O crédito guardado cobre mais ${b(novo / td)} em notas de venda sem pagar ${nome}.` : '']);
+      }
+      if (emp === 'MN') {
+        const tr = fxSoma(fxDados('erp_transf').filter((r) => r.loja === 'L8' && r.mes === m.mes), 'valor'), falta = Math.max(0, tr - m.compras);
+        if (falta > 1000) f.push(['Mercadoria recebida das outras lojas sem nota.', `Chegaram ${b(tr)} em transferências (relatório 12) e só há ${b(m.compras)} em entradas com nota. Os ${b(falta)} que faltam, com nota de quem mandou, dariam até ${b(falta * 0.18)} de crédito de ICMS${outra && outra.t.icms.novo > 0 ? '; a Mendonça tem crédito guardado para cobrir o imposto dessas notas' : ''}.`]);
+      }
+      if (R) { const ano = A.filter((x) => x.mes.slice(0, 4) === m.mes.slice(0, 4) && x.mes <= m.mes), cA = fxSoma(ano, (x) => x.compras), vA = fxSoma(ano, (x) => x.venda);
+        if (cA > vA * 1.05) f.push([`Entra mais mercadoria com nota do que sai.`, `Em ${m.mes.slice(0, 4)}, ${money(cA)} em compras com nota e ${money(vA)} em vendas com nota. É essa diferença que acumula o crédito.`]); }
+      if (gap > 0) { const s = fxSimular(m, tx, gap, 0); f.push([`Faltam ${b(gap)} em notas para cobrir o cartão e o Pix.`, s.total - m.total < 1 ? 'Emitindo essas notas, o imposto a pagar não muda: o crédito cobre.' : `Emitindo essas notas, o imposto sobe ${b(s.total - m.total)}.`]); }
+      h.push(`<h4>Comprar mais ou faturar mais?</h4><ul class="fx-lista">${f.map(([a, t]) => `<li><b>${a}</b> ${t}</li>`).join('')}</ul>`);
+      h.push(`<div class="fx-sim"><label>Notas de venda a mais (R$)<input id="fx-v" inputmode="numeric" placeholder="0" autocomplete="off"></label><label>Compras com nota a mais (R$)<input id="fx-c" inputmode="numeric" placeholder="0" autocomplete="off"></label><div id="fx-res" aria-live="polite"></div></div>
+        <p class="fx-nota">Cada R$ 1.000 em nota de venda geram ${b(1000 * (tx.deb.icms + tx.deb.pis + tx.deb.cof + (R ? 0 : 0.0228)))} de imposto; cada R$ 1.000 em compra com nota geram ${b(1000 * (tx.cred.icms + (R ? tx.cred.pis + tx.cred.cof : 0)))} de crédito. Comprar só pelo crédito não compensa: gasta-se mais do que se economiza.</p>`);
+      // detalhes recolhidos
+      const cf = (lado) => m.L.filter((r) => r.lado === lado).sort((x, y) => fxN(y.valor) - fxN(x.valor)).map((r) => { const cup = /929$/.test(r.cfop); return `<tr${cup ? ' class="fx-fora"' : ''}><td class="l">${r.cfop} · ${FX_CFOP[r.cfop] || 'Outras'}${cup ? ' (não entra)' : ''}</td><td>${b(fxN(r.valor))}</td><td>${b(fxN(r.icms) + (lado === 'entrada' ? fxN(r.icms_sn) : 0))}</td>${R && lado === 'entrada' ? `<td>${b(fxN(r.pis))}</td><td>${b(fxN(r.cofins))}</td>` : ''}</tr>`; }).join('');
+      h.push(`<details><summary>Como cada imposto foi calculado</summary>
+        <p><b>ICMS.</b> ${b(T.icms.deb)} destacados nas notas de saída, menos ${b(T.icms.cred)} destacados nas notas de entrada${T.icms.ant > 0 ? `, menos ${b(T.icms.ant)} de crédito guardado do mês anterior` : ''}.</p>
+        <p><b>PIS e Cofins.</b> Base de ${b(m.base)}: ${b(m.valorBase)} em notas menos ${b(m.icmsBase)} de ICMS. ${R ? `Alíquotas de 1,65% e 7,6%, menos os créditos das compras (${b(T.pis.cred)} e ${b(T.cof.cred)}).` : 'Alíquotas de 0,65% e 3%, sem crédito de compras no Lucro Presumido.'}</p>
+        ${R ? (lr ? `<p><b>IRPJ e CSLL (estimativa).</b> Vendas de ${b(m.venda)} − impostos ${b(lr.imp)} − custo sem os créditos ${b(lr.cmv)} (custo de ${p1(lr.k)} das vendas, relatório 03) − despesas ${b(lr.desp)} (média de 3 meses) = ${b(lr.lucro)}. IRPJ de 15% mais 10% acima de R$ 20 mil no mês; CSLL de 9%.</p>` : '') : `<p><b>IRPJ e CSLL.</b> Receita de ${b(m.receita)}: IRPJ de 15% sobre 8% dela e CSLL de 9% sobre 12% dela. A guia é por trimestre.</p>`}
+        <p><b>Notas 5929.</b> ${b(m.cupom)} ficaram fora: são de vendas que já saíram em cupom.</p></details>`);
+      h.push(`<details><summary>Notas por tipo de operação (CFOP)</summary><div class="bd-tablewrap"><table class="fx-tab"><thead><tr><th class="l">Saídas</th><th>Valor</th><th>ICMS</th></tr></thead><tbody>${cf('saida')}</tbody></table><table class="fx-tab"><thead><tr><th class="l">Entradas</th><th>Valor</th><th>ICMS</th>${R ? '<th>PIS</th><th>Cofins</th>' : ''}</tr></thead><tbody>${cf('entrada')}</tbody></table></div></details>`);
+      const gt = (x) => { const g = FX_TRIB.map(([k]) => x.t[k].guia).filter((v) => v != null); return g.length ? b(g.reduce((s, v) => s + v, 0)) : '—'; };
+      h.push(`<details><summary>Mês a mês</summary><div class="bd-tablewrap"><table class="fx-tab"><thead><tr><th class="l">Mês</th><th>Notas de venda</th><th>Compras com nota</th><th>ICMS a pagar</th><th>PIS e Cofins a pagar</th><th>Crédito guardado</th><th>Guias pagas</th></tr></thead><tbody>
+        ${A.filter((x) => x.venda > 0).slice(-13).reverse().map((x) => `<tr${x.mes === m.mes ? ' class="tot"' : ''}><td class="l">${mesNome(x.mes)}${x.parcial ? ' (em curso)' : ''}</td><td>${b(x.venda)}</td><td>${b(x.compras)}</td><td>${b(x.t.icms.pagar)}</td><td>${b(x.t.pis.pagar + x.t.cof.pagar)}</td><td>${x.credAcum > 0 ? b(x.credAcum) : '—'}</td><td>${gt(x)}</td></tr>`).join('')}</tbody></table></div><p class="fx-nota">Guias pagas: ICMS, PIS e Cofins daquele mês encontrados nas contas pagas (relatório 05).</p></details>`);
+      // a guia vence no mês seguinte: só aponta falta de dois meses atrás para trás
+      const lim = A.length > 1 ? A[A.length - 2].mes : '', semG = A.filter((x) => x.mes < lim && x.mes >= '2026-01' && x.t.icms.pagar > 1000 && x.t.icms.guia == null), cf2 = [];
+      if (semG.length) cf2.push(`Guia de ICMS não encontrada nas contas pagas: ${semG.map((x) => `${mesNome(x.mes)} (${b(x.t.icms.pagar)})`).join(', ')}.`);
+      if (m.credAcum > 0) cf2.push('O crédito guardado é a conta das notas do ERP. O valor que vale é o saldo credor declarado pela contabilidade (GIA/EFD do ICMS e EFD-Contribuições).');
+      if (R) cf2.push('Lucro ou prejuízo do balancete, para o IRPJ e a CSLL.');
+      if (m.gIrpj != null && Math.abs(m.gIrpj + m.gCsll - fxSoma(A.filter((x) => x.tri === m.tri), (x) => x.irpj + x.csll)) > 500) cf2.push(`IRPJ e CSLL do trimestre: a conta dá ${b(fxSoma(A.filter((x) => x.tri === m.tri), (x) => x.irpj + x.csll))} e as guias pagas somam ${b(m.gIrpj + m.gCsll)}.`);
+      if (cf2.length) h.push(`<details${semG.length ? ' open' : ''}><summary>Confirmar com a contabilidade</summary><ul class="fx-lista">${cf2.map((t) => `<li>${t}</li>`).join('')}</ul></details>`);
+      dlg.querySelector('.txt').innerHTML = h.join('');
+      // celular: as tabelas viram cartões, com o nome da coluna em cada valor (como nas outras tabelas)
+      for (const t of dlg.querySelectorAll('.fx-tab')) { t.classList.add('bd-cards'); const nomes = [...t.tHead.rows[0].cells].map((c) => c.textContent); for (const tr of t.tBodies[0].rows) [...tr.cells].forEach((c, i) => { c.dataset.label = nomes[i]; if (!i) c.classList.add('nm'); }); }
+      $('#fx-mes').addEventListener('change', (ev) => desenhar(ev.target.value));
+      const num = (el) => Number(el.value.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+      const sim = () => { const v = num($('#fx-v')), c = num($('#fx-c')), s = fxSimular(m, tx, v, c), dif = s.total - m.total, cr = s.t.icms.novo + s.t.pis.novo + s.t.cof.novo;
+        $('#fx-res').innerHTML = `<b>${b(s.total)}</b> a pagar${v || c ? ` (${Math.abs(dif) < 1 ? 'sem mudança' : (dif > 0 ? '+ ' : '− ') + b(Math.abs(dif))})` : ''}<small>ICMS ${b(s.t.icms.pagar)} · PIS e Cofins ${b(s.t.pis.pagar + s.t.cof.pagar)}${s.ir != null ? ` · IRPJ e CSLL ${b(s.ir)}` : ''} · sobra de crédito ${b(cr)}</small>`; };
+      $('#fx-v').addEventListener('input', sim); $('#fx-c').addEventListener('input', sim); sim();
+    };
+    desenhar(mes);
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); } dlg.scrollTop = 0;
+  }
   const FT_REG = { Simples: 'Simples (DAS)', Presumido: 'Lucro Presumido', Real: 'Lucro Real' };
   function renderImpostos(rows, loja) {
     const lista = rows.filter((r) => r.temNf && (loja === 'Todas' || r.loja === loja));
     const linhas = lista.map((e) => ({ e, hoje: ftImposto(e, e.fat), cobrir: e.gap > 0 ? ftImposto(e, e.fat + e.gap) : null,
       a27: ftImposto(e, e.fat, e.regime === 'Simples' ? 'dentro' : '2027'), f27: e.regime === 'Simples' ? ftImposto(e, e.fat, 'fora') : null }));
+    // Mendonça e M N: débito das notas menos crédito das compras (fxApurar); l.hoje segue só para o quadro de 2027
+    for (const l of linhas) { if (!FX_EMP[l.e.loja]) continue;
+      const A = fxApurar(l.e.loja), m = A.find((x) => x.mes === l.e.ate.slice(0, 7)); if (!m) continue;
+      const s = l.e.gap > 0 ? fxSimular(m, fxTaxas(A, m.mes), l.e.gap, 0) : null; l.fx = { m, v: m.total, mais: s ? s.total - m.total : null };
+    }
+    const vHoje = (l) => l.fx ? l.fx.v : l.hoje.v, vMais = (l) => l.fx ? l.fx.mais : l.cobrir ? l.cobrir.v - l.hoje.v : null;
     const tot = (f) => linhas.reduce((s, l) => s + (f(l) || 0), 0);
-    const totRow = { tot: true, fat: tot((l) => l.e.fat), hoje: tot((l) => l.hoje.v), cobrir: tot((l) => l.cobrir ? l.cobrir.v - l.hoje.v : 0), a27: tot((l) => l.a27.v) };
+    const totRow = { tot: true, fat: tot((l) => l.e.fat), hoje: tot(vHoje), cobrir: tot(vMais), a27: tot((l) => l.a27.v) };
     const tt = { rowCls: (r) => r.tot ? 'tot' : '' };
     const de = lista.map((e) => e.de).sort()[0], ate = lista.map((e) => e.ate).sort().pop();
     $('#ft-imp-per').textContent = de ? `| ${dBR(de)} a ${dBR(ate)}, por empresa (matriz e filiais juntas)` : '| por empresa';
     $('#ft-imp-nota').textContent = 'Simples: DAS pela tabela do comércio (Anexo I) com a receita dos 12 meses anteriores (notas do relatório 07 e, nos meses sem ele, as vendas do sistema × a parcela que hoje sai em nota), sem a parcela do ICMS nas vendas com substituição tributária (CFOP 540x). '
-      + 'Lucro Presumido: PIS, Cofins, IRPJ e CSLL (com o adicional do IRPJ). Lucro Real: PIS e Cofins sobre a venda menos o custo das mercadorias (relatório 03); IRPJ e CSLL dependem do balancete. ICMS de Presumido e Real fora da conta. "Se faturar para cobrir" é o imposto a mais se as notas chegarem ao cartão e ao Pix.';
+      + 'Mendonça (Lucro Real) e M N (Lucro Presumido): imposto das notas de venda menos o crédito das compras com nota; toque em Ver cálculo. "Se faturar para cobrir" é o imposto a mais se as notas chegarem ao cartão e ao Pix.';
     fillTable($('#ft-imp-tab'), [...linhas, ...(linhas.length > 1 ? [totRow] : [])], [
       { cls: 'l nm', fmt: (l) => l.tot ? 'Total' : ftNome(l.e) },
       { cls: 'l', fmt: (l) => l.tot ? '' : FT_REG[l.e.regime] },
       { fmt: (l) => brl.format(l.tot ? l.fat : l.e.fat) },
-      { fmt: (l) => l.tot ? pct(l.fat > 0 ? l.hoje / l.fat : null) : pct(l.hoje.aliq) },
-      { fmt: (l) => brl.format(l.tot ? l.hoje : l.hoje.v) },
-      { cls: (l) => l.cobrir ? "bad" : "", fmt: (l) => l.tot ? (l.cobrir ? "+ " + brl.format(l.cobrir) : "—") : l.cobrir ? "+ " + brl.format(l.cobrir.v - l.hoje.v) + (l.cobrir.rbt > 4800000 ? " · receita de 12 meses acima de R$ 4,8 mi" : l.cobrir.rbt > 3600000 ? " · receita de 12 meses acima de R$ 3,6 mi: ICMS fora do DAS (não incluso)" : "") : "—" },
+      { fmt: (l) => l.tot ? pct(l.fat > 0 ? l.hoje / l.fat : null) : l.fx ? pct(l.e.fat > 0 ? l.fx.v / l.e.fat : null) : pct(l.hoje.aliq) },
+      { render: (td, l) => { td.textContent = brl.format(l.tot ? l.hoje : vHoje(l));
+        if (l.fx && l.fx.m.credAcum > 0) td.append(Object.assign(document.createElement('small'), { className: 'fx-sub', textContent: `sobra ${brl.format(l.fx.m.credAcum)} de crédito` })); } },
+      { cls: (l) => (l.fx ? l.fx.mais > 1 : l.cobrir) ? "bad" : "", fmt: (l) => l.fx ? (l.fx.mais == null ? "—" : l.fx.mais > 1 ? "+ " + brl.format(l.fx.mais) : "não muda") : l.tot ? (l.cobrir ? "+ " + brl.format(l.cobrir) : "—") : l.cobrir ? "+ " + brl.format(l.cobrir.v - l.hoje.v) + (l.cobrir.rbt > 4800000 ? " · receita de 12 meses acima de R$ 4,8 mi" : l.cobrir.rbt > 3600000 ? " · receita de 12 meses acima de R$ 3,6 mi: ICMS fora do DAS (não incluso)" : "") : "—" },
+      { cls: 'ic', render: (td, l) => { if (!l.fx) return; const bt = Object.assign(document.createElement('button'), { type: 'button', className: 'bd-btn-atu fx-bt', textContent: 'Ver cálculo' });
+        const B = ftBase(); bt.setAttribute('aria-label', 'Ver o cálculo dos impostos de ' + ftNome(l.e));
+        bt.addEventListener('click', () => fxAbrir(l.e.loja, l.fx.m.mes, (mm) => { const r = B.porEmpresa(mm).find((x) => x.loja === l.e.loja); return r && r.gap > 0 ? r.gap : 0; })); td.append(bt); } },
     ], tt);
     // 2027: regime de cada empresa e crédito das transferências entre lojas do grupo
     const par = (dash.data('reforma_param').data || []);
